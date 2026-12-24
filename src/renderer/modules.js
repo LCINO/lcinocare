@@ -142,7 +142,7 @@
       rows: [
         { icon: 'applications', label: 'App Updater', sub: 'Check the update feeds apps publish themselves', view: 'updates-tool' },
         { icon: 'applications', label: 'App Uninstaller', sub: 'Remove apps with all of their leftovers', view: 'apps' },
-        { icon: 'files', label: 'File Leftovers', sub: 'Cast-off files from apps already deleted', view: 'apps' }
+        { icon: 'files', label: 'File Leftovers', sub: 'Cast-off files from apps already deleted', view: 'leftovers-tool' }
       ]
     },
     {
@@ -182,7 +182,7 @@
       title: 'Space Lens',
       tagline: "Visualize what's taking up the most disk space and clean up your storage quickly.",
       scan: true,
-      scanTo: 'clutter',
+      scanTo: 'bubble',
       theme: { from: '#4c1d95', to: '#2a0a80', deep: '#170545', pill: 'rgba(150,90,255,.32)', scan: '#7c3aed', scanTo: '#4c1d95', tile: ['#a855f7', '#6d28d9'] },
       art: () => art('#a855f7', '#5b21b6', '#26065e', lens(),
         '<circle cx="12" cy="12" r="6" fill="none" stroke="#fff" stroke-width="2.6"/><circle cx="18.4" cy="17.6" r="1.6" fill="#fff"/>'),
@@ -234,7 +234,7 @@
     { icon: 'mail', label: 'Mail Attachments', desc: 'Remove locally stored email attachments to free space.', view: 'cleanup-manager', pane: 'mail', color: ['#c46aff', '#7c3aed'] },
     { icon: 'trash', label: 'Trash Bins', desc: 'Empty all of the available Trash Bins on your Mac.', view: 'cleanup-manager', pane: 'trash', color: ['#a5c9ff', '#3e6fd9'] },
     { icon: 'tm', label: 'Time Machine Snapshots', desc: 'Review and purge local Time Machine snapshots.', action: 'snapshots', color: ['#ffd35a', '#e0821a'] },
-    { icon: 'speed', label: 'Maintenance Tasks', desc: 'Flush DNS, free RAM, run macOS scripts, reindex Spotlight and more.', view: 'perf-manager', pane: 'maintenance', color: ['#ff6b35', '#c2410c'] },
+    { icon: 'speed', label: 'Maintenance Tasks', desc: 'Flush DNS, free RAM, reindex Spotlight, speed up Mail and more.', view: 'perf-manager', pane: 'maintenance', color: ['#ff6b35', '#c2410c'] },
     { icon: 'files', label: 'Downloads', desc: 'Review and clean one-time files piling up in Downloads.', view: 'downloads-tool', color: ['#0a84ff', '#0a4fa8'] },
     { icon: 'protected', label: 'Privacy Items', desc: 'Remove browsing history, cookies and storage traces.', view: 'privacy-tool', color: ['#ff5fb0', '#a80b6b'] },
     { icon: 'clutter', label: 'Similar Images', desc: 'Group near-duplicate photos and keep only the best.', view: 'similar-images', color: ['#3fe0d0', '#12869b'] },

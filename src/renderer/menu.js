@@ -10,7 +10,16 @@ const fmt = (b) => {
   return `${(b / 1024).toFixed(0)} KB`;
 };
 const setStatus = (html) => { $('#status').innerHTML = html; };
-const lcino = window.lcino || null;
+// Not named `lcino`: the preload bridge owns that global, and declaring it again
+// is a syntax error that stops this whole script.
+const bridge = window.lcino || null;
+
+// Files in the Trash still use disk space, so nothing is "freed" yet.
+function quickCleanText(r) {
+  const skipped = r.skipped ? ` ${r.skipped} skipped (app running or not allowed).` : '';
+  if (!r.count) return `Nothing moved to the Trash.${skipped}`;
+  return `<b>${fmt(r.freedBytes)} moved to the Trash</b> (${r.count} item${r.count === 1 ? '' : 's'}). Empty the Trash to free the space.${skipped}`;
+}
 
 function renderMetrics(s) {
   const mem = s.memory || { usedPct: 0, freeBytes: 0, totalBytes: 0 };
@@ -24,15 +33,15 @@ function renderMetrics(s) {
 }
 
 async function pollUpdate() {
-  if (!lcino || document.visibilityState === 'hidden') return;
+  if (!bridge || document.visibilityState === 'hidden') return;
   try {
-    const r = await lcino.updateCheck();
+    const r = await bridge.updateCheck();
     const chip = document.getElementById('upd-chip');
     if (!chip) return;
     if (r.hasUpdate) {
       chip.classList.remove('hidden');
       document.getElementById('upd-ver').textContent = 'v' + r.version;
-      chip.onclick = () => { lcino.appShow(); lcino.menuHide(); };
+      chip.onclick = () => { bridge.appShow(); bridge.menuHide(); };
     } else {
       chip.classList.add('hidden');
     }
@@ -42,25 +51,25 @@ async function pollUpdate() {
 async function poll() {
   if (document.visibilityState === 'hidden') return;
   try {
-    if (lcino) renderMetrics(await lcino.menuSnapshot());
+    if (bridge) renderMetrics(await bridge.menuSnapshot());
     else renderMetrics({ cpu: 7, memory: { usedPct: 62 }, disk: { freeBytes: 20.5e9, totalBytes: 263.2e9 } }); // demo
   } catch { /* transient */ }
 }
 
 // quick clean
 $('#a-clean').onclick = async () => {
-  if (!lcino) { setStatus('Demo mode — run the real app for quick actions.'); return; }
+  if (!bridge) { setStatus('Demo mode — run the real app for quick actions.'); return; }
   const btn = $('#a-clean');
   const label = $('#a-clean-t');
   btn.disabled = true;
   label.textContent = 'Scanning…';
   setStatus('Scanning for safe junk, then cleaning…');
   try {
-    const r = await lcino.menuQuickClean();
+    const r = await bridge.menuQuickClean();
     if (!r.ok) setStatus(`Quick Clean skipped — ${r.reason}`);
     else {
       label.textContent = 'Quick Clean';
-      setStatus(`<b>${fmt(r.freedBytes)} freed</b> from ${r.count} item${r.count === 1 ? '' : 's'}${r.skipped ? ` · ${r.skipped} skipped (apps running)` : ''}.`);
+      setStatus(quickCleanText(r));
     }
   } catch (e) {
     setStatus(`Quick Clean failed — ${String(e).slice(0, 80)}`);
@@ -72,12 +81,12 @@ $('#a-clean').onclick = async () => {
 
 // flush RAM
 $('#a-ram').onclick = async () => {
-  if (!lcino) { setStatus('Demo mode — run the real app for quick actions.'); return; }
+  if (!bridge) { setStatus('Demo mode — run the real app for quick actions.'); return; }
   const btn = $('#a-ram');
   btn.disabled = true;
   setStatus('Asking macOS to purge inactive memory… confirm the password dialog if it appears.');
   try {
-    const { results } = await lcino.maintenanceRun(['free-ram']);
+    const { results } = await bridge.maintenanceRun(['free-ram']);
     const r = results[0];
     setStatus(r.ok ? 'Inactive memory purged ✓' : `Could not purge — ${r.reason}`);
     poll();
@@ -90,7 +99,7 @@ $('#a-ram').onclick = async () => {
 let trashArmed = null;
 $('#a-trash').onclick = async () => {
   const label = $('#a-trash-t');
-  if (!lcino) { setStatus('Demo mode — run the real app for quick actions.'); return; }
+  if (!bridge) { setStatus('Demo mode — run the real app for quick actions.'); return; }
   if (!trashArmed) {
     label.textContent = 'Really empty?';
     trashArmed = setTimeout(() => { label.textContent = 'Empty Trash'; trashArmed = null; }, 3200);
@@ -100,7 +109,7 @@ $('#a-trash').onclick = async () => {
   trashArmed = null;
   label.textContent = 'Emptying…';
   try {
-    const r = await lcino.trashEmpty();
+    const r = await bridge.trashEmpty();
     setStatus(r.ok ? 'Trash emptied — space freed for real ✓' : `Could not empty Trash — ${r.reason}`);
     label.textContent = 'Empty Trash';
     poll();
@@ -112,19 +121,19 @@ $('#a-trash').onclick = async () => {
 
 // open main app
 $('#a-open').onclick = () => {
-  if (lcino) { lcino.appShow(); lcino.menuHide(); }
+  if (bridge) { bridge.appShow(); bridge.menuHide(); }
   else setStatus('Demo mode — run the real app.');
 };
 
 // esc closes
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && lcino) lcino.menuHide();
+  if (e.key === 'Escape' && bridge) bridge.menuHide();
 });
 
 // version footer
 (async () => {
   let v = '1.7.0';
-  try { if (lcino) v = (await lcino.appInfo()).version; } catch { /* demo */ }
+  try { if (bridge) v = (await bridge.appInfo()).version; } catch { /* demo */ }
   $('#ver').textContent = `LcinoCare v${v}`;
 })();
 

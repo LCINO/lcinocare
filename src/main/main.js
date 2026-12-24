@@ -2,7 +2,7 @@
 
 // LcinoCare — main process: window lifecycle, IPC wiring, single-flight scan.
 
-const { app, BrowserWindow, Menu, ipcMain, shell, nativeTheme, dialog, nativeImage } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, shell, nativeTheme, dialog, nativeImage, Notification } = require('electron');
 const path = require('path');
 
 const scanner = require('./scanner');
@@ -11,6 +11,7 @@ const duplicates = require('./duplicates');
 const health = require('./health');
 const processesMod = require('./processes');
 const uninstaller = require('./uninstaller');
+const leftovers = require('./leftovers');
 const startup = require('./startup');
 const search = require('./search');
 const snapshots = require('./snapshots');
@@ -228,13 +229,19 @@ async function githubUpdateCheck() {
 // ── scheduled background scan ─────────────────────────────────────────────
 
 let bgQuitTimer = null;
+let scanNote = null; // kept, or the notification and its click handler can be garbage-collected
 
 function runBackgroundScan() {
   if (scanning) return;
   scanning = true;
   const finish = (summary) => {
     scanning = false;
-    try { new Notification(summary).show(); } catch { /* notifications blocked */ }
+    try {
+      scanNote = new Notification(summary);
+      scanNote.on('click', () => { clearTimeout(bgQuitTimer); showMain(); });
+      scanNote.on('failed', (_e, error) => console.warn('[scheduled scan] notification failed:', error));
+      scanNote.show();
+    } catch (e) { console.warn('[scheduled scan] notification failed:', String(e)); }
     // a background scan process has nothing left to do — leave shortly so a
     // notification click can still surface the app
     bgQuitTimer = setTimeout(() => { if (!win || win.isDestroyed()) app.quit(); }, 15000);
@@ -350,6 +357,8 @@ function wireIpc() {
     return { appRemoved, results };
   });
 
+  ipcMain.handle('leftovers:scan', async () => offer(await leftovers.scan()));
+
   ipcMain.handle('search:query', (_e, q) => search.query(q));
 
   ipcMain.handle('util:app-running', (_e, names) => cleaner.findRunningApps(names));
@@ -428,14 +437,7 @@ function wireIpc() {
   });
   ipcMain.handle('update:state', () => updaterState);
   ipcMain.handle('app:quit', () => app.quit());
-  ipcMain.handle('app:show', () => {
-    if (!win || win.isDestroyed()) createWindow();
-    else {
-      if (win.isMinimized()) win.restore();
-      win.show();
-      win.focus();
-    }
-  });
+  ipcMain.handle('app:show', () => showMain());
 
   ipcMain.handle('menu:hide', () => menuBar.hidePopover());
   ipcMain.handle('menu:snapshot', async () => health.snapshot(lastScan ? lastScan.safeBytes : 0));
@@ -472,12 +474,12 @@ function wireIpc() {
   ipcMain.handle('snapshots:list', () => snapshots.list());
   ipcMain.handle('snapshots:purge', () => snapshots.purge());
 
-  ipcMain.handle('maintenance:list', () => maintenance.TASKS.map(({ run, ...meta }) => meta));
+  ipcMain.handle('maintenance:list', () => maintenance.available().map(({ run, available, ...meta }) => meta));
   ipcMain.handle('maintenance:run', async (_e, ids) => {
     const results = [];
     for (let i = 0; i < ids.length; i++) {
-      const task = maintenance.TASKS.find((t) => t.id === ids[i]);
-      if (!task) { results.push({ id: ids[i], ok: false, reason: 'Unknown task.' }); continue; }
+      const task = maintenance.available().find((t) => t.id === ids[i]);
+      if (!task) { results.push({ id: ids[i], ok: false, reason: 'This version of macOS does not offer this task.' }); continue; }
       emitProgress({ stage: 'maintenance', done: i, total: ids.length, detail: task.label });
       try {
         results.push({ id: task.id, label: task.label, ...(await task.run()) });
@@ -571,6 +573,24 @@ function wireIpc() {
   }));
 }
 
+// Show the main window. A scheduled run starts without any UI, so the first
+// call also sets up the menus, the menu bar companion and the IPC handlers.
+let uiStarted = false;
+function showMain() {
+  if (!uiStarted) {
+    uiStarted = true;
+    menu();
+    wireIpc();
+    createWindow();
+    menuBar.createMenu({ showMain, quit: () => app.quit() });
+    return;
+  }
+  if (!win || win.isDestroyed()) { createWindow(); return; }
+  if (win.isMinimized()) win.restore();
+  win.show();
+  win.focus();
+}
+
 app.whenReady().then(() => {
   // `npm start` runs inside the stock Electron.app, so the Dock would show the
   // Electron atom. Packaged builds get the real icon from the .icns; dev runs
@@ -585,7 +605,7 @@ app.whenReady().then(() => {
 
   app.on('second-instance', (_e, argv) => {
     if (argv.includes('--background-scan')) runBackgroundScan();
-    else if (win && !win.isDestroyed()) { win.show(); win.focus(); }
+    else showMain();
   });
 
   // Scheduled run via launchd: no window, no tray — scan, notify, and leave.
@@ -594,22 +614,9 @@ app.whenReady().then(() => {
     return;
   }
 
-  menu();
-  wireIpc();
-  createWindow();
-  menuBar.createMenu({
-    showMain: () => {
-      if (!win || win.isDestroyed()) createWindow();
-      else {
-        if (win.isMinimized()) win.restore();
-        win.show();
-        win.focus();
-      }
-    },
-    quit: () => app.quit()
-  });
+  showMain();
   app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+    if (BrowserWindow.getAllWindows().length === 0) showMain();
   });
 });
 

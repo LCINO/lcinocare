@@ -7,6 +7,11 @@
 // if a task fails, the app says so.
 
 const { execFile } = require('child_process');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { findRunningApps } = require('./cleaner');
+const { isBlocked } = require('./permissions');
 
 function run(cmd, args, timeout = 60000) {
   return new Promise((resolve) => {
@@ -25,6 +30,29 @@ function runAdmin(shellLine, timeout = 120000) {
     });
   });
 }
+
+// Compact Mail's message database (~/Library/Mail/V10/MailData/Envelope Index).
+async function compactMail({ mailDir = path.join(os.homedir(), 'Library', 'Mail'), mailRunning = null } = {}) {
+  if (await isBlocked(mailDir)) return { ok: false, reason: 'macOS is guarding Mail’s data. Allow LcinoCare under System Settings → Privacy & Security → Full Disk Access.' };
+  const running = mailRunning === null ? (await findRunningApps(['Mail'])).length > 0 : mailRunning;
+  if (running) return { ok: false, reason: 'Mail is running. Quit it first.' };
+  const versions = await fs.promises.readdir(mailDir).catch(() => []);
+  const databases = versions.filter((v) => /^V\d+$/.test(v))
+    .map((v) => path.join(mailDir, v, 'MailData', 'Envelope Index'))
+    .filter((p) => fs.existsSync(p)); // sqlite3 would create a missing file
+  if (!databases.length) return { ok: false, reason: 'No Mail database found (Mail may not be set up on this Mac).' };
+  let done = 0;
+  let lastErr = null;
+  for (const db of databases) {
+    // No shell here: the path goes to sqlite3 as it is, spaces included.
+    const r = await run('/usr/bin/sqlite3', [db, 'vacuum;'], 120000);
+    if (r.err) lastErr = r.stderr || r.err; else done += 1;
+  }
+  if (!done) return { ok: false, reason: lastErr };
+  return { ok: true, detail: `${done} Mail database${done === 1 ? '' : 's'} compacted.` };
+}
+
+const PERIODIC = '/usr/sbin/periodic';
 
 const TASKS = [
   {
@@ -54,8 +82,9 @@ const TASKS = [
     label: 'Run Maintenance Scripts',
     needsAdmin: true,
     description: 'Runs macOS\'s own daily, weekly, and monthly housekeeping scripts (/etc/periodic).',
+    available: () => fs.existsSync(PERIODIC), // newer macOS versions no longer ship it
     run: async () => {
-      const r = await runAdmin('periodic daily weekly monthly', 300000);
+      const r = await runAdmin(`${PERIODIC} daily weekly monthly`, 300000);
       return r.err ? { ok: false, reason: r.err } : { ok: true, detail: 'Daily, weekly and monthly scripts completed.' };
     }
   },
@@ -75,29 +104,7 @@ const TASKS = [
     needsAdmin: false,
     description: 'Compacts (vacuums) Mail\'s local message database so it loads faster. Quit Mail first — LcinoCare will check.',
     requiresAppQuit: ['Mail'],
-    run: async () => {
-      const glob = require('fs').promises;
-      const home = require('os').homedir();
-      const candidates = [
-        `${home}/Library/Mail/V10`,
-        `${home}/Library/Mail/V9`,
-        `${home}/Library/Mail/V8`,
-        `${home}/Library/Mail/V7`
-      ];
-      let vacuumed = 0; let lastErr = null;
-      for (const dir of candidates) {
-        let entries = [];
-        try { entries = await glob.readdir(dir, { recursive: true }); } catch { continue; }
-        for (const rel of entries) {
-          if (/Envelope Index(-shm|-wal)?$/.test(rel) && rel.endsWith('Index')) {
-            const r = await run('sqlite3', [`"${dir}/${rel}"`, 'vacuum;'], 120000).catch(() => null);
-            if (r && !r.err) vacuumed += 1; else lastErr = r && r.err;
-          }
-        }
-      }
-      if (vacuumed === 0) return { ok: false, reason: lastErr || 'No Mail database found (Mail may not be set up on this Mac).' };
-      return { ok: true, detail: `${vacuumed} Mail database${vacuumed === 1 ? '' : 's'} compacted.` };
-    }
+    run: () => compactMail()
   },
   {
     id: 'verify-disk',
@@ -115,4 +122,7 @@ const TASKS = [
   }
 ];
 
-module.exports = { TASKS };
+// The tasks this version of macOS can actually run.
+const available = () => TASKS.filter((t) => !t.available || t.available());
+
+module.exports = { TASKS, available, compactMail };

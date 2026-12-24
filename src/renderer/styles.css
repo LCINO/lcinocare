@@ -591,6 +591,9 @@ body.overhang #working-pill { bottom: calc(120px + var(--overhang)); }
   line-height: 1.45;
 }
 .banner b { color: var(--warn); }
+.fda-banner { align-items: center; justify-content: space-between; text-align: left; }
+.fda-banner .btn { flex-shrink: 0; }
+.sc-sheet .fda-banner { color: rgba(255, 255, 255, .85); margin: 8px 0 0; } /* dark page */
 
 /* ── Table ───────────────────────────────────────────────────────────── */
 

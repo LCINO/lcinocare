@@ -13,6 +13,7 @@ const os = require('os');
 const path = require('path');
 const { GROUPS, RULES } = require('./rules');
 const { isProtected } = require('./cleaner');
+const { blockedFolders } = require('./permissions');
 
 const HOME = os.homedir();
 const DU = '/usr/bin/du';
@@ -391,12 +392,8 @@ async function measureAndAssemble(expanded, disk, emit, t0) {
 
   if (cancelled()) { return assembleResult(byGroup, [], [], null, disk, emit, t0, true); }
 
-  let fdaBlocked = false;
   for (const r of results) {
-    if (r.unreadable) {
-      if (r.path.startsWith(HOME)) fdaBlocked = true;
-      continue;
-    }
+    if (r.unreadable) continue;
     if (!byGroup.has(r.item.groupId)) byGroup.set(r.item.groupId, []);
     byGroup.get(r.item.groupId).push(r.item);
   }
@@ -494,10 +491,11 @@ async function measureAndAssemble(expanded, disk, emit, t0) {
   emit({ stage: 'trash', detail: 'Measuring Trash…' });
   const trashSize = await duSize(path.join(HOME, '.Trash'), { forScan: true });
 
-  return assembleResult(byGroup, nodeModules, largeFiles, trashSize, disk, emit, t0, cancelled(), dupBundles);
+  const blocked = await blockedFolders();
+  return assembleResult(byGroup, nodeModules, largeFiles, trashSize, disk, emit, t0, cancelled(), dupBundles, blocked);
 }
 
-function assembleResult(byGroup, nodeModules, largeFiles, trashSize, disk, emit, t0, cancelledOut, dupBundles = []) {
+function assembleResult(byGroup, nodeModules, largeFiles, trashSize, disk, emit, t0, cancelledOut, dupBundles = [], blocked = []) {
   const groups = GROUPS.map((g) => ({
     ...g,
     items: byGroup.get(g.id) || []
@@ -530,8 +528,8 @@ function assembleResult(byGroup, nodeModules, largeFiles, trashSize, disk, emit,
     largeFiles: largeFiles || [],
     largeThresholdMB: 10,
     duplicateBundles: dupBundles || [],
-    trash: { sizeBytes: trashSize || 0, unreadable: trashSize === null },
-    fdaBlocked: false,
+    trash: { sizeBytes: trashSize || 0, unreadable: trashSize === null || blocked.includes(path.join(HOME, '.Trash')) },
+    fdaBlocked: blocked.length > 0,
     cancelled: cancelledOut
   };
 }

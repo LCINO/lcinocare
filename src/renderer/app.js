@@ -116,7 +116,7 @@ const MODULE_PARENT = {
   protection: 'protection', protected: 'protection', 'privacy-tool': 'protection', 'security-status': 'protection',
   tools: 'tools', 'shredder-tool': 'tools',
   performance: 'performance', speed: 'performance', startup: 'performance', 'perf-manager': 'performance',
-  applications: 'applications', apps: 'applications', 'updates-tool': 'applications',
+  applications: 'applications', apps: 'applications', 'leftovers-tool': 'applications', 'updates-tool': 'applications',
   clutter: 'clutter', files: 'clutter', duplicates: 'clutter', 'similar-images': 'clutter',
   filetherapy: 'filetherapy', 'filetherapy-tool': 'filetherapy',
   spacelens: 'spacelens', bubble: 'spacelens',
@@ -148,7 +148,8 @@ const VIEWS = {
   'shredder-tool': { title: 'Shredder', render: renderShredder, section: 'view-land-shredder' },
   'similar-images': { title: 'Similar Images', render: renderSimilarImages, section: 'view-land-similar' },
   'updates-tool': { title: 'App Updater', render: renderUpdates, section: 'view-land-updates' },
-  bubble: { title: 'My Clutter Map', render: renderClutter, section: 'view-clutter' },
+  'leftovers-tool': { title: 'File Leftovers', render: renderLeftovers, section: 'view-land-leftovers' },
+  bubble: { title: 'Space Lens Map', render: renderClutter, section: 'view-clutter' },
   duplicates: { title: 'Duplicates', render: renderDuplicates },
   files: { title: 'Large Files', render: renderFiles },
   apps: { title: 'Applications', render: renderApps },
@@ -268,10 +269,21 @@ async function runScan2() {
   if (cancelled) return { ok: true, cancelled }; // incomplete: keep the last full scan
   state.scan = latestScanResult;
   state.dupes = null;
-  if (['dashboard', 'clean', 'duplicates', 'files', 'smart', 'cleanup-manager', 'perf-manager', 'downloads-tool'].includes(currentView)) showView(currentView);
+  lo.items = null; // cleaning may have moved some
+  if (['leftovers-tool', 'dashboard', 'clean', 'duplicates', 'files', 'smart', 'cleanup-manager', 'perf-manager', 'downloads-tool'].includes(currentView)) showView(currentView);
   toast(`Scan complete in ${(state.scan.durationMs / 1000).toFixed(0)}s — ${fmtBytes(state.scan.safeBytes)} safely cleanable`);
   return { ok: true, cancelled };
 }
+
+// Shown wherever scan results are, when macOS refused to open some folders.
+function fdaBanner() {
+  if (!state.scan || !state.scan.fdaBlocked) return '';
+  return `<div class="banner fda-banner"><span><b>Limited access.</b> macOS did not let LcinoCare read some folders (such as Trash, Mail or Safari), so this scan is incomplete. Allow LcinoCare under Full Disk Access, then quit and reopen it.</span>
+    <button class="btn small" data-open-fda>Open Settings</button></div>`;
+}
+document.addEventListener('click', (e) => {
+  if (e.target.closest('[data-open-fda]')) window.lcino.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles');
+});
 
 // ── dashboard ─────────────────────────────────────────────────────────────
 
@@ -307,8 +319,7 @@ async function renderDashboard() {
     `<span><span class="dot" style="background:${s.color}"></span>${esc(s.label)} · ${fmtBytes(s.bytes)}</span>`).join('');
 
   view.innerHTML = `
-    ${state.scan && state.scan.fdaBlocked ? `
-      <div class="banner"><b>Limited access.</b> Some folders could not be read. For a complete scan, grant Full Disk Access to the app that launched LcinoCare (e.g. Terminal): System Settings → Privacy &amp; Security → Full Disk Access.</div>` : ''}
+    ${fdaBanner()}
     <div class="card">
       <div class="ring-wrap">
         <div class="ring">
@@ -343,7 +354,7 @@ async function renderDashboard() {
         <div class="m-label">Memory</div>
         <div class="m-value">${m.usedPct}<small>% used</small></div>
         <div class="m-bar"><div style="width:${m.usedPct}%"></div></div>
-        <div class="m-note">${fmtBytes(m.totalBytes - m.freeBytes)} of ${fmtBytes(m.totalBytes)} in use${m.swapBytes > 0 ? ` · ${fmtBytes(m.swapBytes)} swap` : ''}.</div>
+        <div class="m-note">${fmtBytes(m.usedBytes)} of ${fmtBytes(m.totalBytes)} in use${m.cachedBytes > 0 ? ` · ${fmtBytes(m.cachedBytes)} cached files, freed when apps need it` : ''}${m.swapBytes > 0 ? ` · ${fmtBytes(m.swapBytes)} swap` : ''}.</div>
       </div>
       <div class="card metric">
         <div class="m-label">Disk</div>
@@ -630,7 +641,7 @@ async function renderClean() {
         <button class="btn small" id="clean-rescan">↻ Rescan</button>
       </div>
     </div>
-    ${state.scan.fdaBlocked ? `<div class="banner"><b>Limited access.</b> Grant Full Disk Access to the launching app (Terminal) for a complete scan: System Settings → Privacy &amp; Security → Full Disk Access.</div>` : ''}
+    ${fdaBanner()}
     ${groupHtml || '<div class="card empty">Nothing found — this Mac is already clean.</div>'}
     ${trashCard}
     <div class="action-bar">
@@ -1008,6 +1019,7 @@ async function renderSmart() {
 
   shell(`
     <div class="sc-sheet">
+      ${fdaBanner()}
       <div class="sc-headline">Your tasks are ready to run. Look what we found:</div>
       <div class="sc-grid">
         ${card('t-cleanup', SC_ART.cleanup, `
@@ -1119,7 +1131,6 @@ function scanStageProgress(ev) {
 function defaultLandingScan(mod) {
   const HEADINGS = {
     cleanup: 'Looking for junk…',
-    spacelens: 'Mapping your storage…',
     applications: 'Checking applications…',
     clutter: 'Reviewing your files…',
     performance: 'Checking performance…'
@@ -1162,6 +1173,15 @@ function defaultLandingScan(mod) {
   };
 }
 
+// A fresh map of the home folder.
+function openSpaceLens() {
+  sl.root = null;
+  sl.name = 'Home Folder';
+  clutterCache = null;
+  sfx('start');
+  showView('bubble');
+}
+
 function wireLanding(view, mod, onScan) {
   const runScan = onScan || defaultLandingScan(mod);
   view.querySelectorAll('[data-ml-row]').forEach((btn) => {
@@ -1193,7 +1213,9 @@ function renderLanding(id) {
   const mod = MODS.byId(id);
   const view = $(`#${VIEWS[id].section}`);
   view.innerHTML = landingHtml(mod);
-  wireLanding(view, mod, null);
+  // Space Lens measures folders itself and draws them live, so it skips the
+  // junk scan the other modules start with.
+  wireLanding(view, mod, id === 'spacelens' ? openSpaceLens : null);
 }
 
 // ── my tools ──────────────────────────────────────────────────────────────
@@ -1509,6 +1531,7 @@ async function renderCleanupManager() {
           <div class="mi-size">${fmtBytes(scan.trash.sizeBytes)}</div>
         </div>
         <div class="mgr-trash-actions"><button class="mgr-done" id="cm-empty-trash">Empty Trash</button></div>`
+      : scan.trash.unreadable ? '<div class="mgr-pane-title">Trash Bins</div><div class="mgr-pane-desc">macOS did not let LcinoCare read the Trash, so its size is unknown.</div>'
       : cmEmptyState('Trash Bins');
   } else if (!activeGroup || !activeGroup.items.length) {
     rightHtml = cmEmptyState(activeGroup ? activeGroup.label : 'This area');
@@ -1554,6 +1577,7 @@ async function renderCleanupManager() {
       ${nav}
       <div class="mgr-mods">${modsHtml}</div>
       <div class="mgr-items">
+        ${fdaBanner()}
         ${rightHtml}
         <div class="mgr-bar">
           <div class="mb-info">${selItems.length ? `${selItems.length} Item${selItems.length > 1 ? 's' : ''} Selected <span>|</span> ${fmtBytes(selBytes)}` : 'No Items Selected'}</div>
@@ -1937,6 +1961,79 @@ async function refreshDownloads() {
   dl.items = r.ok ? r.items : [];
   dl.selected.clear();
   renderDownloads();
+}
+
+// ── file leftovers tool ──────────────────────────────────────────────────
+
+const lo = { items: null, error: null, scanning: false, selected: new Set() };
+
+async function scanLeftovers() {
+  if (lo.scanning) return;
+  lo.scanning = true;
+  const r = await window.lcino.leftoversScan().catch((e) => ({ ok: false, reason: String(e) }));
+  lo.scanning = false;
+  lo.items = r.items || [];
+  lo.error = r.ok ? null : r.reason;
+  lo.selected.clear(); // nothing is ticked for the user
+  if (currentView === 'leftovers-tool') renderLeftovers();
+}
+
+function renderLeftovers() {
+  const view = $('#view-land-leftovers');
+  if (!lo.items) {
+    view.innerHTML = '<div class="card empty"><div class="spinner"></div><div style="margin-top:10px">Comparing Library folders with the apps on this Mac…</div></div>';
+    scanLeftovers();
+    return;
+  }
+  const chosen = () => lo.items.filter((i) => lo.selected.has(i.path));
+  const infoHtml = () => {
+    const sel = chosen();
+    return sel.length ? `${sel.length} Item${sel.length > 1 ? 's' : ''} Selected <span>|</span> ${fmtBytes(sel.reduce((s, i) => s + i.sizeBytes, 0))}` : 'No Items Selected';
+  };
+  const empty = lo.error
+    ? `<div class="mgr-empty"><div class="me-title">Could not check</div><div class="me-sub">${esc(lo.error)}</div></div>`
+    : '<div class="mgr-empty"><div class="me-title">No leftovers found</div><div class="me-sub">Every app folder we could identify belongs to an app on this Mac.</div></div>';
+
+  view.innerHTML = `
+    <div class="mgr two">
+      <div class="mgr-side">
+        <button class="mgr-nav active">File Leftovers</button>
+        <button class="mgr-nav" data-lo-view="apps">Uninstaller</button>
+        <button class="mgr-nav" data-lo-view="updates-tool">App Updater</button>
+      </div>
+      <div class="mgr-items">
+        <div class="mgr-pane-title">File Leftovers</div>
+        <div class="mgr-pane-desc">Library folders of apps we could not find on this Mac. Check each one before you select it: the app may live on a drive that is not connected, or you may want its data if you install it again.</div>
+        <div class="mgr-controls"><button class="mgr-select" id="lo-rescan">↻ Rescan</button></div>
+        ${lo.items.length ? lo.items.map((i) => `
+          <div class="mgr-item">
+            <input type="checkbox" class="lo-check" data-path="${esc(i.path)}" ${lo.selected.has(i.path) ? 'checked' : ''} />
+            ${mgrTile(i.label, '#5b8bff')}
+            <div class="mi-info">
+              <div class="mi-name">${esc(i.label)} <span class="mm-badge dim" style="margin-left:6px">${esc(i.location)}</span></div>
+              <div class="mi-sub">${esc(i.bundleId)} · changed ${fmtDate(i.mtimeMs)}</div>
+            </div>
+            <button class="mi-sparkle" data-reveal="${esc(i.path)}" title="Show in Finder">${Icons.glyph('folder', 15, 'currentColor')}</button>
+            <div class="mi-size">${fmtBytes(i.sizeBytes)}</div>
+          </div>`).join('') : empty}
+        <div class="mgr-bar">
+          <div class="mb-info">${infoHtml()}</div>
+          <div class="mb-spacer"></div>
+          <button class="mgr-done" id="lo-clean" ${chosen().length ? '' : 'disabled'}>Move to Trash</button>
+        </div>
+      </div>
+    </div>`;
+
+  view.querySelectorAll('.lo-check').forEach((cb) => cb.addEventListener('change', () => {
+    if (cb.checked) lo.selected.add(cb.dataset.path);
+    else lo.selected.delete(cb.dataset.path);
+    view.querySelector('.mb-info').innerHTML = infoHtml();
+    $('#lo-clean').disabled = !chosen().length;
+  }));
+  view.querySelectorAll('[data-reveal]').forEach((b) => b.onclick = () => window.lcino.reveal(b.dataset.reveal));
+  view.querySelectorAll('[data-lo-view]').forEach((b) => b.onclick = () => showView(b.dataset.loView));
+  $('#lo-rescan').onclick = () => { lo.items = null; renderLeftovers(); };
+  $('#lo-clean').onclick = () => confirmClean(chosen());
 }
 
 // ── privacy items tool ───────────────────────────────────────────────────
@@ -2513,7 +2610,7 @@ async function renderClutter() {
       </div>`;
     view.innerHTML = `
       <div class="section-head">
-        <h2>My Clutter — what's eating <span id="clutter-loc-name">${esc(sl.name)}</span></h2>
+        <h2>Space Lens — what's eating <span id="clutter-loc-name">${esc(sl.name)}</span></h2>
         <div class="actions">
           <button class="mgr-select" id="clutter-loc" style="border:1px solid var(--card-border);border-radius:9px">📁 <b>${esc(sl.name)}</b> <svg width="10" height="7" viewBox="0 0 10 7" style="color:var(--acc)"><path d="M1 1.5l4 4 4-4" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg></button>
           <button class="btn small" id="clutter-rescan">↻ Remap</button>
@@ -2555,7 +2652,7 @@ async function renderClutter() {
   clutterPartial = [];
   view.innerHTML = `
     <div class="section-head">
-      <h2>My Clutter — what's eating <span id="clutter-loc-name">${esc(sl.name)}</span></h2>
+      <h2>Space Lens — what's eating <span id="clutter-loc-name">${esc(sl.name)}</span></h2>
       <div class="actions">
         <button class="mgr-select" id="clutter-loc" style="border:1px solid var(--card-border);border-radius:9px">📁 <b>${esc(sl.name)}</b> <svg width="10" height="7" viewBox="0 0 10 7" style="color:var(--acc)"><path d="M1 1.5l4 4 4-4" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg></button>
         <button class="btn small" id="clutter-rescan">↻ Remap</button>
@@ -3166,7 +3263,7 @@ async function renderHistory() {
     ${canUndo ? '<div class="banner ft-undo-banner"><span>File Therapy changes can be undone.</span><button class="btn small" id="hist-undo">Open Undo</button></div>' : ''}
     <div class="card">
       <table class="tbl">
-        <thead><tr><th>When</th><th>Action</th><th>Items</th><th>Freed</th></tr></thead>
+        <thead><tr><th>When</th><th>Action</th><th>Items</th><th>Size</th></tr></thead>
         <tbody>
           ${entries.map((e) => `
             <tr>

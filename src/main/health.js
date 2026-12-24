@@ -3,7 +3,7 @@
 // LcinoCare — system health: CPU, memory, disk, battery + the Quick Health
 // Score. Everything is read-only measurement, no admin rights needed.
 
-const { spawn } = require('child_process');
+const { spawn, execFile } = require('child_process');
 const os = require('os');
 const fs = require('fs');
 const path = require('path');
@@ -33,10 +33,29 @@ function cpuPercent() {
   return sampleCpu();
 }
 
-function memory() {
+// Memory in use, counted the way Activity Monitor does: app memory + wired +
+// compressed. os.freemem() leaves out the file cache, which macOS hands back
+// the moment an app needs it, so it makes every Mac look ~99% full.
+function parseVmStat(out) {
+  const pageSize = parseInt((out.match(/page size of (\d+) bytes/) || [])[1], 10);
+  const pages = (label) => parseInt((out.match(new RegExp(`^${label}:\\s+(\\d+)`, 'm')) || [])[1], 10);
+  const app = pages('Anonymous pages') - pages('Pages purgeable');
+  const used = (app + pages('Pages wired down') + pages('Pages occupied by compressor')) * pageSize;
+  const cached = (pages('File-backed pages') + pages('Pages purgeable')) * pageSize;
+  return used > 0 && cached >= 0 ? { usedBytes: used, cachedBytes: cached } : null; // NaN fails both
+}
+
+function vmStat() {
+  return new Promise((resolve) => {
+    execFile('/usr/bin/vm_stat', { timeout: 5000 }, (err, out) => resolve(err ? null : parseVmStat(String(out))));
+  });
+}
+
+async function memory() {
   const total = os.totalmem();
-  const free = os.freemem();
-  const usedPct = Math.round(((total - free) / total) * 100);
+  const vm = await vmStat();
+  const used = Math.min(total, vm ? vm.usedBytes : total - os.freemem());
+  const usedPct = Math.round((used / total) * 100);
   let swapBytes = 0;
   try {
     for (const f of fs.readdirSync('/System/Volumes/VM')) {
@@ -45,7 +64,7 @@ function memory() {
       }
     }
   } catch { /* unreadable */ }
-  return { usedPct, totalBytes: total, freeBytes: free, swapBytes };
+  return { usedPct, totalBytes: total, usedBytes: used, freeBytes: total - used, cachedBytes: vm ? vm.cachedBytes : 0, swapBytes };
 }
 
 function disk() {
@@ -180,7 +199,7 @@ function formatGB(bytes) {
 
 async function snapshot(safeJunkBytes = 0) {
   const d = await disk();
-  const m = memory();
+  const m = await memory();
   const b = await battery();
   const score = healthScore({ disk: d, memory: m, battery: b, safeJunkBytes });
   return {
@@ -193,4 +212,4 @@ async function snapshot(safeJunkBytes = 0) {
   };
 }
 
-module.exports = { snapshot };
+module.exports = { snapshot, memory, parseVmStat };

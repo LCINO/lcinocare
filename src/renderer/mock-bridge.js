@@ -99,7 +99,7 @@ const MOCK_SCAN = {
 
 const MOCK_HEALTH = {
   cpu: 8,
-  memory: { usedPct: 71, totalBytes: 16 * GB, freeBytes: 4.6 * GB, swapBytes: 3 * GB },
+  memory: { usedPct: 71, totalBytes: 16 * GB, usedBytes: 11.4 * GB, freeBytes: 4.6 * GB, cachedBytes: 3.9 * GB, swapBytes: 3 * GB },
   disk: { totalBytes: 263.2e9, usedBytes: 242.7e9, freeBytes: 20.5e9, usedPct: 92, freePct: 0.078 },
   battery: { hasBattery: true, percent: 82, charging: true, cycleCount: 87, condition: 'Normal', maxCapacityPct: 100 },
   score: {
@@ -278,7 +278,6 @@ window.lcino = {
   maintenanceList: () => Promise.resolve([
     { id: 'flush-dns', label: 'Flush DNS Cache', needsAdmin: true, description: 'Clears the local DNS lookup cache.' },
     { id: 'free-ram', label: 'Free Up RAM', needsAdmin: true, description: 'Purges inactive memory and purgeable caches.' },
-    { id: 'maintenance-scripts', label: 'Run Maintenance Scripts', needsAdmin: true, description: 'Runs daily/weekly/monthly housekeeping scripts.' },
     { id: 'reindex-spotlight', label: 'Reindex Spotlight', needsAdmin: true, description: 'Rebuilds the Spotlight index.' },
     { id: 'speed-up-mail', label: 'Speed Up Mail', needsAdmin: false, description: 'Compacts the local Mail database.', requiresAppQuit: ['Mail'] },
     { id: 'verify-disk', label: 'Verify Startup Disk', needsAdmin: false, description: 'Read-only integrity check of the startup volume.' }
@@ -296,6 +295,10 @@ window.lcino = {
       { id: 'dl-3', label: 'AI Video Making Class- 5.mp4', path: '/Users/anamdev/Downloads/AI Video Making Class- 5.mp4', sizeBytes: 157 * MB, mtimeMs: Date.now() - 30 * 86400000, kind: 'video' },
       { id: 'dl-4', label: 'contract-2026.pdf', path: '/Users/anamdev/Downloads/docs/contract-2026.pdf', sizeBytes: 2.2 * MB, mtimeMs: Date.now() - 9 * 86400000, kind: 'document' }
     ]
+  }),
+  leftoversScan: () => Promise.resolve({
+    ok: true, totalBytes: 212 * MB,
+    items: [{ id: 'lo-1', label: 'OldEditor', bundleId: 'com.example.OldEditor', location: 'Application Support', path: '/Users/anamdev/Library/Application Support/com.example.OldEditor', sizeBytes: 212 * MB, mtimeMs: Date.now() - 200 * 86400000, safety: 'review', processNames: ['OldEditor'] }]
   }),
   updatesScan: () => Promise.resolve({
     ok: true,
