@@ -46,6 +46,7 @@ contextBridge.exposeInMainWorld('lcino', {
   quitApps: (pids) => ipcRenderer.invoke('util:quit-apps', pids),
   protectedList: () => ipcRenderer.invoke('protected:list'),
   homeOverview: (root) => ipcRenderer.invoke('home:overview', root),
+  cloudList: () => ipcRenderer.invoke('cloud:list'),
   listLocations: () => ipcRenderer.invoke('volumes:list'),
   chooseFolder: () => ipcRenderer.invoke('dialog:choose-folder'),
   startupList: () => ipcRenderer.invoke('startup:list'),

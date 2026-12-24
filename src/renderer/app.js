@@ -135,7 +135,7 @@ const VIEWS = {
   filetherapy: { title: 'File Therapy', render: () => renderFileTherapyLanding(), section: 'view-land-filetherapy', landing: true },
   'filetherapy-tool': { title: 'File Therapy Manager', render: () => renderFileTherapy() },
   spacelens: { title: 'Space Lens', render: () => renderLanding('spacelens'), section: 'view-land-spacelens', landing: true },
-  cloud: { title: 'Cloud Cleanup', render: () => renderLanding('cloud'), section: 'view-land-cloud', landing: true },
+  cloud: { title: 'Cloud Cleanup', render: () => renderCloudLanding(), section: 'view-land-cloud', landing: true },
   tools: { title: 'My Tools', render: renderTools, section: 'view-land-tools', landing: true },
   activity: { title: 'My Activity', render: renderActivity, section: 'view-land-activity', landing: true },
   dashboard: { title: 'Dashboard', render: renderDashboard },
@@ -1177,6 +1177,7 @@ function defaultLandingScan(mod) {
 function openSpaceLens() {
   sl.root = null;
   sl.name = 'Home Folder';
+  sl.cloud = false;
   clutterCache = null;
   sfx('start');
   showView('bubble');
@@ -1188,25 +1189,33 @@ function wireLanding(view, mod, onScan) {
     const r = mod.rows[Number(btn.dataset.mlRow)];
     btn.onclick = async () => {
       if (r.action === 'scan') { runScan(); return; }
-      if (r.action === 'cloud-later') {
-        toast(`${r.label.replace('Connect ', '')} connector arrives in a later update — nothing is connected yet.`);
-        return;
-      }
-      if (r.icloud) {
-        const locs = await window.lcino.listLocations().catch(() => []);
-        const ic = locs.find((l) => l.id === 'icloud');
-        if (!ic) { toast('iCloud Drive is not set up on this Mac.'); return; }
-        sl.root = ic.path;
-        sl.name = 'iCloud Drive';
-        clutterCache = null;
-        showView('bubble');
-        return;
-      }
+      if (r.cloud) { openCloudMap(r.cloud); return; }
       openView(r.view, r.pane);
     };
   });
   const scanBtn = view.querySelector('[data-ml-scan]');
   if (scanBtn) scanBtn.onclick = () => runScan();
+}
+
+// One row per cloud folder on this Mac; services that aren't set up don't show.
+async function renderCloudLanding() {
+  const mod = MODS.byId('cloud');
+  const view = $(`#${VIEWS.cloud.section}`);
+  const found = await window.lcino.cloudList().catch(() => []);
+  const rows = found.map((c) => ({ icon: 'cloud', label: c.name, sub: c.account || 'See what it keeps on this Mac', cloud: c }));
+  view.innerHTML = landingHtml({
+    ...mod, rows,
+    footnote: rows.length ? mod.footnote : 'No cloud folders found on this Mac. iCloud Drive, Google Drive, OneDrive, Dropbox and Box show up here once they are set up.'
+  });
+  wireLanding(view, { ...mod, rows });
+}
+
+function openCloudMap(c) {
+  sl.root = c.path;
+  sl.name = c.account ? `${c.name} (${c.account})` : c.name;
+  sl.cloud = true;
+  clutterCache = null;
+  showView('bubble');
 }
 
 function renderLanding(id) {
@@ -2496,36 +2505,39 @@ async function runUpdatesScan() {
 // ── my clutter (bubble map) ───────────────────────────────────────────────
 
 let clutterCache = null;
-const sl = { root: null, name: 'Home Folder' }; // Space Lens location (null = home)
+const sl = { root: null, name: 'Home Folder', cloud: false }; // Space Lens location (null = home)
 let clutterPartial = [];
 
 // Greedy golden-angle spiral packing — organic, no overlaps, area-proportional.
-// Radii are capped so two giants can always coexist inside the box.
+// If a bubble has no free spot, everything shrinks a little and is laid out
+// again, so nothing ever overlaps or runs off the map.
 function packBubbles(items, box) {
   const total = items.reduce((s, v) => s + v.sizeBytes, 0) || 1;
-  const cap = box * 0.27;
   const baseR = Math.sqrt((0.5 * box * box) / Math.PI);
-  const placed = [];
-  const overlaps = (x, y, r) => placed.some((p) => Math.hypot(p.x - x, p.y - y) < p.r + r + 3);
-  items.forEach((v, i) => {
-    const r = Math.max(16, Math.min(cap, Math.sqrt(v.sizeBytes / total) * baseR));
-    if (i === 0) { placed.push({ ...v, x: box / 2, y: box / 2, r, rank: i }); return; }
-    let angle = i * 2.399963;
-    let rad = r + 6;
-    let x = box / 2, y = box / 2, found = false;
-    for (let step = 0; step < 8000 && !found; step++) {
-      x = box / 2 + Math.cos(angle) * rad;
-      y = box / 2 + Math.sin(angle) * rad;
-      if (x - r > -2 && x + r < box + 2 && y - r > -2 && y + r < box + 2 && !overlaps(x, y, r)) found = true;
-      angle += 0.35;
-      rad += 0.9;
+  const layout = (scale) => {
+    const placed = [];
+    for (let i = 0; i < items.length; i++) {
+      const r = Math.max(16 * Math.min(1, scale * 1.5), Math.min(box * 0.27, Math.sqrt(items[i].sizeBytes / total) * baseR) * scale);
+      let x = box / 2, y = box / 2, angle = i * 2.399963, rad = i ? r + 6 : 0;
+      const fits = () => x - r >= 0 && x + r <= box && y - r >= 0 && y + r <= box
+        && !placed.some((p) => Math.hypot(p.x - x, p.y - y) < p.r + r + 3);
+      while (!fits()) {
+        if (rad > box) return null;
+        x = box / 2 + Math.cos(angle) * rad;
+        y = box / 2 + Math.sin(angle) * rad;
+        angle += 0.35;
+        rad += 0.9;
+      }
+      placed.push({ ...items[i], x, y, r, rank: i });
     }
-    if (!found) { x = 20 + Math.random() * (box - 40); y = 20 + Math.random() * (box - 40); }
-    placed.push({ ...v, x, y, r, rank: i });
-  });
-  return placed;
+    return placed;
+  };
+  for (let scale = 1; scale > 0.1; scale *= 0.94) {
+    const placed = layout(scale);
+    if (placed) return placed;
+  }
+  return [];
 }
-
 
 // A real dropdown for "Sort by:"-style buttons: opens a menu under the button,
 // ticks the current choice, closes on pick, outside click or Escape.
@@ -2590,9 +2602,11 @@ async function wireClutterLocation(view) {
       if (!picked) return;
       sl.root = picked;
       sl.name = picked.split('/').pop() || picked;
+      sl.cloud = false;
     } else {
       sl.root = o.dataset.loc === locs[0]?.path ? null : o.dataset.loc; // home uses the default engine path
       sl.name = o.dataset.name;
+      sl.cloud = !!locs.find((l) => l.path === o.dataset.loc)?.cloud;
     }
     clutterCache = null;
     renderClutter();
@@ -2614,8 +2628,8 @@ async function renderClutter() {
         ${bubbles.map((b) => {
           const hue = hueBase + (b.rank % 6) * 14;
           const light = 60 - Math.min(18, b.rank * 1.4);
-          const label = b.r > 34 ? `<text x="${b.x}" y="${b.y + (b.r > 48 ? -2 : 4)}" text-anchor="middle" fill="rgba(255,255,255,.95)" font-size="${Math.min(15, Math.max(10, b.r / 4.4))}" font-weight="700" font-family="-apple-system">${esc(b.name.length > Math.floor(b.r / 5.2) ? b.name.slice(0, Math.max(3, Math.floor(b.r / 5.2)) - 1) + '…' : b.name)}</text>` : '';
-          const sizeLbl = b.r > 52 ? `<text x="${b.x}" y="${b.y + 15}" text-anchor="middle" fill="rgba(255,255,255,.75)" font-size="11" font-weight="600" font-family="-apple-system">${fmtBytes(b.sizeBytes)}</text>` : '';
+          const label = b.r > 34 ? `<text x="${b.x}" y="${b.y + (b.r > 48 ? -2 : 4)}" text-anchor="middle" fill="rgba(255,255,255,.95)" font-size="${Math.min(15, Math.max(10, b.r / 4.4))}" font-weight="700" font-family="system-ui">${esc(b.name.length > Math.floor(b.r / 5.2) ? b.name.slice(0, Math.max(3, Math.floor(b.r / 5.2)) - 1) + '…' : b.name)}</text>` : '';
+          const sizeLbl = b.r > 52 ? `<text x="${b.x}" y="${b.y + 15}" text-anchor="middle" fill="rgba(255,255,255,.75)" font-size="11" font-weight="600" font-family="system-ui">${fmtBytes(b.sizeBytes)}</text>` : '';
           return `<g class="bubble" data-path="${esc(b.path)}" data-name="${esc(b.name)}" data-size="${b.sizeBytes}">
             <circle cx="${b.x}" cy="${b.y}" r="${b.r}" fill="hsl(${hue} 72% ${light}%)" opacity="0.92">
               <title>${esc(b.name)} — ${fmtBytes(b.sizeBytes)}</title>
@@ -2636,7 +2650,17 @@ async function renderClutter() {
         For protected locations (iCloud Drive, other Library areas) grant LcinoCare's host app
         <b>Full Disk Access</b> in System Settings → Privacy &amp; Security.
       </div>` : '';
-    const residentsCard = partial ? '' : `
+    const smallNote = (!partial && entries.length && !top.length) ? `
+      <div class="mgr-note" style="max-width:420px;text-align:center">
+        ${sl.cloud ? `<b>${esc(sl.name)} takes almost no space on this Mac.</b><br>Its files are small or stay online until you open them.`
+          : '<b>Nothing here is larger than 1 MB.</b>'}
+      </div>` : '';
+    const cloudNote = (!partial && sl.cloud && top.length) ? `
+      <div class="mgr-note" style="margin-top:14px">
+        Only files stored on this Mac are counted; online-only files take no space here.
+        To free space and keep the file in the cloud, right-click it in Finder and choose <b>Remove Download</b> (some apps call it <b>Free Up Space</b> or <b>Make online-only</b>). Deleting a file removes it from the cloud too.
+      </div>` : '';
+    const residentsCard = partial || !top.length ? '' : `
       <div class="card" style="margin-top:14px">
         <h3>Biggest residents</h3>
         <div class="sub">Click any bubble for details, or open it straight in Finder.</div>
@@ -2656,8 +2680,8 @@ async function renderClutter() {
           <button class="btn small" id="clutter-rescan">↻ Remap</button>
         </div>
       </div>
-      <div class="clutter-stage" id="clutter-stage">${svg}${progressLine}${emptyNote}</div>
-      ${residentsCard}`;
+      <div class="clutter-stage" id="clutter-stage">${svg}${progressLine}${emptyNote}${smallNote}</div>
+      ${cloudNote}${residentsCard}`;
     $('#clutter-rescan').onclick = () => { clutterCache = null; renderClutter(); };
     wireClutterLocation(view);
     view.querySelectorAll('[data-reveal]').forEach((b) => b.onclick = () => window.lcino.reveal(b.dataset.reveal));

@@ -18,6 +18,7 @@ const snapshots = require('./snapshots');
 const maintenance = require('./maintenance');
 const downloads = require('./downloads');
 const updates = require('./updates');
+const cloud = require('./cloud');
 const appUpdate = require('./appupdate');
 const privacy = require('./privacy');
 const protection = require('./protection');
@@ -371,10 +372,12 @@ function wireIpc() {
   ipcMain.handle('home:overview', (_e, root) => {
     if (root && root !== HOME_PATH) {
       const oneFs = root === '/';
-      return scanner.overview(root, emitProgress, { oneFilesystem: oneFs });
+      const isCloud = cloud.list().some((c) => c.path === root);
+      return scanner.overview(isCloud ? cloud.mapRoot(root) : root, emitProgress, { oneFilesystem: oneFs });
     }
     return scanner.homeOverview(emitProgress);
   });
+  ipcMain.handle('cloud:list', () => cloud.list());
   ipcMain.handle('volumes:list', () => scanner.listLocations());
   ipcMain.handle('dialog:choose-folder', async () => {
     const r = await dialog.showOpenDialog(win, { properties: ['openDirectory'] });

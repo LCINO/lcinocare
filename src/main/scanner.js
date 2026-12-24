@@ -12,6 +12,7 @@ const fsp = require('fs/promises');
 const os = require('os');
 const path = require('path');
 const { GROUPS, RULES } = require('./rules');
+const cloud = require('./cloud');
 const { isProtected } = require('./cleaner');
 const { blockedFolders } = require('./permissions');
 
@@ -581,9 +582,12 @@ async function overview(root, emit = () => {}) {
       jobs.push(async () => {
         try {
           const st = await fsp.stat(full);
-          const entry = { name: e.name, path: full, sizeBytes: st.size, isDir: false };
+          // Space used on this Mac, as du counts it: an online-only cloud file
+          // reports its full size but takes up none.
+          const sizeBytes = st.blocks * 512;
+          const entry = { name: e.name, path: full, sizeBytes, isDir: false };
           entries.push(entry);
-          emit({ stage: 'home-overview', detail: `${e.name}: ${formatGB(st.size)} measured`, entry });
+          emit({ stage: 'home-overview', detail: `${e.name}: ${formatGB(sizeBytes)} measured`, entry });
         } catch { /* unreadable */ }
       });
     }
@@ -603,8 +607,9 @@ function listLocations() {
     { id: 'home', name: 'Home Folder', path: HOME },
     { id: 'mac', name: 'Macintosh HD', path: '/', fullDisk: true }
   ];
-  const icloud = path.join(HOME, 'Library', 'Mobile Documents', 'com~apple~CloudDocs');
-  if (fs.existsSync(icloud)) locs.push({ id: 'icloud', name: 'iCloud Drive', path: icloud });
+  for (const c of cloud.list(HOME)) {
+    locs.push({ id: c.id, name: c.account ? `${c.name} (${c.account})` : c.name, path: c.path, cloud: true });
+  }
   try {
     for (const v of fs.readdirSync('/Volumes')) {
       if (/Macintosh HD/i.test(v)) continue;

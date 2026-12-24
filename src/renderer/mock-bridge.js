@@ -238,6 +238,10 @@ window.lcino = {
     return Promise.resolve({ icon: null, version: '4.2.1', addedMs: Date.now() - 90 * 86400000, bundleId: `com.${vendor}.${name.replace(/\W+/g, '')}`, appStore: /Telegram/.test(name) });
   },
   appSize: (p) => Promise.resolve(Math.round((0.2 + (p.length % 30) / 10) * 1024 * 1024 * 1024)),
+  cloudList: () => Promise.resolve([
+    { id: 'icloud:1', service: 'icloud', name: 'iCloud Drive', account: null, path: '/Users/x/Library/Mobile Documents/com~apple~CloudDocs' },
+    { id: 'gdrive:1', service: 'gdrive', name: 'Google Drive', account: 'me@example.com', path: '/Users/x/Library/CloudStorage/GoogleDrive-me@example.com' }
+  ]),
   listLocations: () => Promise.resolve([
     { id: 'home', name: 'Home Folder', path: '/Users/anamdev' },
     { id: 'mac', name: 'Macintosh HD', path: '/', fullDisk: true },

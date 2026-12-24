@@ -194,18 +194,13 @@
     {
       id: 'cloud',
       title: 'Cloud Cleanup',
-      tagline: 'Tidy up your cloud files to save space and keep your storage in check.',
+      tagline: 'See how much space your cloud folders take on this Mac, and which files take the most.',
       scan: false,
       theme: { from: '#2265a4', to: '#123a6e', deep: '#0a2246', pill: 'rgba(90,170,240,.30)', scan: '#2f7cc4', scanTo: '#1a4c87', tile: ['#4f9ef0', '#17549c'] },
       art: () => art('#4f9ef0', '#1d5fa8', '#0c2f58', wave(),
         '<path d="M7.4 18a3.9 3.9 0 0 1-.6-7.8A5.2 5.2 0 0 1 17 8.6 3.7 3.7 0 0 1 16.6 18z" fill="#fff"/>'),
-      rows: [
-        { icon: 'cloud', label: 'Scan iCloud Drive', sub: 'Your synced iCloud files, mapped live', view: 'bubble', icloud: true },
-        { icon: 'cloud', label: 'Connect Google Drive', action: 'cloud-later' },
-        { icon: 'cloud', label: 'Connect OneDrive', action: 'cloud-later' },
-        { icon: 'cloud', label: 'Connect Dropbox', action: 'cloud-later' }
-      ],
-      footnote: 'iCloud Drive is scanned locally through Space Lens — no account needed. Google Drive, OneDrive and Dropbox connectors arrive in a later update.'
+      rows: [], // filled with the cloud folders found on this Mac (renderCloudLanding)
+      footnote: 'No sign-in needed: LcinoCare only looks at the folders on this Mac. Google Drive, OneDrive, Dropbox and Box show up here once their app is set up.'
     },
     {
       id: 'tools',
