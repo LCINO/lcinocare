@@ -2,7 +2,7 @@
 
 // LcinoCare — main process: window lifecycle, IPC wiring, single-flight scan.
 
-const { app, BrowserWindow, Menu, ipcMain, shell, nativeTheme, dialog } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, shell, nativeTheme, dialog, nativeImage } = require('electron');
 const path = require('path');
 
 const scanner = require('./scanner');
@@ -21,6 +21,7 @@ const privacy = require('./privacy');
 const protection = require('./protection');
 const shredder = require('./shredder');
 const similar = require('./similar');
+const fileTherapy = require('./filetherapy');
 const menuBar = require('./menu');
 const schedule = require('./schedule');
 const { cmpVersion } = require('./updates');
@@ -38,20 +39,55 @@ if (!gotLock) {
 
 let win = null;
 let scanning = false;
+let userScanRunning = false; // the scan a Stop button may cancel (not Quick Clean's or the scheduled one)
 const HOME_PATH = require('os').homedir();
 let lastScan = null;
 let appsCache = null;
 
+// Every path the main process has put in front of the user (scan results,
+// finder tools, app inspections), mapped to the processes that own it.
+// Delete requests may only name these, so a renderer bug or injected script
+// cannot ask us to trash an arbitrary path.
+const offeredPaths = new Map();
+// Browser trace files found by the Privacy scan (History, Cookies, *.sqlite).
+// Kept apart: they are cleanable only through privacy:clean.
+const privacyPaths = new Map();
+function offer(result, into = offeredPaths, depth = 0) {
+  if (!result || typeof result !== 'object' || depth > 8) return result;
+  if (Array.isArray(result)) {
+    result.forEach((r) => offer(r, into, depth + 1));
+    return result;
+  }
+  if (typeof result.path === 'string') {
+    const key = path.resolve(result.path);
+    const names = Array.isArray(result.processNames) ? result.processNames : [];
+    into.set(key, [...new Set([...(into.get(key) || []), ...names])]);
+  }
+  for (const v of Object.values(result)) if (v && typeof v === 'object') offer(v, into, depth + 1);
+  return result;
+}
+
+// Files the user picked in the Shredder's own file dialog — the only paths
+// the Shredder will ever accept.
+const pickedForShred = new Set();
+
+// The window is transparent and OVERHANG px taller than the visible panel, so
+// the round Scan / Stop / Run button can sit half on the panel's bottom edge
+// and half below it. The renderer draws the panel (rounded corners, background)
+// and leaves that strip empty. Must match --overhang in styles.css.
+const OVERHANG = 96; // half the 96px button + 48px for its ring and glow, which the window edge would otherwise cut flat
+
 function createWindow() {
   win = new BrowserWindow({
     width: 1220,
-    height: 800,
+    height: 800 + OVERHANG,
     minWidth: 1000,
-    minHeight: 640,
+    minHeight: 640 + OVERHANG,
     title: 'LcinoCare',
     titleBarStyle: 'hiddenInset',
     trafficLightPosition: { x: 16, y: 16 },
-    backgroundColor: nativeTheme.shouldUseDarkColors ? '#120016' : '#f4f4f8',
+    transparent: true,
+    backgroundColor: '#00000000',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -59,6 +95,13 @@ function createWindow() {
     }
   });
   win.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
+  // macOS draws a transparent window's shadow from its painted pixels; refresh
+  // it once the panel is on screen so the shadow follows the panel's shape.
+  win.webContents.on('did-finish-load', () => setTimeout(() => win && win.invalidateShadow(), 300));
+  // Full screen has no room for an overhang: tell the panel to fill the screen.
+  const sendFullscreen = (on) => win && win.webContents.send('lcino:fullscreen', on);
+  win.on('enter-full-screen', () => sendFullscreen(true));
+  win.on('leave-full-screen', () => { sendFullscreen(false); setTimeout(() => win && win.invalidateShadow(), 300); });
   win.on('closed', () => (win = null));
 }
 
@@ -103,8 +146,11 @@ function emitProgress(event) {
 async function runScan() {
   if (scanning) return { ok: false, reason: 'busy' };
   scanning = true;
+  userScanRunning = true;
   try {
-    const result = await scanner.scan(emitProgress);
+    const result = offer(await scanner.scan(emitProgress));
+    userScanRunning = false;
+    if (result.cancelled) return { ok: true, result }; // incomplete: keep the last full scan
     lastScan = result;
     if (!appsCache) {
       appsCache = await uninstaller.listApps();
@@ -115,6 +161,7 @@ async function runScan() {
     return { ok: false, reason: String(err && err.message ? err.message : err) };
   } finally {
     scanning = false;
+    userScanRunning = false;
   }
 }
 
@@ -209,9 +256,11 @@ function runBackgroundScan() {
 
 function wireIpc() {
   ipcMain.handle('scan:run', () => runScan());
+  ipcMain.handle('scan:cancel', () => userScanRunning && scanner.cancelScan());
 
   ipcMain.handle('scan:clean', async (_e, items) => {
     const { results, freedBytes } = await cleaner.clean(items, {
+      offered: offeredPaths,
       onProgress: (done, total, p) => emitProgress({ stage: 'cleaning', done, total, detail: p })
     });
     const moved = results.filter((r) => r.ok);
@@ -246,7 +295,7 @@ function wireIpc() {
   ipcMain.handle('duplicates:find', async (_e, opts) => {
     emitProgress({ stage: 'duplicates', detail: 'Scanning for duplicate files…' });
     const result = await duplicates.findDuplicates(opts || {}, emitProgress);
-    return result;
+    return offer(result);
   });
 
   ipcMain.handle('processes:list', () => processesMod.listTop());
@@ -255,7 +304,7 @@ function wireIpc() {
   ipcMain.handle('apps:list', async () => {
     if (!appsCache) appsCache = await uninstaller.listApps();
     search.buildFrom(lastScan, appsCache);
-    return appsCache;
+    return offer(appsCache);
   });
 
   ipcMain.handle('apps:inspect', async (_e, appPath) => {
@@ -263,7 +312,7 @@ function wireIpc() {
     if (!info.error) {
       // merge any leftovers not yet in the cache so search finds them
     }
-    return info;
+    return offer(info);
   });
 
   const appMetaCache = new Map();
@@ -283,30 +332,22 @@ function wireIpc() {
   });
 
   ipcMain.handle('apps:uninstall', async (_e, { appPath, leftovers }) => {
-    const results = [];
-    const targets = [{ path: appPath, sizeBytes: 0 }, ...(leftovers || [])];
-    for (const target of targets) {
-      if (cleaner.isProtected(target.path)) {
-        results.push({ path: target.path, ok: false, reason: 'Protected path.' });
-        continue;
-      }
-      try {
-        await shell.trashItem(target.path);
-        results.push({ path: target.path, ok: true });
-      } catch (err) {
-        results.push({ path: target.path, ok: false, reason: String(err.message || err) });
-      }
-    }
+    const { appRemoved, freedBytes, results } = await uninstaller.uninstall({ appPath, leftovers }, {
+      offered: offeredPaths,
+      trash: (p) => shell.trashItem(p)
+    });
     appsCache = await uninstaller.listApps();
     search.buildFrom(lastScan, appsCache);
-    cleaner.appendHistory(app.getPath('userData'), {
-      at: new Date().toISOString(),
-      kind: 'uninstall',
-      count: results.filter((r) => r.ok).length,
-      freedBytes: (leftovers || []).reduce((s, l) => s + (l.sizeBytes || 0), 0),
-      paths: [appPath, ...(leftovers || []).map((l) => l.path)]
-    });
-    return { results };
+    if (appRemoved) {
+      cleaner.appendHistory(app.getPath('userData'), {
+        at: new Date().toISOString(),
+        kind: 'uninstall',
+        count: 1,
+        freedBytes,
+        paths: results.filter((r) => r.ok).map((r) => r.path) // only what actually went to the Trash
+      });
+    }
+    return { appRemoved, results };
   });
 
   ipcMain.handle('search:query', (_e, q) => search.query(q));
@@ -329,10 +370,12 @@ function wireIpc() {
     return r.canceled ? null : r.filePaths[0];
   });
   ipcMain.handle('protection:status', () => protection.status());
-  ipcMain.handle('shredder:run', (_e, paths) => {
+  ipcMain.handle('shredder:run', async (_e, paths) => {
+    // Only files the user picked in our own dialog, each picked once.
+    const picked = (Array.isArray(paths) ? paths : []).filter((p) => typeof p === 'string' && pickedForShred.delete(p));
     scanning = true;
     try {
-      return shredder.shred(paths, { onProgress: emitProgress });
+      return await shredder.shred(picked, { onProgress: emitProgress });
     } finally {
       scanning = false;
     }
@@ -342,7 +385,9 @@ function wireIpc() {
       properties: ['openFile', 'multiSelections'],
       buttonLabel: 'Shred These'
     });
-    return r.canceled ? null : r.filePaths;
+    if (r.canceled) return null;
+    r.filePaths.forEach((p) => pickedForShred.add(p));
+    return r.filePaths;
   });
   ipcMain.handle('schedule:get', () => schedule.status());
   ipcMain.handle('schedule:set', (_e, { schedule, hour }) => schedule.set(schedule, hour));
@@ -401,16 +446,20 @@ function wireIpc() {
       const result = await scanner.scan(() => {}); // silent — no overlay in the main window
       lastScan = null;
       const items = result.groups.flatMap((g) => g.items).filter((i) => i.safety === 'safe');
-      const { results, freedBytes } = await cleaner.clean(items.map((i) => ({ id: i.id, path: i.path, sizeBytes: i.sizeBytes })));
-      const okCount = results.filter((r) => r.ok).length;
+      // processNames go along so the cleaner skips anything whose app is open —
+      // there is no "quit first" dialog in the menu bar.
+      const { results, freedBytes } = await cleaner.clean(items.map((i) => ({
+        id: i.id, path: i.path, sizeBytes: i.sizeBytes, processNames: i.processNames
+      })));
+      const moved = results.filter((r) => r.ok);
       cleaner.appendHistory(app.getPath('userData'), {
         at: new Date().toISOString(),
         kind: 'clean',
-        count: okCount,
+        count: moved.length,
         freedBytes,
-        paths: items.map((i) => i.path)
+        paths: moved.map((m) => m.path) // only what actually went to the Trash
       });
-      return { ok: true, freedBytes, count: okCount, skipped: results.length - okCount };
+      return { ok: true, freedBytes, count: moved.length, skipped: results.length - moved.length };
     } finally {
       scanning = false;
     }
@@ -439,7 +488,7 @@ function wireIpc() {
     return { results };
   });
 
-  ipcMain.handle('downloads:scan', () => downloads.scan());
+  ipcMain.handle('downloads:scan', async () => offer(await downloads.scan()));
   ipcMain.handle('updates:scan', (_e) => {
     scanning = true;
     try {
@@ -454,17 +503,62 @@ function wireIpc() {
     return { ok: true };
   });
 
-  ipcMain.handle('privacy:scan', () => privacy.scan());
+  ipcMain.handle('privacy:scan', async () => offer(await privacy.scan(), privacyPaths));
+  // Browser trace files (Safari History.db, Firefox places.sqlite, …) match the
+  // database-name block, so the exact files the Privacy scan reported are
+  // allowed through — and nothing else.
   ipcMain.handle('privacy:clean', (_e, items) =>
-    cleaner.clean(items, { allowPaths: privacy.SAFARI_ALLOW }));
+    cleaner.clean(items, {
+      offered: privacyPaths,
+      allowPaths: [...privacy.SAFARI_ALLOW, ...privacyPaths.keys()]
+    }));
 
   ipcMain.handle('similar:scan', async () => {
     scanning = true;
     try {
-      return await similar.scan({ onProgress: emitProgress });
+      return offer(await similar.scan({ onProgress: emitProgress }));
     } finally {
       scanning = false;
     }
+  });
+
+  // File Therapy. The renderer only ever sends preview ids, batch ids and
+  // location ids; paths are chosen here or in the system's own folder dialog.
+  const userData = app.getPath('userData');
+  const tidy = fileTherapy.create({ dataDir: userData, trash: (p) => shell.trashItem(p) });
+  const tidyProgress = (ev) => { if (win && !win.isDestroyed()) win.webContents.send('lcino:tidy-progress', ev); };
+  const tidyLog = (kind, r, count) => {
+    if (r.ok && count) cleaner.appendHistory(userData, { at: new Date().toISOString(), kind, count, freedBytes: ['duplicates', 'originals'].includes(kind) ? r.bytes : null });
+    return r;
+  };
+  ipcMain.handle('tidy:overview', () => tidy.overview());
+  ipcMain.handle('tidy:set-sources', (_e, sources) => { tidy.setSources(sources); return tidy.overview(); });
+  ipcMain.handle('tidy:set-dest', async (_e, id) => {
+    const loc = (await tidy.locations()).find((l) => l.id === id);
+    return loc ? tidy.setDest(loc.path) : { ok: false, reason: 'That drive is not connected.' };
+  });
+  ipcMain.handle('tidy:choose-dest', async () => {
+    const r = await dialog.showOpenDialog(win, { properties: ['openDirectory', 'createDirectory'], buttonLabel: 'Choose' });
+    return r.canceled ? { ok: false, canceled: true } : tidy.setDest(r.filePaths[0]);
+  });
+  ipcMain.handle('tidy:preview', () => tidy.preview());
+  ipcMain.handle('tidy:organize', async (_e, ids) => { const r = await tidy.organize(ids, tidyProgress); return tidyLog('organize', r, r.moved); });
+  ipcMain.handle('tidy:find-duplicates', () => tidy.findDuplicates(tidyProgress));
+  ipcMain.handle('tidy:remove-duplicates', async (_e, ids) => { const r = await tidy.removeDuplicates(ids, tidyProgress); return tidyLog('duplicates', r, r.removed); });
+  ipcMain.handle('tidy:suggest-names', () => tidy.suggestNames(tidyProgress));
+  ipcMain.handle('tidy:rename', async (_e, picks) => { const r = await tidy.rename(picks, tidyProgress); return tidyLog('rename', r, r.renamed); });
+  ipcMain.handle('tidy:find-large', () => tidy.findLarge(tidyProgress));
+  ipcMain.handle('tidy:shrink', async (_e, ids) => { const r = await tidy.shrink(ids, tidyProgress); return tidyLog('shrink', r, r.done); });
+  ipcMain.handle('tidy:trash-originals', async (_e, id) => { const r = await tidy.trashOriginals(id); return tidyLog('originals', r, r.removed); });
+  ipcMain.handle('tidy:find-videos', () => tidy.findVideos(tidyProgress));
+  ipcMain.handle('tidy:to-mp3', async (_e, ids) => { const r = await tidy.toMp3(ids, tidyProgress); return tidyLog('mp3', r, r.done); });
+  ipcMain.handle('tidy:history', () => tidy.history());
+  ipcMain.handle('tidy:undo', async (_e, id) => { const r = await tidy.undo(id, tidyProgress); return tidyLog('undo', r, r.restored); });
+  ipcMain.handle('tidy:cancel', () => tidy.cancel());
+  ipcMain.handle('tidy:thumb', async (_e, id) => {
+    const p = tidy.pathOf(id);
+    if (!p) return null;
+    try { return (await nativeImage.createThumbnailFromPath(p, { width: 80, height: 80 })).toDataURL(); } catch { return null; }
   });
 
   ipcMain.handle('app:info', () => ({
@@ -478,6 +572,15 @@ function wireIpc() {
 }
 
 app.whenReady().then(() => {
+  // `npm start` runs inside the stock Electron.app, so the Dock would show the
+  // Electron atom. Packaged builds get the real icon from the .icns; dev runs
+  // borrow it here.
+  // nativeImage can't decode .icns directly, so ask Quick Look for a render.
+  if (!app.isPackaged && app.dock) {
+    nativeImage.createThumbnailFromPath(path.join(__dirname, '..', '..', 'build', 'icon.icns'), { width: 512, height: 512 })
+      .then((icon) => { if (!icon.isEmpty()) app.dock.setIcon(icon); })
+      .catch(() => { /* keep Electron's icon in dev */ });
+  }
   autoUpdaterRef = setupAutoUpdater();
 
   app.on('second-instance', (_e, argv) => {

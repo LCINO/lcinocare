@@ -9,6 +9,7 @@ const features = [
   { view: 'dashboard', title: 'Dashboard', keywords: 'health score cpu memory ram disk battery storage overview status monitor' },
   { view: 'clean', title: 'Smart Clean', keywords: 'clean junk cache leftover installer bloat trash empty cleaner safe delete' },
   { view: 'duplicates', title: 'Duplicates', keywords: 'duplicate same copy clone photo video file double' },
+  { view: 'filetherapy', title: 'File Therapy', keywords: 'file therapy organize sort tidy downloads desktop documents folder type scattered duplicate copy undo smart rename name untitled shrink compress image photo smaller video mp3 audio convert' },
   { view: 'files', title: 'Large Files', keywords: 'large big huge file video movie size mb gb finder' },
   { view: 'apps', title: 'Applications', keywords: 'app application uninstall remove leftover residual program software' },
   { view: 'speed', title: 'Speed & Memory', keywords: 'speed memory booster slow process cpu quit heavy monitor' },

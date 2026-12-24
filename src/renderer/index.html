@@ -7,9 +7,12 @@
   <link rel="stylesheet" href="styles.css" />
   <link rel="stylesheet" href="onboarding.css" />
   <link rel="stylesheet" href="smartcare.css" />
+  <link rel="stylesheet" href="filetherapy.css" />
   <script src="modules.js"></script>
 </head>
 <body>
+  <!-- Always-present strip for dragging the window (see #drag-strip in styles.css). -->
+  <div id="drag-strip" aria-hidden="true"></div>
   <div id="app">
     <aside id="sidebar">
       <div class="brand">
@@ -45,6 +48,7 @@
         <section id="view-land-performance" class="view hidden"></section>
         <section id="view-land-applications" class="view hidden"></section>
         <section id="view-land-clutter" class="view hidden"></section>
+        <section id="view-land-filetherapy" class="view hidden"></section>
         <section id="view-land-spacelens" class="view hidden"></section>
         <section id="view-land-cloud" class="view hidden"></section>
         <section id="view-land-tools" class="view hidden"></section>
@@ -57,6 +61,7 @@
         <section id="view-land-shredder" class="view hidden"></section>
         <section id="view-cleanup-manager" class="view mgr-view hidden"></section>
         <section id="view-perf-manager" class="view mgr-view hidden"></section>
+        <section id="view-filetherapy-tool" class="view mgr-view hidden"></section>
         <section id="view-dashboard" class="view hidden"></section>
         <section id="view-clean" class="view hidden"></section>
         <section id="view-clutter" class="view hidden"></section>
@@ -81,6 +86,7 @@
   <div id="toast-holder"></div>
 
   <script src="icons.js"></script>
+  <script src="filetherapy.js"></script>
   <script src="app.js"></script>
   <script src="onboarding.js"></script>
 </body>

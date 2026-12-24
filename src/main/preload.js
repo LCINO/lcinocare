@@ -7,6 +7,10 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('lcino', {
+  // The real app window is transparent with room below the panel (see main.js).
+  overhangWindow: true,
+  onFullscreen: (cb) => ipcRenderer.on('lcino:fullscreen', (_e, on) => cb(!!on)),
+
   scan: () => ipcRenderer.invoke('scan:run'),
   scanCancel: () => ipcRenderer.invoke('scan:cancel'),
   onScanProgress: (cb) => ipcRenderer.on('lcino:scan-progress', (_e, event) => cb(event)),
@@ -70,5 +74,26 @@ contextBridge.exposeInMainWorld('lcino', {
   shredderRun: (paths) => ipcRenderer.invoke('shredder:run', paths),
   privacyScan: () => ipcRenderer.invoke('privacy:scan'),
   privacyClean: (items) => ipcRenderer.invoke('privacy:clean', items),
-  similarScan: () => ipcRenderer.invoke('similar:scan')
+  similarScan: () => ipcRenderer.invoke('similar:scan'),
+
+  tidyOverview: () => ipcRenderer.invoke('tidy:overview'),
+  tidySetSources: (sources) => ipcRenderer.invoke('tidy:set-sources', sources),
+  tidySetDest: (id) => ipcRenderer.invoke('tidy:set-dest', id),
+  tidyChooseDest: () => ipcRenderer.invoke('tidy:choose-dest'),
+  tidyPreview: () => ipcRenderer.invoke('tidy:preview'),
+  tidyOrganize: (ids) => ipcRenderer.invoke('tidy:organize', ids),
+  tidyFindDuplicates: () => ipcRenderer.invoke('tidy:find-duplicates'),
+  tidyRemoveDuplicates: (ids) => ipcRenderer.invoke('tidy:remove-duplicates', ids),
+  tidySuggestNames: () => ipcRenderer.invoke('tidy:suggest-names'),
+  tidyRename: (picks) => ipcRenderer.invoke('tidy:rename', picks),
+  tidyFindLarge: () => ipcRenderer.invoke('tidy:find-large'),
+  tidyShrink: (ids) => ipcRenderer.invoke('tidy:shrink', ids),
+  tidyTrashOriginals: (id) => ipcRenderer.invoke('tidy:trash-originals', id),
+  tidyFindVideos: () => ipcRenderer.invoke('tidy:find-videos'),
+  tidyToMp3: (ids) => ipcRenderer.invoke('tidy:to-mp3', ids),
+  tidyHistory: () => ipcRenderer.invoke('tidy:history'),
+  tidyUndo: (id) => ipcRenderer.invoke('tidy:undo', id),
+  tidyCancel: () => ipcRenderer.invoke('tidy:cancel'),
+  tidyThumb: (id) => ipcRenderer.invoke('tidy:thumb', id),
+  onTidyProgress: (cb) => ipcRenderer.on('lcino:tidy-progress', (_e, ev) => cb(ev))
 });

@@ -115,6 +115,78 @@ async function findLeftovers(bundleId, appName) {
   return found;
 }
 
+// The delete guard refuses everything outside the home folder, /Applications
+// included. Uninstalling is the one exception, and only for a real app bundle
+// sitting directly in an Applications folder: no symlinks, no nested paths, no
+// other file types, and never LcinoCare itself.
+function isUninstallable(appPath, appDirs = APP_DIRS) {
+  if (typeof appPath !== 'string' || !path.isAbsolute(appPath)) return false;
+  const abs = path.resolve(appPath);
+  if (!abs.toLowerCase().endsWith('.app')) return false;
+  try {
+    const st = fs.lstatSync(abs);
+    if (!st.isDirectory()) return false; // lstat: a symlink is not a directory
+    const parent = fs.realpathSync.native(path.dirname(abs));
+    if (!appDirs.some((d) => { try { return fs.realpathSync.native(d) === parent; } catch { return false; } })) return false;
+    const real = fs.realpathSync.native(abs);
+    return !fs.realpathSync.native(process.execPath).startsWith(real + path.sep);
+  } catch {
+    return false;
+  }
+}
+
+// Move an app and its chosen leftovers to the Trash. The app goes first: if it
+// can't be moved, its leftovers stay where they are, so a failed uninstall
+// never strips a working app of its data.
+//   offered — Map/Set of paths the main process has shown to the user
+//   trash   — async (path) => void, throws when the move fails
+async function uninstall({ appPath, leftovers }, { offered, trash, appDirs = APP_DIRS }) {
+  const extras = (Array.isArray(leftovers) ? leftovers : []).filter((l) => l && typeof l.path === 'string');
+  const fail = (reason) => ({
+    appRemoved: false,
+    freedBytes: 0,
+    results: [
+      { path: appPath, ok: false, reason },
+      ...extras.map((l) => ({ path: l.path, ok: false, reason: 'Kept, because the app was not removed.' }))
+    ]
+  });
+
+  if (!isUninstallable(appPath, appDirs)) return fail('LcinoCare can only uninstall apps from your Applications folders.');
+  if (!offered.has(path.resolve(appPath))) return fail('Not part of this app’s inspection. Inspect the app again.');
+  const name = path.basename(appPath).replace(/\.app$/i, '');
+  if ((await runningPids(name)).length) return fail(`${name} is running — quit it first.`);
+
+  // Measured here, before the move, so history records what really left.
+  const appBytes = (await duSize(appPath)) || 0;
+  try {
+    await trash(appPath);
+  } catch (err) {
+    return fail(`macOS did not allow it (${String((err && err.message) || err)}). Try dragging the app to the Trash in Finder.`);
+  }
+
+  const results = [{ path: appPath, ok: true }];
+  let freedBytes = appBytes;
+  for (const l of extras) {
+    if (isProtected(l.path)) {
+      results.push({ path: l.path, ok: false, reason: 'Protected path.' });
+      continue;
+    }
+    if (!offered.has(path.resolve(l.path))) {
+      results.push({ path: l.path, ok: false, reason: 'Not part of this app’s inspection. Inspect the app again.' });
+      continue;
+    }
+    try {
+      const bytes = (await duSize(l.path)) || 0;
+      await trash(l.path);
+      freedBytes += bytes;
+      results.push({ path: l.path, ok: true });
+    } catch (err) {
+      results.push({ path: l.path, ok: false, reason: String((err && err.message) || err) });
+    }
+  }
+  return { appRemoved: true, freedBytes, results };
+}
+
 async function inspect(appPath) {
   if (!appPath.endsWith('.app')) return { error: 'Not an app bundle.' };
   const name = path.basename(appPath).replace(/\.app$/, '');
@@ -164,17 +236,21 @@ async function appIconDataUrl(appPath) {
   return dataUrl;
 }
 
-// Fast metadata for a list row: real icon, version, install (birth) date.
+// Fast metadata for a list row: real icon, version, install (birth) date,
+// plus what the Applications filters group by — the bundle id (vendor) and
+// whether the app came from the Mac App Store (it carries a store receipt).
 async function appMeta(appPath) {
-  if (!appPath.endsWith('.app')) return { icon: null, version: null, addedMs: null };
+  if (!appPath.endsWith('.app')) return { icon: null, version: null, addedMs: null, bundleId: null, appStore: false };
   const infoPlist = path.join(appPath, 'Contents', 'Info.plist');
-  const [icon, version] = await Promise.all([
+  const [icon, version, bundleId] = await Promise.all([
     appIconDataUrl(appPath),
-    plutilExtract(infoPlist, 'CFBundleShortVersionString')
+    plutilExtract(infoPlist, 'CFBundleShortVersionString'),
+    plutilExtract(infoPlist, 'CFBundleIdentifier')
   ]);
   let addedMs = null;
   try { addedMs = (await fsp.stat(appPath)).birthtimeMs; } catch { /* unreadable */ }
-  return { icon, version, addedMs };
+  const appStore = fs.existsSync(path.join(appPath, 'Contents', '_MASReceipt', 'receipt'));
+  return { icon, version, addedMs, bundleId, appStore };
 }
 
-module.exports = { listApps, inspect, findLeftovers, runningPids, duSize, appMeta };
+module.exports = { listApps, inspect, uninstall, isUninstallable, findLeftovers, runningPids, duSize, appMeta };

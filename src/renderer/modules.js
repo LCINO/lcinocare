@@ -18,6 +18,11 @@
     cloud: '<path d="M7.4 18a3.9 3.9 0 0 1-.6-7.8A5.2 5.2 0 0 1 17 8.6 3.7 3.7 0 0 1 16.6 18z" fill="#fff"/>',
     tools: '<path d="M12 3.4l8.4 4.3L12 12 3.6 7.7z" fill="#fff"/><path d="M4.4 11.4L12 15.3l7.6-3.9M4.4 15.2L12 19.1l7.6-3.9" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="none"/>',
     activity: '<path d="M3.5 12h3.4l2-4.6 3.6 9.2 2-4.6h6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+    filetherapy: '<path d="M3.6 8.2a2 2 0 0 1 2-2h3.8l2 2.1h7a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2H5.6a2 2 0 0 1-2-2z" fill="#fff"/><path d="M12 10.8v5.4M9.3 13.5h5.4" stroke="#b5650a" stroke-width="1.9" stroke-linecap="round"/>',
+    rename: '<path d="M5 19l1-4.2L15.6 5.2a1.9 1.9 0 0 1 2.7 0l.5.5a1.9 1.9 0 0 1 0 2.7L9.2 18z" fill="none" stroke="#fff" stroke-width="1.9" stroke-linejoin="round"/><path d="M13 19.4h6" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/>',
+    shrink: '<path d="M19 5l-5.4 5.4M13.6 6v4.4H18M5 19l5.4-5.4M10.4 18v-4.4H6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+    mp3: '<path d="M9.5 17V6.8l8.5-1.6v10.2" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="7.3" cy="17" r="2.4" fill="#fff"/><circle cx="15.8" cy="15.4" r="2.4" fill="#fff"/>',
+    undo: '<path d="M8.6 5L4.8 8.8l3.8 3.8M5.2 8.8h8.6a5.1 5.1 0 0 1 0 10.2H9.4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
     trash: '<path d="M5.5 7h13M10 7V5.2A1.2 1.2 0 0 1 11.2 4h1.6A1.2 1.2 0 0 1 14 5.2V7m3.5 0l-.8 11.2a2 2 0 0 1-2 1.8H9.3a2 2 0 0 1-2-1.8L6.5 7" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>',
     files: '<path d="M13.6 3.5H8a2.4 2.4 0 0 0-2.4 2.4v12.2A2.4 2.4 0 0 0 8 20.5h8a2.4 2.4 0 0 0 2.4-2.4V8.3z" fill="none" stroke="#fff" stroke-width="1.9" stroke-linejoin="round"/><path d="M13.6 3.5v4.8h4.8" fill="none" stroke="#fff" stroke-width="1.9" stroke-linejoin="round"/>',
     duplicates: '<rect x="8.5" y="8.5" width="11" height="11" rx="2.6" fill="none" stroke="#fff" stroke-width="1.9"/><path d="M15.5 4.5h-8a3 3 0 0 0-3 3v8" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/>',
@@ -41,11 +46,14 @@
           <stop stop-color="#fff" stop-opacity=".65"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
         </linearGradient>
       </defs>
-      <ellipse cx="150" cy="278" rx="104" ry="13" fill="#000" opacity=".22"/>
-      <g transform="rotate(-6 ${cx} ${cy})">${shape(uid + 'a', cx, cy)}</g>
-      <g transform="rotate(-6 ${cx} ${cy})" opacity=".8"><path d="M62 66 C 100 40 200 38 240 64 C 196 52 106 54 62 66 Z" fill="#fff" opacity=".5"/></g>
-      <ellipse cx="106" cy="72" rx="52" ry="20" fill="url(#${uid}g)" transform="rotate(-14 106 72)"/>
-      <g transform="translate(${cx - 36 * glyphScale} ${cy - 36 * glyphScale}) scale(${72 * glyphScale / 24})">${glyph}</g>
+      <ellipse class="art-shadow" cx="150" cy="278" rx="104" ry="13" fill="#000" opacity=".22"/>
+      <!-- art-body: everything but the ground shadow, so scan motion moves the object, not its shadow -->
+      <g class="art-body">
+        <g transform="rotate(-6 ${cx} ${cy})">${shape(uid + 'a', cx, cy)}</g>
+        <g transform="rotate(-6 ${cx} ${cy})" opacity=".8"><path d="M62 66 C 100 40 200 38 240 64 C 196 52 106 54 62 66 Z" fill="#fff" opacity=".5"/></g>
+        <ellipse cx="106" cy="72" rx="52" ry="20" fill="url(#${uid}g)" transform="rotate(-14 106 72)"/>
+        <g transform="translate(${cx - 36 * glyphScale} ${cy - 36 * glyphScale}) scale(${72 * glyphScale / 24})">${glyph}</g>
+      </g>
     </svg>`;
   }
 
@@ -149,6 +157,24 @@
       rows: [
         { icon: 'files', label: 'Large Files', sub: 'Every file over 10 MB, biggest first', view: 'files' },
         { icon: 'duplicates', label: 'Duplicates', sub: 'Identical copies you can safely drop', view: 'duplicates' }
+      ]
+    },
+    {
+      id: 'filetherapy',
+      title: 'File Therapy',
+      tagline: 'Turn scattered files into tidy folders. You see every move first, and can undo it any time.',
+      scan: true,
+      scanTo: 'filetherapy-tool',
+      theme: { from: '#b8740f', to: '#7d4508', deep: '#4a2604', pill: 'rgba(255,190,70,.30)', scan: '#d08a16', scanTo: '#8f530a', tile: ['#ffcf5c', '#c97a0a'] },
+      art: () => art('#ffd566', '#d98a12', '#7a4206', squircle(),
+        '<path d="M3.6 8.2a2 2 0 0 1 2-2h3.8l2 2.1h7a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2H5.6a2 2 0 0 1-2-2z" fill="#fff"/><path d="M12 10.8v5.4M9.3 13.5h5.4" stroke="#c97a0a" stroke-width="1.9" stroke-linecap="round"/>'),
+      rows: [
+        { icon: 'filetherapy', label: 'Organize', sub: 'Sort loose files into folders by type', view: 'filetherapy-tool', pane: 'organize' },
+        { icon: 'rename', label: 'Smart Rename', sub: 'Real names for files called “untitled” or IMG_2041', view: 'filetherapy-tool', pane: 'rename' },
+        { icon: 'duplicates', label: 'Duplicates', sub: 'Keep one, move extra copies to the Trash', view: 'filetherapy-tool', pane: 'duplicates' },
+        { icon: 'shrink', label: 'Shrink Images', sub: 'Smaller files, same size in pixels', view: 'filetherapy-tool', pane: 'shrink' },
+        { icon: 'mp3', label: 'Video to MP3', sub: 'Save just the sound of a video', view: 'filetherapy-tool', pane: 'mp3' },
+        { icon: 'undo', label: 'History & Undo', sub: 'Put everything back where it was', view: 'filetherapy-tool', pane: 'history' }
       ]
     },
     {

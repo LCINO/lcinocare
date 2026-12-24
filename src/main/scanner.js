@@ -6,41 +6,52 @@
 // from `du -sk` (fast native code) instead of a JS walk.
 
 const { spawn } = require('child_process');
+const crypto = require('crypto');
+const fs = require('fs');
 const fsp = require('fs/promises');
 const os = require('os');
 const path = require('path');
 const { GROUPS, RULES } = require('./rules');
+const { isProtected } = require('./cleaner');
 
 const HOME = os.homedir();
 const DU = '/usr/bin/du';
 
-// Cancellation: Stop buttons set the flag; running du children are killed so
-// the scan returns quickly with whatever it measured so far.
+// Cancellation: a Stop button sets the flag and kills the du children the scan
+// started, so it returns quickly. Measurements made for other features (Space
+// Lens, Trash size) are not part of the scan and are left alone. The flag only
+// means something while a scan is running, so a late Stop can't leak into the
+// next measurement.
+let scanRunning = false;
 let scanAbort = false;
-const activeChildren = new Set();
+const scanChildren = new Set();
 function cancelScan() {
+  if (!scanRunning) return false;
   scanAbort = true;
-  for (const c of activeChildren) { try { c.kill('SIGKILL'); } catch { /* already gone */ } }
+  for (const c of scanChildren) { try { c.kill('SIGKILL'); } catch { /* already gone */ } }
+  return true;
 }
 
 const expandHome = (p) => (p.startsWith('~') ? path.join(HOME, p.slice(1)) : p);
 
 // ── du sizing ─────────────────────────────────────────────────────────────
 
-function duK(pathArg, { fullListing = false, timeoutMs = 180000, oneFilesystem = false } = {}) {
+function duK(pathArg, { fullListing = false, timeoutMs = 180000, oneFilesystem = false, forScan = false } = {}) {
   return new Promise((resolve) => {
-    const args = ['-k'];
+    if (forScan && scanAbort) return resolve(null);
+    // -s: one line with the folder's total. Without it du lists every
+    // subfolder first and the total comes last.
+    const args = fullListing ? ['-k', '-a'] : ['-k', '-s'];
     if (oneFilesystem) args.push('-x');
-    if (fullListing) args.push('-a');
     args.push(pathArg);
     const child = spawn(DU, args, { stdio: ['ignore', 'pipe', 'ignore'] });
-    activeChildren.add(child);
+    if (forScan) scanChildren.add(child);
     let out = '';
     const timer = setTimeout(() => child.kill('SIGKILL'), timeoutMs);
     child.stdout.on('data', (d) => (out += d));
-    child.on('error', () => { activeChildren.delete(child); clearTimeout(timer); resolve(null); });
+    child.on('error', () => { scanChildren.delete(child); clearTimeout(timer); resolve(null); });
     child.on('close', (code) => {
-      activeChildren.delete(child);
+      scanChildren.delete(child);
       clearTimeout(timer);
       if (code !== 0 && !out) return resolve(null);
       resolve(out);
@@ -48,8 +59,8 @@ function duK(pathArg, { fullListing = false, timeoutMs = 180000, oneFilesystem =
   });
 }
 
-async function duSize(p, { oneFilesystem = false } = {}) {
-  const out = await duK(p, { oneFilesystem });
+async function duSize(p, { oneFilesystem = false, forScan = false } = {}) {
+  const out = await duK(p, { oneFilesystem, forScan });
   if (!out) return null;
   const m = out.match(/^(\d+)\t/);
   return m ? parseInt(m[1], 10) * 1024 : null;
@@ -101,7 +112,7 @@ async function* walk(root, { maxDepth = 5, skip = [], skipSuffixes = [], onSkipD
   let visited = 0;
   while (queue.length) {
     const { dir, depth } = queue.shift();
-    if (depth > maxDepth || visited > 60000) return;
+    if (scanAbort || depth > maxDepth || visited > 60000) return;
     let entries;
     try { entries = await fsp.readdir(dir, { withFileTypes: true }); } catch { continue; }
     for (const e of entries) {
@@ -190,13 +201,46 @@ async function findLargeFiles(minBytes, onCount) {
   return out;
 }
 
-// Duplicate runtime bundles: sibling folders of identical size under one
-// parent (e.g. 11 copies of the same 557 MB runtime). Detected with a single
-// full `du -a` listing per big parent, so the cost is one pass each.
-async function findDuplicateBundles(bigChildren, emit) {
+// A digest of everything inside a file or folder: relative names, types, link
+// targets, executable bits and file contents. Two paths with the same digest
+// hold the same data. Returns null if anything can't be read (or the scan was
+// stopped) — callers must treat that as "not proven identical".
+async function contentDigest(root) {
+  const hash = crypto.createHash('sha256');
+  const visit = async (p, rel) => {
+    if (scanAbort) throw new Error('stopped');
+    const st = await fsp.lstat(p);
+    if (st.isDirectory()) {
+      hash.update(`D\0${rel}\0`);
+      for (const name of (await fsp.readdir(p)).sort()) await visit(path.join(p, name), `${rel}/${name}`);
+    } else if (st.isSymbolicLink()) {
+      hash.update(`L\0${rel}\0${await fsp.readlink(p)}\0`);
+    } else if (st.isFile()) {
+      hash.update(`F\0${rel}\0${st.size}\0${st.mode & 0o111 ? 'x' : '-'}\0`);
+      for await (const chunk of fs.createReadStream(p, { highWaterMark: 1024 * 1024 })) {
+        if (scanAbort) throw new Error('stopped');
+        hash.update(chunk);
+      }
+    } else {
+      throw new Error('not a regular file');
+    }
+  };
+  try {
+    await visit(root, '');
+    return hash.digest('hex');
+  } catch {
+    return null;
+  }
+}
+
+// Duplicate runtime bundles: sibling folders with identical contents under one
+// parent (e.g. 11 copies of the same 557 MB runtime). A full `du -a` listing
+// per big parent finds siblings of equal size; equal size is only a hint, so
+// those candidates are then compared by content.
+async function findDuplicateBundles(bigChildren, emit, { minBytes = 100 * 1024 * 1024 } = {}) {
   const results = [];
   for (const parent of bigChildren) {
-    const listing = await duK(parent.path, { fullListing: true, timeoutMs: 300000 });
+    const listing = await duK(parent.path, { fullListing: true, timeoutMs: 300000, forScan: true });
     if (!listing) continue;
     const prefix = parent.path.endsWith('/') ? parent.path : parent.path + '/';
     const childSizes = new Map();
@@ -205,17 +249,28 @@ async function findDuplicateBundles(bigChildren, emit) {
       if (!m) continue;
       childSizes.set(m[2], parseInt(m[1], 10) * 1024); // post-order: last wins = total
     }
-    const groups = new Map();
+    const bySize = new Map();
     for (const [p, size] of childSizes) {
       if (!p.startsWith(prefix)) continue;
       const rel = p.slice(prefix.length);
       if (rel.includes('/')) continue; // direct children only
-      if (size < 100 * 1024 * 1024) continue; // only care about 100 MB+ twins
-      if (!groups.has(size)) groups.set(size, []);
-      groups.get(size).push(p);
+      if (size < minBytes) continue; // only care about 100 MB+ twins
+      if (!bySize.has(size)) bySize.set(size, []);
+      bySize.get(size).push(p);
+    }
+    const groups = [];
+    for (const [size, paths] of bySize) {
+      if (paths.length < 3) continue;
+      const byDigest = new Map();
+      for (const p of paths) {
+        const digest = await contentDigest(p);
+        if (!digest) continue;
+        if (!byDigest.has(digest)) byDigest.set(digest, []);
+        byDigest.get(digest).push(p);
+      }
+      for (const same of byDigest.values()) if (same.length >= 3) groups.push([size, same]);
     }
     for (const [size, paths] of groups) {
-      if (paths.length < 3) continue;
       const withMtime = [];
       for (const p of paths) {
         try { withMtime.push({ path: p, mtimeMs: (await fsp.stat(p)).mtimeMs }); } catch { /* gone */ }
@@ -257,6 +312,11 @@ async function diskUsage() {
   return { totalBytes, usedBytes, freeBytes, freePct: totalBytes ? freeBytes / totalBytes : 0 };
 }
 
+// Browser data folders: they hold passwords, bookmarks and logins, not bloat.
+// Browser caches have their own rules and Privacy Items covers the rest.
+const BROWSER_PROFILES = new Set(['google', 'chromium', 'microsoft edge', 'bravesoftware', 'arc',
+  'firefox', 'mozilla', 'vivaldi', 'com.operasoftware.opera', '1browser']);
+
 let idCounter = 0;
 const nextId = () => `item_${Date.now().toString(36)}_${(idCounter++).toString(36)}`;
 
@@ -277,8 +337,19 @@ function makeItem(rule, p, sizeBytes) {
   };
 }
 
+// One scan at a time: the main process guards every caller with its own flag.
 async function scan(emit = () => {}) {
   scanAbort = false;
+  scanRunning = true;
+  try {
+    return await runScan(emit);
+  } finally {
+    scanRunning = false;
+    scanAbort = false;
+  }
+}
+
+async function runScan(emit) {
   const t0 = Date.now();
   const disk = await diskUsage();
 
@@ -287,7 +358,7 @@ async function scan(emit = () => {}) {
   // 1) Rule-based items.
   const expanded = []; // {rule, path}
   for (const rule of RULES) {
-    if (scanAbort) { scanAbort = false; return measureAndAssemble([], disk, emit, t0, true); }
+    if (scanAbort) break;
     for (const p of rule.paths) {
       const hits = await expandPath(p);
       for (const h of hits) expanded.push({ rule, path: h });
@@ -296,12 +367,13 @@ async function scan(emit = () => {}) {
   return measureAndAssemble(expanded, disk, emit, t0);
 }
 
-async function measureAndAssemble(expanded, disk, emit, t0, cancelledIn = false) {
-  const cancelled = () => cancelledIn || scanAbort;
+async function measureAndAssemble(expanded, disk, emit, t0) {
+  const cancelled = () => scanAbort;
+  const byGroup = new Map();
   emit({ stage: 'sizes', detail: 'Sizing locations…' });
   const results = [];
   const jobs = expanded.map(({ rule, path: p }) => async () => {
-    const sizeBytes = await duSize(p);
+    const sizeBytes = await duSize(p, { forScan: true });
     results.push(sizeBytes === null ? { unreadable: true, rule, path: p } : { item: makeItem(rule, p, sizeBytes) });
   });
   let done = 0;
@@ -317,10 +389,9 @@ async function measureAndAssemble(expanded, disk, emit, t0, cancelledIn = false)
   });
   await Promise.all(workers);
 
-  if (cancelled()) { scanAbort = false; return assembleResult(byGroup, [], [], null, disk, emit, t0, true, false); }
+  if (cancelled()) { return assembleResult(byGroup, [], [], null, disk, emit, t0, true); }
 
   let fdaBlocked = false;
-  const byGroup = new Map();
   for (const r of results) {
     if (r.unreadable) {
       if (r.path.startsWith(HOME)) fdaBlocked = true;
@@ -344,12 +415,14 @@ async function measureAndAssemble(expanded, disk, emit, t0, cancelledIn = false)
       .filter((p) => !ruledPaths.has(p));
     const sizes = [];
     await pool(candidates.map((p) => async () => {
-      const s = await duSize(p);
+      const s = await duSize(p, { forScan: true });
       if (s !== null) sizes.push({ path: p, sizeBytes: s });
     }), 6);
     bigChildren = sizes.filter((x) => x.sizeBytes >= 500 * 1024 * 1024);
     for (const big of bigChildren) {
       if (coveredParents.has(big.path)) continue; // specific rules already handle this folder
+      if (isProtected(big.path)) continue; // could never be cleaned anyway
+      if (BROWSER_PROFILES.has(path.basename(big.path).toLowerCase())) continue;
       const name = path.basename(big.path);
       byGroupDefaultAdd(byGroup, 'app-data-bloat', {
         id: nextId(),
@@ -367,7 +440,7 @@ async function measureAndAssemble(expanded, disk, emit, t0, cancelledIn = false)
     }
   } catch { /* Application Support unreadable */ }
 
-  if (cancelled()) { scanAbort = false; return assembleResult(byGroup, [], [], null, disk, emit, t0, true, false); }
+  if (cancelled()) { return assembleResult(byGroup, [], [], null, disk, emit, t0, true); }
 
   // 3) Duplicate runtime bundles inside the big folders.
   emit({ stage: 'duplicates', detail: 'Detecting duplicate copies…' });
@@ -385,41 +458,43 @@ async function measureAndAssemble(expanded, disk, emit, t0, cancelledIn = false)
         label: `${dup.parentName} — duplicate copy (${shortHash(p)})`,
         path: p,
         sizeBytes: dup.copySizeBytes,
-        safety: 'safe',
+        // 'review': the contents are proven identical, but the app may still
+        // look for a copy by its exact folder name.
+        safety: 'review',
         requiresAppQuit: true,
         processNames: [dup.parentName],
         appDisplayName: pretty,
         whatItIs: `One of ${dup.keep.length + dup.remove.length} identical copies (${formatGB(dup.copySizeBytes)} each) that ${dup.parentName} accumulated. The two newest copies are kept.`,
-        appImpact: 'The app keeps working with the newest copy. If it ever needs an older one, it re-extracts it.'
+        appImpact: 'Most apps carry on with the newest copy. If this one looks for the older folder by name, it may need to download it again.'
       });
     }
   }
 
-  if (cancelled()) { scanAbort = false; return assembleResult(byGroup, [], [], null, disk, emit, t0, true, false); }
+  if (cancelled()) { return assembleResult(byGroup, [], [], null, disk, emit, t0, true); }
 
   // 4) node_modules discovery (never list our own project's dependencies).
   emit({ stage: 'nodemodules', detail: 'Finding node_modules folders…' });
   const ownDir = path.resolve(__dirname, '..', '..');
   const nodeModules = (await findNodeModules((p) => emit({ stage: 'nodemodules', detail: shorten(p) })))
     .filter((n) => !n.path.startsWith(ownDir));
-  const nmJobs = nodeModules.map((n) => async () => { n.sizeBytes = (await duSize(n.path)) || 0; });
+  const nmJobs = nodeModules.map((n) => async () => { n.sizeBytes = (await duSize(n.path, { forScan: true })) || 0; });
   await pool(nmJobs, 6);
   nodeModules.sort((a, b) => b.sizeBytes - a.sizeBytes);
 
-  if (cancelled()) { scanAbort = false; return assembleResult(byGroup, nodeModules, [], null, disk, emit, t0, true, false); }
+  if (cancelled()) { return assembleResult(byGroup, nodeModules, [], null, disk, emit, t0, true); }
 
   // 5) Large files.
   emit({ stage: 'largefiles', detail: 'Finding large files…' });
   const largeThresholdMB = 10;
   const largeFiles = await findLargeFiles(largeThresholdMB * 1024 * 1024, () => {});
 
-  if (cancelled()) { scanAbort = false; return assembleResult(byGroup, nodeModules, largeFiles, null, disk, emit, t0, true, false); }
+  if (cancelled()) { return assembleResult(byGroup, nodeModules, largeFiles, null, disk, emit, t0, true); }
 
   // 6) Trash.
   emit({ stage: 'trash', detail: 'Measuring Trash…' });
-  const trashSize = await duSize(path.join(HOME, '.Trash'));
+  const trashSize = await duSize(path.join(HOME, '.Trash'), { forScan: true });
 
-  return assembleResult(byGroup, nodeModules, largeFiles, trashSize, disk, emit, t0, false, dupBundles);
+  return assembleResult(byGroup, nodeModules, largeFiles, trashSize, disk, emit, t0, cancelled(), dupBundles);
 }
 
 function assembleResult(byGroup, nodeModules, largeFiles, trashSize, disk, emit, t0, cancelledOut, dupBundles = []) {
@@ -437,9 +512,11 @@ function assembleResult(byGroup, nodeModules, largeFiles, trashSize, disk, emit,
     .flatMap((g) => g.items)
     .filter((i) => i.safety === 'safe')
     .reduce((s, i) => s + i.sizeBytes, 0);
-  const reviewBytes = groups
-    .flatMap((g) => g.items)
-    .filter((i) => i.safety === 'review')
+  // A duplicate copy can sit inside an app-data folder that is listed too;
+  // count those bytes once.
+  const reviewItems = groups.flatMap((g) => g.items).filter((i) => i.safety === 'review');
+  const reviewBytes = reviewItems
+    .filter((i) => !reviewItems.some((o) => i.path.startsWith(o.path + path.sep)))
     .reduce((s, i) => s + i.sizeBytes, 0);
 
   return {
@@ -542,7 +619,7 @@ function listLocations() {
   } catch { /* no /Volumes */ }
   return locs;
 }
-module.exports = { scan, cancelScan, duSize, diskUsage, findDuplicateBundles, homeOverview, overview, listLocations, formatGB, shorten };
+module.exports = { scan, cancelScan, duSize, contentDigest, diskUsage, findDuplicateBundles, homeOverview, overview, listLocations, formatGB, shorten };
 
 // ── CLI mode: npm run scan ────────────────────────────────────────────────
 
