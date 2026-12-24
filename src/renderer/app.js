@@ -260,11 +260,12 @@ async function runScan2() {
   state.scanning = false;
   hideWorkingPill();
   if (!ok) { toast(`Scan failed: ${reason}`, 'err'); return { ok: false, cancelled: false }; }
+  const cancelled = !!(latestScanResult && latestScanResult.cancelled);
+  if (cancelled) return { ok: true, cancelled }; // incomplete: keep the last full scan
   state.scan = latestScanResult;
   state.dupes = null;
-  const cancelled = !!(latestScanResult && latestScanResult.cancelled);
   if (['dashboard', 'clean', 'duplicates', 'files', 'smart', 'cleanup-manager', 'perf-manager', 'downloads-tool'].includes(currentView)) showView(currentView);
-  if (!cancelled) toast(`Scan complete in ${(state.scan.durationMs / 1000).toFixed(0)}s — ${fmtBytes(state.scan.safeBytes)} safely cleanable`);
+  toast(`Scan complete in ${(state.scan.durationMs / 1000).toFixed(0)}s — ${fmtBytes(state.scan.safeBytes)} safely cleanable`);
   return { ok: true, cancelled };
 }
 
@@ -838,6 +839,7 @@ function renderSmartScanState() {
     if (smartScan.cancelled) return;
     smartScan.cancelled = true;
     sfx('stop');
+    smartScan.stopWaiting?.();
     window.lcino.scanCancel();
   };
 }
@@ -878,6 +880,9 @@ async function runSmartScanFlow() {
   dl.selected.clear();
   sfx('start');
 
+  // Resolves when Stop is pressed, so a slow check doesn't hold the page.
+  const stopped = new Promise((resolve) => { smartScan.stopWaiting = () => resolve(null); });
+
   // A quick check still gets a moment in focus, so each card is seen working.
   const atLeast = (ms, work) => Promise.all([work, sleep(ms)]).then(([v]) => v);
   const runPhase = async (id, detail, pct, work) => {
@@ -886,7 +891,8 @@ async function runSmartScanFlow() {
     smartScan.detail = detail;
     renderSmartScanState();
     setSmartProgress(pct - 8);
-    const v = await atLeast(900, work().catch(() => null));
+    const v = await Promise.race([atLeast(900, work().catch(() => null)), stopped]);
+    if (smartScan.cancelled) return null;
     setSmartProgress(pct);
     return v;
   };
@@ -916,7 +922,7 @@ async function runSmartScanFlow() {
   setScanProgressSink(null);
   if (r.result && r.result.cancelled) smartScan.cancelled = true;
 
-  if (r.ok && r.result) {
+  if (r.ok && r.result && !r.result.cancelled) {
     state.scan = r.result;
     smartScan.results.cleanup = `${fmtBytes(state.scan.safeBytes)} of junk`;
     smartScan.results.clutter = `${(state.scan.groups.find((g) => g.id === 'duplicate-copies') || { items: [] }).items.length} duplicate bundles`;
@@ -1145,8 +1151,8 @@ function defaultLandingScan(mod) {
     const r = await window.lcino.scan();
     setScanProgressSink(null);
     state.scanning = false;
+    if (r.result && r.result.cancelled) { showView(mod.id); return; } // back to the idle landing, last full scan kept
     if (r.ok && r.result) state.scan = r.result;
-    if (r.result && r.result.cancelled) { showView(mod.id); return; } // back to the idle landing
     if (r.ok) sfx('done');
     showView(mod.scanTo || 'smart');
   };
@@ -1429,7 +1435,7 @@ const GROUP_DESC = {
   'dev-caches': 'Package and tool caches. Your projects are untouched; tools download again when needed.',
   'mail-attachments': 'Attachments Mail saved to disk. The originals stay on the mail server.',
   'logs': 'Diagnostic logs. Apps write fresh ones as they run.',
-  'duplicate-copies': 'Identical copies of the same bundle sitting side by side. One copy is kept.'
+  'duplicate-copies': 'Identical copies of the same bundle sitting side by side. The two newest are kept — review the rest before removing them.'
 };
 
 // "Safe" items rebuild themselves; "Review" items deserve a look before they go.
@@ -3007,9 +3013,13 @@ async function renderApps() {
         danger: true,
         onConfirm: async () => {
           const leftovers = checked.map((p) => ({ path: p, sizeBytes: 0 }));
-          const { results } = await window.lcino.uninstallApp({ appPath: insp2.path, leftovers });
+          const { appRemoved, results } = await window.lcino.uninstallApp({ appPath: insp2.path, leftovers });
           const failed = results.filter((r) => !r.ok);
-          if (failed.length) toast(`Uninstalled with ${failed.length} skipped (${esc(failed[0].reason)})`, 'err');
+          if (!appRemoved) {
+            toast(`${insp2.name} was not uninstalled, nothing was moved. ${failed[0].reason}`, 'err');
+            return;
+          }
+          if (failed.length) toast(`${insp2.name} uninstalled, ${failed.length} leftover${failed.length === 1 ? '' : 's'} skipped (${failed[0].reason})`, 'err');
           else toast(`${insp2.name} uninstalled ✓`);
           state.inspected = null;
           state.apps = await window.lcino.listApps();

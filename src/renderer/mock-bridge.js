@@ -180,7 +180,7 @@ window.lcino = {
       { path: `/Users/anamdev/Library/Containers/com.example.test`, sizeBytes: 42 * MB, caution: true }
     ]
   }),
-  uninstallApp: () => Promise.resolve({ results: [{ ok: true }] }),
+  uninstallApp: () => Promise.resolve({ appRemoved: true, results: [{ ok: true }] }),
   search: (q) => {
     const tokens = q.toLowerCase().split(/\s+/).filter(Boolean);
     const entries = [];

@@ -38,6 +38,7 @@ if (!gotLock) {
 
 let win = null;
 let scanning = false;
+let userScanRunning = false; // the scan a Stop button may cancel (not Quick Clean's or the scheduled one)
 const HOME_PATH = require('os').homedir();
 let lastScan = null;
 let appsCache = null;
@@ -144,8 +145,11 @@ function emitProgress(event) {
 async function runScan() {
   if (scanning) return { ok: false, reason: 'busy' };
   scanning = true;
+  userScanRunning = true;
   try {
     const result = offer(await scanner.scan(emitProgress));
+    userScanRunning = false;
+    if (result.cancelled) return { ok: true, result }; // incomplete: keep the last full scan
     lastScan = result;
     if (!appsCache) {
       appsCache = await uninstaller.listApps();
@@ -156,6 +160,7 @@ async function runScan() {
     return { ok: false, reason: String(err && err.message ? err.message : err) };
   } finally {
     scanning = false;
+    userScanRunning = false;
   }
 }
 
@@ -250,6 +255,7 @@ function runBackgroundScan() {
 
 function wireIpc() {
   ipcMain.handle('scan:run', () => runScan());
+  ipcMain.handle('scan:cancel', () => userScanRunning && scanner.cancelScan());
 
   ipcMain.handle('scan:clean', async (_e, items) => {
     const { results, freedBytes } = await cleaner.clean(items, {
@@ -325,34 +331,22 @@ function wireIpc() {
   });
 
   ipcMain.handle('apps:uninstall', async (_e, { appPath, leftovers }) => {
-    const results = [];
-    const targets = [{ path: appPath, sizeBytes: 0 }, ...(leftovers || [])];
-    for (const target of targets) {
-      if (cleaner.isProtected(target.path)) {
-        results.push({ path: target.path, ok: false, reason: 'Protected path.' });
-        continue;
-      }
-      if (!offeredPaths.has(path.resolve(target.path))) {
-        results.push({ path: target.path, ok: false, reason: 'Not part of this app’s inspection. Inspect the app again.' });
-        continue;
-      }
-      try {
-        await shell.trashItem(target.path);
-        results.push({ path: target.path, ok: true });
-      } catch (err) {
-        results.push({ path: target.path, ok: false, reason: String(err.message || err) });
-      }
-    }
+    const { appRemoved, freedBytes, results } = await uninstaller.uninstall({ appPath, leftovers }, {
+      offered: offeredPaths,
+      trash: (p) => shell.trashItem(p)
+    });
     appsCache = await uninstaller.listApps();
     search.buildFrom(lastScan, appsCache);
-    cleaner.appendHistory(app.getPath('userData'), {
-      at: new Date().toISOString(),
-      kind: 'uninstall',
-      count: results.filter((r) => r.ok).length,
-      freedBytes: (leftovers || []).reduce((s, l) => s + (l.sizeBytes || 0), 0),
-      paths: [appPath, ...(leftovers || []).map((l) => l.path)]
-    });
-    return { results };
+    if (appRemoved) {
+      cleaner.appendHistory(app.getPath('userData'), {
+        at: new Date().toISOString(),
+        kind: 'uninstall',
+        count: 1,
+        freedBytes,
+        paths: results.filter((r) => r.ok).map((r) => r.path) // only what actually went to the Trash
+      });
+    }
+    return { appRemoved, results };
   });
 
   ipcMain.handle('search:query', (_e, q) => search.query(q));
