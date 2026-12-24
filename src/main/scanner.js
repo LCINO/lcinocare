@@ -83,24 +83,22 @@ async function pool(jobs, limit, onEach) {
   await Promise.all(workers);
 }
 
-// ── glob expansion (basename patterns like *-updater) ─────────────────────
+// ── glob expansion (* inside any folder name: "After Effects/*/Disk Cache*") ──
 
 async function expandPath(p) {
-  if (!p.includes('*')) {
-    try { await fsp.stat(expandHome(p)); return [expandHome(p)]; } catch { return []; }
+  let hits = ['/'];
+  for (const part of expandHome(p).split('/').filter(Boolean)) {
+    if (!part.includes('*')) { hits = hits.map((h) => path.join(h, part)); continue; }
+    const re = new RegExp(`^${part.replace(/[.+^${}()[\]\\]/g, '\\$&').replace(/\*/g, '[^/]*')}$`, 'i');
+    const next = [];
+    for (const h of hits) {
+      try { for (const e of await fsp.readdir(h)) if (re.test(e)) next.push(path.join(h, e)); } catch { /* not there */ }
+    }
+    hits = next;
   }
-  const abs = expandHome(p);
-  const dir = path.dirname(abs);
-  const pattern = path.basename(abs)
-    .replace(/[.+^${}()[\]\\]/g, '\\$&')
-    .replace(/\*/g, '[^/]*');
-  const re = new RegExp(`^${pattern}$`, 'i');
-  try {
-    const entries = await fsp.readdir(dir);
-    return entries.filter((e) => re.test(e)).map((e) => path.join(dir, e));
-  } catch {
-    return [];
-  }
+  const found = [];
+  for (const h of hits) { try { await fsp.stat(h); found.push(h); } catch { /* missing or blocked */ } }
+  return found;
 }
 
 // ── directory walking ─────────────────────────────────────────────────────
@@ -393,7 +391,7 @@ async function measureAndAssemble(expanded, disk, emit, t0) {
   if (cancelled()) { return assembleResult(byGroup, [], [], null, disk, emit, t0, true); }
 
   for (const r of results) {
-    if (r.unreadable) continue;
+    if (r.unreadable || !r.item.sizeBytes) continue; // nothing to free
     if (!byGroup.has(r.item.groupId)) byGroup.set(r.item.groupId, []);
     byGroup.get(r.item.groupId).push(r.item);
   }
@@ -403,7 +401,6 @@ async function measureAndAssemble(expanded, disk, emit, t0) {
   const appSupport = path.join(HOME, 'Library', 'Application Support');
   let bigChildren = [];
   const ruledPaths = new Set(expanded.map((e) => e.path));
-  const coveredParents = new Set(expanded.map((e) => path.dirname(e.path)));
   try {
     const entries = await fsp.readdir(appSupport, { withFileTypes: true });
     const candidates = entries
@@ -417,7 +414,7 @@ async function measureAndAssemble(expanded, disk, emit, t0) {
     }), 6);
     bigChildren = sizes.filter((x) => x.sizeBytes >= 500 * 1024 * 1024);
     for (const big of bigChildren) {
-      if (coveredParents.has(big.path)) continue; // specific rules already handle this folder
+      if (expanded.some((e) => e.path.startsWith(big.path + path.sep))) continue; // specific rules already handle this folder
       if (isProtected(big.path)) continue; // could never be cleaned anyway
       if (BROWSER_PROFILES.has(path.basename(big.path).toLowerCase())) continue;
       const name = path.basename(big.path);

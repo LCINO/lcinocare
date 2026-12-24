@@ -20,8 +20,12 @@ const GROUPS = [
 //                    (re-downloading costs time or bandwidth, or it is user data).
 //
 // Paths may be literal ('~/Library/Logs') or glob patterns ('~/Library/Caches/*-updater').
-// processNames are checked with pgrep before deletion; if any is running the item
-// is blocked with a "quit the app first" warning in the UI.
+// processNames are checked before deletion; if any is running the item is blocked
+// with a "quit the app first" warning in the UI. A trailing * matches app names
+// that carry a year ('Adobe After Effects*').
+
+const ADOBE_VIDEO_APPS = ['Adobe Premiere*', 'Adobe After Effects*', 'Adobe Media Encoder*',
+  'Adobe Audition*', 'Adobe Character Animator*', 'Adobe Prelude*'];
 
 const RULES = [
   // ── Browser & app caches ────────────────────────────────────────────────
@@ -36,6 +40,109 @@ const RULES = [
     requiresAppQuit: true,
     whatItIs: 'Web page cache (images, scripts, site data). A healthy size is 0.5–2 GB; more means it has been growing unchecked.',
     appImpact: 'Chrome keeps working normally. Passwords, history, extensions and bookmarks live elsewhere. Pages load slightly slower for a day while the cache rebuilds.'
+  },
+  {
+    id: 'safari-cache',
+    group: 'browser-caches',
+    label: 'Safari Cache',
+    safety: 'safe',
+    // Current Safari keeps its cache in its container, which macOS only shows
+    // to apps with Full Disk Access; without it these paths are not offered.
+    paths: [
+      '~/Library/Containers/com.apple.Safari/Data/Library/Caches/com.apple.Safari',
+      '~/Library/Containers/com.apple.Safari/Data/Library/Caches/WebKit',
+      '~/Library/Caches/com.apple.Safari'
+    ],
+    processNames: ['Safari'],
+    appDisplayName: 'Safari',
+    requiresAppQuit: true,
+    whatItIs: 'Web page cache (images, scripts, site data) kept by Safari.',
+    appImpact: 'Passwords, history, bookmarks, open tabs and logins live elsewhere and are not touched. Pages load slightly slower until the cache rebuilds.'
+  },
+  {
+    id: 'firefox-cache',
+    group: 'browser-caches',
+    label: 'Firefox Cache',
+    safety: 'safe',
+    paths: ['~/Library/Caches/Firefox'],
+    processNames: ['Firefox'],
+    appDisplayName: 'Firefox',
+    requiresAppQuit: true,
+    whatItIs: 'Web page and startup cache kept by Firefox.',
+    appImpact: 'Your Firefox profile (passwords, history, bookmarks, add-ons) lives elsewhere and is not touched. The cache rebuilds as you browse.'
+  },
+  {
+    id: 'edge-cache',
+    group: 'browser-caches',
+    label: 'Microsoft Edge Cache',
+    safety: 'safe',
+    paths: ['~/Library/Caches/Microsoft Edge'],
+    processNames: ['Microsoft Edge'],
+    appDisplayName: 'Microsoft Edge',
+    requiresAppQuit: true,
+    whatItIs: 'Web page cache (images, scripts, site data) kept by Microsoft Edge.',
+    appImpact: 'Passwords, history, extensions and favorites live elsewhere and are not touched. The cache rebuilds as you browse.'
+  },
+  {
+    id: 'spotify-cache',
+    group: 'browser-caches',
+    label: 'Spotify Cache',
+    safety: 'safe',
+    paths: [
+      '~/Library/Caches/com.spotify.client/Data',
+      '~/Library/Caches/com.spotify.client/Browser',
+      '~/Library/Caches/com.spotify.client/fsCachedData'
+    ],
+    processNames: ['Spotify'],
+    appDisplayName: 'Spotify',
+    requiresAppQuit: true,
+    whatItIs: 'Songs you streamed, cover art and page data that Spotify keeps to load faster.',
+    appImpact: 'Your account and playlists are online and are not touched. Songs stream again when you play them.'
+  },
+  {
+    id: 'spotify-storage',
+    group: 'browser-caches',
+    label: 'Spotify Stored Music',
+    // 'review': songs downloaded for offline listening are in here too.
+    safety: 'review',
+    paths: [
+      '~/Library/Application Support/Spotify/PersistentCache',
+      '~/Library/Caches/com.spotify.client/Storage'
+    ],
+    processNames: ['Spotify'],
+    appDisplayName: 'Spotify',
+    requiresAppQuit: true,
+    whatItIs: 'Streamed songs together with the songs you downloaded for offline listening. Spotify keeps both in one folder.',
+    appImpact: 'Playlists stay, but offline songs must be downloaded again. Skip this if you listen without internet.'
+  },
+  {
+    id: 'adobe-media-cache',
+    group: 'browser-caches',
+    label: 'Adobe Media Cache',
+    // 'review': rebuilding previews for a big project can take a while.
+    safety: 'review',
+    paths: [
+      '~/Library/Application Support/Adobe/Common/Media Cache Files',
+      '~/Library/Application Support/Adobe/Common/Media Cache',
+      '~/Library/Application Support/Adobe/Common/Peak Files'
+    ],
+    processNames: ADOBE_VIDEO_APPS,
+    appDisplayName: 'Adobe video apps',
+    requiresAppQuit: true,
+    whatItIs: 'Converted audio, waveforms and indexes that Premiere Pro, After Effects, Media Encoder and Audition make for the clips you import.',
+    appImpact: 'Projects and original clips are not touched. The apps rebuild these files when you next open a project, so the first opening is slower.'
+  },
+  {
+    id: 'after-effects-disk-cache',
+    group: 'browser-caches',
+    label: 'After Effects Disk Cache',
+    safety: 'review',
+    paths: ['~/Library/Caches/Adobe/After Effects/*/Disk Cache*'],
+    processNames: ['Adobe After Effects*'],
+    appDisplayName: 'Adobe After Effects',
+    requiresAppQuit: true,
+    whatItIs: 'Preview frames After Effects already rendered, kept so they play back at once.',
+    appImpact: 'Projects and footage are not touched. After Effects renders previews again when you play them.'
   },
   {
     id: 'whatsapp-cache',
@@ -248,17 +355,6 @@ const RULES = [
     requiresAppQuit: false,
     whatItIs: 'Diagnostic text logs written by apps. Useful only for debugging; they are rewritten as apps run.',
     appImpact: 'None. Apps create fresh log files as needed.'
-  },
-  {
-    id: 'system-logs',
-    group: 'logs',
-    label: 'System-wide Logs',
-    safety: 'review',
-    paths: ['/Library/Logs'],
-    processNames: [],
-    requiresAppQuit: false,
-    whatItIs: 'Logs written by system-level installers and daemons.',
-    appImpact: 'None for installed apps; macOS writes fresh entries as needed.'
   },
 
   // ── Mail attachments ────────────────────────────────────────────────────

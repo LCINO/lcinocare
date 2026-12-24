@@ -70,6 +70,10 @@ const HOME_BLOCK_PREFIXES = [
   'Library/Application Support/SyncServices'
 ].map((p) => p.toLowerCase());
 
+// The one opening in Library/Containers: folders inside Safari's own cache
+// folder. The cache folder itself and the rest of the container stay locked.
+const SAFARI_CACHES = 'library/containers/com.apple.safari/data/library/caches/';
+
 // Any path segment matching these is protected, wherever it sits: version
 // control internals and media libraries whose insides must stay intact.
 const SEGMENT_BLOCK = [
@@ -128,7 +132,7 @@ function isProtectedLocation(p) {
   if (!isUnderHome(abs)) return true;
   const rel = path.relative(HOME_REAL, abs).toLowerCase();
   if (HOME_BLOCK_EXACT.includes(rel)) return true;
-  if (HOME_BLOCK_PREFIXES.some((pre) => rel === pre || rel.startsWith(pre + path.sep))) return true;
+  if (!rel.startsWith(SAFARI_CACHES) && HOME_BLOCK_PREFIXES.some((pre) => rel === pre || rel.startsWith(pre + path.sep))) return true;
   return rel.split(path.sep).some((seg) => SEGMENT_BLOCK.some((test) => test(seg)));
 }
 
@@ -145,14 +149,15 @@ function isProtected(p) {
 // Which of these apps are currently running? Strict matching only:
 //   • the process lives inside an app bundle named like the app (`/X.app/`),
 //   • or the executable basename equals the name exactly.
+// A name ending in * matches bundles that start with it (`/Adobe Premiere Pro 2026.app/`).
 // This avoids the old substring matching that flagged unrelated processes
 // (e.g. anything merely containing "code") as "running".
 // Returns [{ name, display, pids }] — names are the caller's identifiers,
 // display is the human-friendly app name when we could see a bundle.
-function findRunningApps(processNames) {
+function findRunningApps(processNames, ps = ['/bin/ps', '-Ao', 'pid=,comm=']) {
   return new Promise((resolve) => {
     if (!processNames || !processNames.length) return resolve([]);
-    const child = spawn('/bin/ps', ['-Ao', 'pid=,comm=']);
+    const child = spawn(ps[0], ps.slice(1));
     let out = '';
     child.stdout.on('data', (d) => (out += d));
     child.on('error', () => resolve([]));
@@ -167,17 +172,19 @@ function findRunningApps(processNames) {
         const comm = m[2];
         if (pid === process.pid || pid === (process.ppid || -1)) continue;
         if (selfBundle && comm.startsWith(selfBundle)) continue; // never match ourselves
+        if (/\.appex\//i.test(comm)) continue; // extensions macOS keeps running while their app is closed
         const lowerComm = comm.toLowerCase();
         for (let i = 0; i < lowerNames.length; i++) {
           const n = lowerNames[i];
           const orig = processNames[i];
-          const bundleIdx = lowerComm.indexOf(`/${n}.app/`);
+          const bundleIdx = n.endsWith('*')
+            ? lowerComm.search(new RegExp(`/${n.slice(0, -1).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[^/]*\\.app/`))
+            : lowerComm.indexOf(`/${n}.app/`);
           const base = comm.substring(comm.lastIndexOf('/') + 1).toLowerCase();
           let display = null;
           if (bundleIdx !== -1) {
-            // friendly name from the bundle folder: ".../Visual Studio Code.app/..."
-            const seg = comm.slice(0, bundleIdx + 1).split('/');
-            display = seg[seg.length - 2] || orig;
+            // friendly name from the bundle: "/Applications/Visual Studio Code.app/..."
+            display = comm.slice(bundleIdx + 1).split(/\.app\//i)[0] || orig;
           } else if (base === n) {
             display = orig;
           } else {
