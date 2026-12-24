@@ -234,17 +234,27 @@ async function githubUpdateCheck() {
 let bgQuitTimer = null;
 let scanNote = null; // kept, or the notification and its click handler can be garbage-collected
 
+// Resolves 'shown', 'blocked' (macOS refused), or 'waiting' when macOS has not
+// answered yet, as while its own "allow notifications?" question is open.
+function notify(options, onClick) {
+  return new Promise((resolve) => {
+    try {
+      scanNote = new Notification(options);
+      scanNote.on('click', onClick);
+      scanNote.on('show', () => resolve('shown'));
+      scanNote.on('failed', (_e, error) => { console.warn('[scheduled scan] notification failed:', error); resolve('blocked'); });
+      scanNote.show();
+      setTimeout(() => resolve('waiting'), 4000);
+    } catch (e) { console.warn('[scheduled scan] notification failed:', String(e)); resolve('blocked'); }
+  });
+}
+
 function runBackgroundScan() {
   if (scanning) return;
   scanning = true;
   const finish = (summary) => {
     scanning = false;
-    try {
-      scanNote = new Notification(summary);
-      scanNote.on('click', () => { clearTimeout(bgQuitTimer); showMain(); });
-      scanNote.on('failed', (_e, error) => console.warn('[scheduled scan] notification failed:', error));
-      scanNote.show();
-    } catch (e) { console.warn('[scheduled scan] notification failed:', String(e)); }
+    notify(summary, () => { clearTimeout(bgQuitTimer); showMain(); });
     // a background scan process has nothing left to do — leave shortly so a
     // notification click can still surface the app
     bgQuitTimer = setTimeout(() => { if (!win || win.isDestroyed()) app.quit(); }, 15000);
@@ -404,7 +414,19 @@ function wireIpc() {
     return r.filePaths;
   });
   ipcMain.handle('schedule:get', () => schedule.status());
-  ipcMain.handle('schedule:set', (_e, { schedule, hour }) => schedule.set(schedule, hour));
+  ipcMain.handle('schedule:set', async (_e, cfg) => {
+    const wasOn = (await schedule.status()).enabled;
+    const r = await schedule.set(cfg.schedule, cfg.hour);
+    // Ask for the notification permission now, while the user is here, not
+    // when the first scheduled scan ends.
+    if (r.ok && r.enabled && !wasOn) {
+      r.notifications = await notify({
+        title: 'Scheduled scans are on',
+        body: 'LcinoCare will tell you here when a scan is done.'
+      }, () => showMain());
+    }
+    return r;
+  });
 
   ipcMain.handle('startup:list', () => startup.listStartup());
   ipcMain.handle('startup:disable', (_e, { path: p, disabled }) => startup.setAgentDisabled(p, disabled));

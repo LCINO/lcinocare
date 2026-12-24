@@ -9,12 +9,27 @@
 // (Alternative: `xcrun notarytool store-credentials lcino-notary` once, and
 //  set APPLE_KEYCHAIN_PROFILE=lcino-notary instead.)
 
+const { execFileSync, spawnSync } = require('child_process');
+const path = require('path');
+
 exports.default = async function notarizing(context) {
   const { electronPlatformName, appOutDir } = context;
   if (electronPlatformName !== 'darwin') return;
 
   const appName = context.packager.appInfo.productFilename;
   const appPath = `${appOutDir}/${appName}.app`;
+
+  // Without a Developer ID, electron-builder leaves Electron's bare linker
+  // signature, which names the app "Electron" and seals nothing; macOS then
+  // refuses its notifications. An ad-hoc signature is free and fixes that. It
+  // does not replace a Developer ID: Gatekeeper still warns on other Macs.
+  const signature = spawnSync('/usr/bin/codesign', ['-dv', appPath], { encoding: 'utf8' }).stderr || '';
+  if (!/^TeamIdentifier=[A-Z0-9]{10}$/m.test(signature)) {
+    execFileSync('/usr/bin/codesign', ['--force', '--deep', '--options', 'runtime',
+      '--entitlements', path.join(__dirname, 'entitlements.mac.plist'), '--sign', '-', appPath], { stdio: 'pipe' });
+    execFileSync('/usr/bin/codesign', ['--verify', '--deep', '--strict', appPath], { stdio: 'pipe' });
+    console.log('  • ad-hoc signed (no Developer ID certificate)');
+  }
 
   const hasEnvCreds = !!process.env.APPLE_ID && !!process.env.APPLE_APP_SPECIFIC_PASSWORD && !!process.env.APPLE_TEAM_ID;
   const hasKeychainProfile = !!process.env.APPLE_KEYCHAIN_PROFILE;

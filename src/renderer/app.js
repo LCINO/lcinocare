@@ -1442,6 +1442,14 @@ async function renderActivity() {
     stateEl.textContent = r && r.ok
       ? (cfg.schedule === 'off' ? 'Schedule is off' : `Saved — scans ${cfg.schedule} at ${String(cfg.hour).padStart(2, '0')}:00 ✓`)
       : 'Could not save — check that LcinoCare can write to your LaunchAgents folder';
+    if (r && r.notifications === 'blocked') {
+      showModal({
+        title: 'Notifications are off',
+        bodyHtml: 'The scan will still run on time, but macOS is not letting LcinoCare tell you when it is done. Turn on <b>LcinoCare</b> under Notifications in System Settings.',
+        confirmText: 'Open Settings',
+        onConfirm: () => window.lcino.openExternal('x-apple.systempreferences:com.apple.Notifications-Settings.extension')
+      });
+    }
   }));
 }
 
