@@ -20,6 +20,8 @@
     activity: '<path d="M3.5 12h3.4l2-4.6 3.6 9.2 2-4.6h6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
     filetherapy: '<path d="M3.6 8.2a2 2 0 0 1 2-2h3.8l2 2.1h7a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2H5.6a2 2 0 0 1-2-2z" fill="#fff"/><path d="M12 10.8v5.4M9.3 13.5h5.4" stroke="#b5650a" stroke-width="1.9" stroke-linecap="round"/>',
     rename: '<path d="M5 19l1-4.2L15.6 5.2a1.9 1.9 0 0 1 2.7 0l.5.5a1.9 1.9 0 0 1 0 2.7L9.2 18z" fill="none" stroke="#fff" stroke-width="1.9" stroke-linejoin="round"/><path d="M13 19.4h6" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/>',
+    shrink: '<path d="M19 5l-5.4 5.4M13.6 6v4.4H18M5 19l5.4-5.4M10.4 18v-4.4H6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+    mp3: '<path d="M9.5 17V6.8l8.5-1.6v10.2" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="7.3" cy="17" r="2.4" fill="#fff"/><circle cx="15.8" cy="15.4" r="2.4" fill="#fff"/>',
     undo: '<path d="M8.6 5L4.8 8.8l3.8 3.8M5.2 8.8h8.6a5.1 5.1 0 0 1 0 10.2H9.4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
     trash: '<path d="M5.5 7h13M10 7V5.2A1.2 1.2 0 0 1 11.2 4h1.6A1.2 1.2 0 0 1 14 5.2V7m3.5 0l-.8 11.2a2 2 0 0 1-2 1.8H9.3a2 2 0 0 1-2-1.8L6.5 7" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>',
     files: '<path d="M13.6 3.5H8a2.4 2.4 0 0 0-2.4 2.4v12.2A2.4 2.4 0 0 0 8 20.5h8a2.4 2.4 0 0 0 2.4-2.4V8.3z" fill="none" stroke="#fff" stroke-width="1.9" stroke-linejoin="round"/><path d="M13.6 3.5v4.8h4.8" fill="none" stroke="#fff" stroke-width="1.9" stroke-linejoin="round"/>',
@@ -170,6 +172,8 @@
         { icon: 'filetherapy', label: 'Organize', sub: 'Sort loose files into folders by type', view: 'filetherapy-tool', pane: 'organize' },
         { icon: 'rename', label: 'Smart Rename', sub: 'Real names for files called “untitled” or IMG_2041', view: 'filetherapy-tool', pane: 'rename' },
         { icon: 'duplicates', label: 'Duplicates', sub: 'Keep one, move extra copies to the Trash', view: 'filetherapy-tool', pane: 'duplicates' },
+        { icon: 'shrink', label: 'Shrink Images', sub: 'Smaller files, same size in pixels', view: 'filetherapy-tool', pane: 'shrink' },
+        { icon: 'mp3', label: 'Video to MP3', sub: 'Save just the sound of a video', view: 'filetherapy-tool', pane: 'mp3' },
         { icon: 'undo', label: 'History & Undo', sub: 'Put everything back where it was', view: 'filetherapy-tool', pane: 'history' }
       ]
     },

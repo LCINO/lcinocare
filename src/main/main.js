@@ -528,7 +528,7 @@ function wireIpc() {
   const tidy = fileTherapy.create({ dataDir: userData, trash: (p) => shell.trashItem(p) });
   const tidyProgress = (ev) => { if (win && !win.isDestroyed()) win.webContents.send('lcino:tidy-progress', ev); };
   const tidyLog = (kind, r, count) => {
-    if (r.ok && count) cleaner.appendHistory(userData, { at: new Date().toISOString(), kind, count, freedBytes: kind === 'duplicates' ? r.bytes : null });
+    if (r.ok && count) cleaner.appendHistory(userData, { at: new Date().toISOString(), kind, count, freedBytes: ['duplicates', 'originals'].includes(kind) ? r.bytes : null });
     return r;
   };
   ipcMain.handle('tidy:overview', () => tidy.overview());
@@ -547,6 +547,11 @@ function wireIpc() {
   ipcMain.handle('tidy:remove-duplicates', async (_e, ids) => { const r = await tidy.removeDuplicates(ids, tidyProgress); return tidyLog('duplicates', r, r.removed); });
   ipcMain.handle('tidy:suggest-names', () => tidy.suggestNames(tidyProgress));
   ipcMain.handle('tidy:rename', async (_e, picks) => { const r = await tidy.rename(picks, tidyProgress); return tidyLog('rename', r, r.renamed); });
+  ipcMain.handle('tidy:find-large', () => tidy.findLarge(tidyProgress));
+  ipcMain.handle('tidy:shrink', async (_e, ids) => { const r = await tidy.shrink(ids, tidyProgress); return tidyLog('shrink', r, r.done); });
+  ipcMain.handle('tidy:trash-originals', async (_e, id) => { const r = await tidy.trashOriginals(id); return tidyLog('originals', r, r.removed); });
+  ipcMain.handle('tidy:find-videos', () => tidy.findVideos(tidyProgress));
+  ipcMain.handle('tidy:to-mp3', async (_e, ids) => { const r = await tidy.toMp3(ids, tidyProgress); return tidyLog('mp3', r, r.done); });
   ipcMain.handle('tidy:history', () => tidy.history());
   ipcMain.handle('tidy:undo', async (_e, id) => { const r = await tidy.undo(id, tidyProgress); return tidyLog('undo', r, r.restored); });
   ipcMain.handle('tidy:cancel', () => tidy.cancel());

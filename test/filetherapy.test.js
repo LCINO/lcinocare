@@ -324,6 +324,147 @@ test('reads real names out of real files on this Mac', { timeout: 100000 }, asyn
   assert.equal(got['untitled.pdf'].why, 'date', 'an unreadable file does not stop the rest');
 });
 
+// ── shrink images and video to MP3 ────────────────────────────────────────
+
+const MEDIA = path.join(BASE, 'media');
+// A detailed 1200×900 photo and PNGs, drawn here so no sample files are needed.
+function makeMedia() {
+  if (fs.existsSync(MEDIA)) return;
+  fs.mkdirSync(MEDIA);
+  const zlib = require('zlib');
+  const png = (alpha) => {
+    const [w, h, bpp] = [1200, 900, alpha === null ? 3 : 4];
+    const raw = Buffer.alloc((w * bpp + 1) * h);
+    let seed = 7;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const at = y * (w * bpp + 1) + 1 + x * bpp;
+      seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+      const noise = (seed >> 16) % 24;
+      raw[at] = (x / 5 + noise) & 255; raw[at + 1] = (y / 4 + noise) & 255; raw[at + 2] = 120 + noise;
+      if (bpp === 4) raw[at + 3] = x === 5 && y === 5 ? alpha : 255;
+    }
+    const chunk = (type, data) => {
+      const b = Buffer.concat([Buffer.alloc(4), Buffer.from(type), data, Buffer.alloc(4)]);
+      b.writeUInt32BE(data.length, 0); b.writeUInt32BE(zlib.crc32(b.subarray(4, -4)), b.length - 4);
+      return b;
+    };
+    const head = Buffer.alloc(13); head.writeUInt32BE(w, 0); head.writeUInt32BE(h, 4); head[8] = 8; head[9] = bpp === 4 ? 6 : 2;
+    return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
+  };
+  fs.writeFileSync(path.join(MEDIA, 'plain.png'), png(null));
+  fs.writeFileSync(path.join(MEDIA, 'solid.png'), png(255));
+  fs.writeFileSync(path.join(MEDIA, 'glass.png'), png(90));
+  execFileSync('sips', ['-s', 'format', 'jpeg', '-s', 'formatOptions', '100', path.join(MEDIA, 'plain.png'), '--out', path.join(MEDIA, 'photo.jpg')], { stdio: 'pipe' });
+  // An .m4v holding 3 seconds of stereo sound.
+  const wav = Buffer.alloc(44 + 44100 * 4 * 3);
+  wav.write('RIFF', 0); wav.writeUInt32LE(wav.length - 8, 4); wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(2, 22);
+  wav.writeUInt32LE(44100, 24); wav.writeUInt32LE(176400, 28); wav.writeUInt16LE(4, 32); wav.writeUInt16LE(16, 34); wav.write('data', 36); wav.writeUInt32LE(wav.length - 44, 40);
+  for (let i = 0; i < 44100 * 3; i++) { const v = Math.round(Math.sin(i / 16) * 9000); wav.writeInt16LE(v, 44 + i * 4); wav.writeInt16LE(v, 46 + i * 4); }
+  fs.writeFileSync(path.join(MEDIA, 's.wav'), wav);
+  execFileSync('afconvert', ['-f', 'mp4f', '-d', 'aac', path.join(MEDIA, 's.wav'), path.join(MEDIA, 'clip.mp4')], { stdio: 'pipe' });
+}
+const sample = (n) => { makeMedia(); return fs.readFileSync(path.join(MEDIA, n)); };
+const pixels = (p) => execFileSync('sips', ['-g', 'pixelWidth', '-g', 'pixelHeight', '-g', 'format', p], { encoding: 'utf8' }).split('\n').slice(1).map((l) => l.trim().split(': ')[1]).filter(Boolean).join(' ');
+
+test('shrinks pictures without changing their pixel size, and undo restores the exact originals', async () => {
+  const { ft, put, H, binned } = setup();
+  const p = put('Downloads/photo.jpg', sample('photo.jpg'));
+  execFileSync('xattr', ['-w', 'com.apple.metadata:kMDItemFinderComment', 'mine', p]);
+  put('Desktop/solid.png', sample('solid.png')); put('Desktop/solid.jpg', 'another file');
+  put('Downloads/glass.png', sample('glass.png')); put('Downloads/tiny.jpg', 'x'); put('Downloads/fake.jpg', Buffer.alloc(400000, 1));
+  put('Downloads/project/photo.jpg', sample('photo.jpg'));
+  const before = snapshot(H());
+  const f = await ft.findLarge();
+  assert.deepEqual(snapshot(H()), before, 'looking changes nothing');
+  assert.deepEqual(f.items.map((i) => [i.name, i.toJpg]).sort(), [['photo.jpg', false], ['solid.png', true]]);
+  const r = await ft.shrink(f.items.map((i) => i.id));
+  assert.deepEqual([r.done, r.failed], [2, []]);
+  assert.ok(r.after < r.before * 0.85);
+  assert.equal(r.after, f.items.reduce((s, i) => s + i.newSize, 0), 'the promised size is the real size');
+  assert.equal(pixels(p), '1200 900 jpeg');
+  assert.equal(fs.statSync(p).mtimeMs, OLD.getTime() - (OLD.getTime() % 1), 'date kept');
+  assert.equal(execFileSync('xattr', ['-p', 'com.apple.metadata:kMDItemFinderComment', p], { encoding: 'utf8' }).trim(), 'mine');
+  assert.equal(fs.readFileSync(H('Desktop/solid.jpg'), 'utf8'), 'another file');
+  assert.equal(pixels(H('Desktop/solid 2.jpg')), '1200 900 jpeg');
+  assert.deepEqual(fs.readdirSync(H('Documents/File Therapy/Originals')).sort(), ['photo.jpg', 'solid.png']);
+  assert.deepEqual((await ft.findLarge()).items, [], 'a shrunk picture is not shrunk again');
+  assert.equal((await ft.undo(r.batchId)).restored, 2);
+  assert.deepEqual(snapshot(H()), before);
+  assert.equal(fs.readdirSync(binned).length, 2, 'the smaller copies went to the Trash');
+});
+
+test('originals go to the Trash only when asked, and only while the smaller picture exists', async () => {
+  const { ft, put, H, binned } = setup();
+  put('Downloads/a.jpg', sample('photo.jpg')); put('Desktop/b.jpg', sample('photo.jpg'));
+  const r = await ft.shrink((await ft.findLarge()).items.map((i) => i.id));
+  assert.equal(r.done, 2);
+  assert.equal(fs.readdirSync(binned).length, 0);
+  fs.unlinkSync(H('Desktop/b.jpg'));
+  const t = await ft.trashOriginals(r.batchId);
+  assert.deepEqual([t.removed, t.failed.length], [1, 1]);
+  assert.deepEqual(fs.readdirSync(H('Documents/File Therapy/Originals')), ['b.jpg']);
+  assert.equal((await ft.undo(r.batchId)).restored, 1, 'the kept original still comes back');
+  assert.match((await ft.undo(r.batchId)).reason, /in the Trash/);
+});
+
+test('undo keeps a smaller picture the user has edited since', async () => {
+  const { ft, put, H, read } = setup();
+  put('Downloads/a.jpg', sample('photo.jpg'));
+  const r = await ft.shrink((await ft.findLarge()).items.map((i) => i.id));
+  fs.writeFileSync(H('Downloads/a.jpg'), 'edited');
+  await ft.undo(r.batchId);
+  assert.equal(read('Downloads/a.jpg'), 'edited');
+  assert.ok(fs.readFileSync(H('Downloads/a 2.jpg')).equals(sample('photo.jpg')));
+});
+
+test('undo works through organize, shrink and rename in a row', async () => {
+  for (const which of [0, 1, 2]) {
+    const { opts, put, H } = setup();
+    const ft = create({ ...opts, readNames: named({ 'IMG_1.jpg': 'Beach' }) });
+    put('Downloads/IMG_1.jpg', sample('photo.jpg'));
+    const states = [snapshot(H())];
+    const ids = [];
+    ids.push((await ft.organize(await all(ft))).batchId); states.push(snapshot(H()));
+    ids.push((await ft.shrink((await ft.findLarge()).items.map((i) => i.id))).batchId); states.push(snapshot(H()));
+    ids.push((await ft.rename((await ft.suggestNames()).items.map((i) => ({ id: i.id, name: i.suggested })))).batchId);
+    const u = await ft.undo(ids[which]);
+    assert.deepEqual([u.restored, u.failed], [1, []]);
+    assert.deepEqual(snapshot(H()), states[which], `undo step ${which + 1}`);
+  }
+});
+
+test('makes an MP3 next to nothing else: the video is untouched and undo removes it', async () => {
+  const { ft, put, H, binned } = setup();
+  put('Downloads/clip.mp4', sample('clip.mp4')); put('Downloads/old.avi', 'x'); put('Downloads/broken.mov', 'not a video');
+  const before = snapshot(H());
+  const f = await ft.findVideos();
+  assert.deepEqual(f.items.map((i) => i.name), ['clip.mp4']);
+  assert.deepEqual(f.skipped.map((s) => [s.name, s.reason]).sort(), [['broken.mov', 'silent'], ['old.avi', 'format']]);
+  const r = await ft.toMp3(f.items.map((i) => i.id));
+  assert.deepEqual([r.done, r.failed], [1, []]);
+  const mp3 = H('Documents/File Therapy/Audio/clip.mp3');
+  assert.match(execFileSync('afinfo', [mp3], { encoding: 'utf8' }), /2 ch, +44100 Hz, .?mp3/);
+  assert.deepEqual(fs.readdirSync(path.dirname(mp3)), ['clip.mp3']);
+  assert.equal((await ft.findVideos()).items[0].exists, true);
+  assert.equal((await ft.undo(r.batchId)).restored, 1);
+  assert.deepEqual(snapshot(H()), before);
+  assert.equal(fs.readdirSync(binned).length, 1);
+});
+
+test('Stop during a conversion leaves no half-made file', async () => {
+  const { ft, put, H } = setup();
+  put('Downloads/clip.mp4', sample('clip.mp4')); put('Downloads/a.jpg', sample('photo.jpg'));
+  const before = snapshot(H());
+  const v = await ft.findVideos();
+  const r = await ft.toMp3(v.items.map((i) => i.id), (e) => { if (e.done > 0 && e.done < 1) ft.cancel(); });
+  assert.deepEqual([r.stopped, r.done], [true, 0]);
+  const p = await ft.findLarge();
+  const s = await ft.shrink(p.items.map((i) => i.id), (e) => { if (!e.done) setTimeout(() => ft.cancel(), 25); });
+  assert.deepEqual([s.stopped, s.done], [true, 0]);
+  assert.deepEqual(snapshot(H()), before);
+  assert.deepEqual(fs.readdirSync(os.tmpdir()).filter((n) => /^lcinocare-(?!ft-|names-)/.test(n) && fs.statSync(path.join(os.tmpdir(), n)).mtimeMs > OLD.getTime() + 86390000), []);
+});
+
 // ── destination ───────────────────────────────────────────────────────────
 
 test('refuses unsafe or missing destinations', async () => {

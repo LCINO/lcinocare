@@ -1,8 +1,8 @@
 {
   "name": "lcinocare",
   "productName": "LcinoCare",
-  "version": "1.16.0",
-  "description": "Therapy for Your Mac \u2014 storage health, junk cleaning, and system care for macOS.",
+  "version": "1.17.0",
+  "description": "Therapy for Your Mac — storage health, junk cleaning, and system care for macOS.",
   "main": "src/main/main.js",
   "author": "LCINO",
   "license": "MIT",
@@ -73,8 +73,7 @@
         {
           "x": 495,
           "y": 250,
-          "type": "file",
-          "path": "dist/mac-arm64/LcinoCare.app"
+          "type": "file"
         }
       ],
       "writeUpdateInfo": true
@@ -85,6 +84,7 @@
     "electron-builder": "^26.15.3"
   },
   "dependencies": {
+    "@breezystack/lamejs": "1.2.7",
     "electron-updater": "^6.3.9"
   }
 }

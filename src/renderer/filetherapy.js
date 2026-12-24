@@ -1,7 +1,7 @@
 'use strict';
 
-/* LcinoCare — File Therapy screens: Organize, Smart Rename, Duplicates and
-   History & Undo.
+/* LcinoCare — File Therapy screens: Organize, Smart Rename, Duplicates,
+   Shrink Images, Video to MP3 and History & Undo.
    Loaded before app.js and uses its helpers ($, esc, fmtBytes, showModal…) at
    run time. The main process owns every path; this file only sends ids. */
 
@@ -10,6 +10,9 @@ const FT_KINDS = {
   organize: { name: 'Files organized', text: (n) => `Organized ${ftPlural(n, 'file')}` },
   rename: { name: 'Files renamed', text: (n) => `Renamed ${ftPlural(n, 'file')}` },
   duplicates: { name: 'Duplicates removed', text: (n) => `Removed ${ftPlural(n, 'duplicate file')}` },
+  shrink: { name: 'Images shrunk', text: (n) => `Shrunk ${ftPlural(n, 'image')}` },
+  originals: { name: 'Originals removed', text: (n) => `Removed ${ftPlural(n, 'original image')}` },
+  mp3: { name: 'MP3s made', text: (n) => `Made ${ftPlural(n, 'MP3')}` },
   undo: { name: 'Files put back', text: (n) => `Put back ${ftPlural(n, 'file')}` }
 };
 
@@ -28,7 +31,9 @@ const FT_WHY = {
   empty: 'Empty file',
   icloud: 'Stored in iCloud, not on this Mac',
   protected: 'Protected, never touched',
-  unknown: 'File type not recognised'
+  unknown: 'File type not recognised',
+  silent: 'Has no sound',
+  format: 'macOS cannot open this video type'
 };
 // Where a suggested name came from.
 const FT_NAMED = {
@@ -49,6 +54,9 @@ const ft = {
   names: null, // last Smart Rename result
   pick: new Set(), // ids to rename
   typed: new Map(), // id -> name shown in the box
+  big: null, // last Shrink Images result
+  vids: null, // last Video to MP3 result
+  sel: { shrink: new Set(), mp3: new Set() }, // ticked in those two
   dups: null, // last Duplicates result
   remove: new Set(), // ids of extra copies to remove
   hist: null,
@@ -57,6 +65,8 @@ const ft = {
   thumbs: new Map()
 };
 
+// A long conversion reports parts of a file, so 0.4 of 3 reads "0 of 3".
+const ftStep = (w) => `${Math.floor(w.done)} of ${w.total}`;
 const ftPlural = (n, word) => `${n.toLocaleString()} ${word}${n === 1 ? '' : 's'}`;
 const ftOnScreen = () => currentView === 'filetherapy-tool';
 const ftDraw = () => { if (ftOnScreen()) renderFileTherapy(); };
@@ -145,7 +155,7 @@ async function ftLoadNames() {
 }
 
 // Files moved, so every list is out of date.
-function ftForget() { ft.plan = null; ft.names = null; ft.dups = null; ft.hist = null; }
+function ftForget() { ft.plan = null; ft.names = null; ft.big = null; ft.vids = null; ft.dups = null; ft.hist = null; }
 
 // Run one long job with the progress screen showing.
 async function ftWork(title, job, note = '') {
@@ -168,7 +178,7 @@ window.lcino.onTidyProgress((e) => {
   const box = ftOnScreen() && document.querySelector('#ft-progress');
   if (!box) return;
   box.querySelector('.ft-bar-fill').style.width = `${e.total ? (e.done / e.total) * 100 : 0}%`;
-  box.querySelector('.ft-p-count').textContent = e.total ? `${e.done} of ${e.total}` : '';
+  box.querySelector('.ft-p-count').textContent = e.total ? ftStep(e) : '';
   box.querySelector('.ft-p-name').textContent = e.name || '';
 });
 
@@ -179,6 +189,8 @@ function renderFileTherapy() {
   const count = {
     organize: ft.plan && ft.plan.ok ? ft.plan.items.length : 0,
     rename: ft.names && ft.names.ok ? ft.names.items.length : 0,
+    shrink: ft.big && ft.big.ok ? ft.big.items.length : 0,
+    mp3: ft.vids && ft.vids.ok ? ft.vids.items.length : 0,
     duplicates: ft.dups && ft.dups.ok ? ft.dups.groups.reduce((s, g) => s + g.files.length - 1, 0) : 0
   };
   const nav = (id, label) => `
@@ -191,6 +203,8 @@ function renderFileTherapy() {
         ${nav('organize', 'Organize')}
         ${nav('rename', 'Smart Rename')}
         ${nav('duplicates', 'Duplicates')}
+        ${nav('shrink', 'Shrink Images')}
+        ${nav('mp3', 'Video to MP3')}
         ${nav('history', 'History & Undo')}
         <div class="ft-promise">Nothing is overwritten or erased for good. Your own folders are left alone, and nothing is uploaded.</div>
       </div>
@@ -204,7 +218,7 @@ function renderFileTherapy() {
   const main = $('#ft-main');
   if (ft.working && ft.working.pane !== 'landing') { ftRenderWorking(main); return; }
   if (ft.done) { ftRenderDone(main); return; }
-  ({ organize: ftRenderOrganize, rename: ftRenderRename, duplicates: ftRenderDuplicates, history: ftRenderHistory })[ft.pane](main);
+  ({ organize: ftRenderOrganize, rename: ftRenderRename, shrink: ftRenderShrink, mp3: ftRenderMp3, duplicates: ftRenderDuplicates, history: ftRenderHistory })[ft.pane](main);
 }
 
 function ftRenderWorking(main) {
@@ -217,7 +231,7 @@ function ftRenderWorking(main) {
       </div>
       <div class="me-title">${esc(w.title)}</div>
       <div class="ft-bar"><div class="ft-bar-fill" style="width:${w.total ? (w.done / w.total) * 100 : 0}%"></div></div>
-      <div class="ft-p-count">${w.total ? `${w.done} of ${w.total}` : ''}</div>
+      <div class="ft-p-count">${w.total ? ftStep(w) : ''}</div>
       <div class="ft-p-name">${esc(w.name)}</div>
       ${w.note ? `<div class="ft-p-note">${esc(w.note)}</div>` : ''}
       <button class="btn" id="ft-stop">Stop</button>
@@ -248,11 +262,13 @@ function ftRenderDone(main) {
       <div class="ft-done-actions">
         ${d.undoId ? '<button class="btn" id="ft-d-undo">Undo</button>' : ''}
         ${d.reveal ? '<button class="btn" id="ft-d-reveal">Show in Finder</button>' : ''}
+        ${d.originalsId ? '<button class="btn" id="ft-d-orig">Remove Originals…</button>' : ''}
         <button class="mgr-done" id="ft-d-ok">Done</button>
       </div>
     </div>`;
   $('#ft-d-ok').onclick = () => { ft.done = null; renderFileTherapy(); };
   if (d.undoId) $('#ft-d-undo').onclick = () => ftUndo(d.undoId);
+  if (d.originalsId) $('#ft-d-orig').onclick = () => ftRemoveOriginals(d.originalsId);
   if (d.reveal) $('#ft-d-reveal').onclick = () => window.lcino.reveal(d.reveal);
 }
 
@@ -553,6 +569,142 @@ async function ftRemoveDups() {
   ftDraw();
 }
 
+// ── shrink images and video to MP3 ────────────────────────────────────────
+
+const ftTime = (s) => {
+  const t = Math.round(s);
+  const [h, m, x] = [Math.floor(t / 3600), Math.floor(t / 60) % 60, String(t % 60).padStart(2, '0')];
+  return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`;
+};
+const ftMb = (b) => (b >= 1048576 && b < 104857600 ? `${(b / 1048576).toFixed(1)} MB` : fmtBytes(b));
+
+// Both tools are a list of files with "now → after" sizes and one button.
+async function ftRenderConvert(main, t) {
+  if (!ft[t.key]) {
+    const r = await ftWork(t.looking, async () => {
+      ft[t.key] = await t.find();
+      ft.sel[t.pane] = new Set((ft[t.key].items || []).filter(t.ticked).map((i) => i.id));
+      return ft[t.key];
+    });
+    if (r && !r.ok) ft[t.key] = r;
+    if (r) ftDraw();
+    return;
+  }
+  const d = ft[t.key];
+  const sel = ft.sel[t.pane];
+  const rescan = () => { ft[t.key] = null; renderFileTherapy(); };
+  const skipped = d.skipped || [];
+  const skippedHtml = skipped.length ? `<details class="ft-skipped"><summary>${ftPlural(skipped.length, 'video')} cannot be converted</summary>${skipped.map((s) => `<div><b>${esc(s.name)}</b><span>${FT_WHY[s.reason] || ''}</span></div>`).join('')}</details>` : '';
+  const head = `
+    <div class="ft-head">
+      <div><div class="mgr-pane-title">${t.title}</div><div class="mgr-pane-desc">${t.desc}</div></div>
+      <button class="btn small" id="ft-again">Refresh</button>
+    </div>`;
+  if (!d.ok || !d.items.length) {
+    main.innerHTML = d.ok
+      ? `${head}${ftBlocked(d)}<div class="ft-inline-empty">${ftFolder()}<div class="me-title">${t.none}</div><div class="me-sub">${t.noneSub}</div></div>${skippedHtml}`
+      : ftEmpty(d.stopped ? 'Search stopped' : 'Could not finish', d.stopped ? 'Nothing was changed.' : d.reason, '<button class="mgr-done" id="ft-again">Try Again</button>');
+    $('#ft-again').onclick = rescan;
+    return;
+  }
+  const row = (i) => `
+    <label class="mgr-item ft-row">
+      <input type="checkbox" data-ft-sel="${i.id}" ${sel.has(i.id) ? 'checked' : ''}>
+      ${ftThumb(i.id, t.type).replace('data-ft-thumb', `data-ft-type="${t.type}" data-ft-thumb`)}
+      <span class="mi-info"><span class="mi-name">${esc(i.name)}</span><span class="mi-sub">${t.sub(i)}</span></span>
+      <span class="ft-sizes">${ftMb(i.sizeBytes)} <i class="ft-arrow">→</i> <b>${ftMb(i.newSize)}</b></span>
+    </label>`;
+  main.innerHTML = `${head}${ftBlocked(d)}
+    ${t.groups(d.items).filter((g) => g.items.length).map((g) => `
+      <section class="ft-folder">${g.title ? `<div class="ft-group-note"><b>${g.title}</b>${g.note}</div>` : ''}${g.items.map(row).join('')}</section>`).join('')}
+    ${skippedHtml}`;
+  main.insertAdjacentHTML('afterend', `
+    <div class="mgr-bar ft-bar-main"><div class="mb-info" id="ft-sum"></div><button class="mgr-done" id="ft-go"></button></div>`);
+  const sum = () => {
+    const chosen = d.items.filter((i) => sel.has(i.id));
+    $('#ft-sum').innerHTML = `${ftPlural(chosen.length, t.word)} selected${chosen.length ? `<span>·</span>${t.total(chosen)}` : ''}`;
+    $('#ft-go').textContent = t.button(chosen.length);
+    $('#ft-go').disabled = !chosen.length;
+  };
+  sum();
+  main.querySelectorAll('[data-ft-sel]').forEach((c) => c.onchange = () => {
+    if (c.checked) sel.add(c.dataset.ftSel); else sel.delete(c.dataset.ftSel);
+    sum();
+  });
+  $('#ft-again').onclick = rescan;
+  $('#ft-go').onclick = async () => {
+    const r = await ftWork(t.working, () => t.run([...sel]));
+    if (!r) return;
+    ftForget();
+    if (r.ok && r.done) sfx('done');
+    ft.done = r.ok
+      ? { good: r.done > 0 && !r.failed.length, failed: r.failed, undoId: r.batchId, ...t.result(r) }
+      : { good: false, title: t.nothing, sub: r.reason };
+    ftDraw();
+  };
+  ftLoadThumbs(main);
+}
+
+const ftAdd = (items, k) => items.reduce((s, i) => s + i[k], 0);
+
+const ftRenderShrink = (main) => ftRenderConvert(main, {
+  pane: 'shrink', key: 'big', type: 'images', word: 'image',
+  title: 'Shrink Images',
+  desc: 'Pictures keep their full width and height. Only very fine detail is compressed, which is hard to see.',
+  looking: 'Measuring your pictures…', working: 'Shrinking pictures…', nothing: 'Nothing was changed',
+  none: 'Nothing to shrink', noneSub: 'Your JPG and PNG pictures are already small, or cannot be made smaller safely.',
+  find: () => window.lcino.tidyFindLarge(), run: (ids) => window.lcino.tidyShrink(ids),
+  ticked: (i) => !i.toJpg,
+  sub: (i) => `${esc(i.source)} · ${Math.round((1 - i.newSize / i.sizeBytes) * 100)}% smaller`,
+  groups: (items) => [
+    { items: items.filter((i) => !i.toJpg) },
+    { title: 'PNG to JPG', note: 'These get much smaller as JPG. Leave out anything you still want to edit as PNG.', items: items.filter((i) => i.toJpg) }
+  ],
+  total: (c) => `saves ${ftMb(ftAdd(c, 'sizeBytes') - ftAdd(c, 'newSize'))}`,
+  button: (n) => `Shrink ${ftPlural(n, 'Image')}`,
+  result: (r) => ({
+    title: r.done ? `${ftPlural(r.done, 'image')} shrunk` : 'Nothing was changed',
+    sub: r.done ? `${ftMb(r.before)} became ${ftMb(r.after)}. The originals are kept in File Therapy/Originals, so the space is free once you remove them.${r.stopped ? ' You stopped it, so the rest were left alone.' : ''}` : r.stopped ? 'You stopped it before anything changed.' : 'Every picture is as it was.',
+    originalsId: r.batchId
+  })
+});
+
+const ftRenderMp3 = (main) => ftRenderConvert(main, {
+  pane: 'mp3', key: 'vids', type: 'videos', word: 'video',
+  title: 'Video to MP3',
+  desc: 'Saves the sound of a video as an MP3 in File Therapy/Audio. The video itself is not changed.',
+  looking: 'Looking for videos…', working: 'Making MP3s…', nothing: 'No MP3 was made',
+  none: 'No videos to convert', noneSub: 'Videos in Downloads, Desktop, Documents and File Therapy show up here.',
+  find: () => window.lcino.tidyFindVideos(), run: (ids) => window.lcino.tidyToMp3(ids),
+  ticked: () => false, // the user says which ones
+  sub: (i) => `${esc(i.source)} · ${ftTime(i.seconds)}${i.exists ? ' · an MP3 with this name exists' : ''}`,
+  groups: (items) => [{ items }],
+  total: (c) => `about ${ftMb(ftAdd(c, 'newSize'))} of MP3`,
+  button: (n) => (n ? `Make ${ftPlural(n, 'MP3')}` : 'Make MP3'),
+  result: (r) => ({
+    title: r.done ? `${ftPlural(r.done, 'MP3')} made` : 'No MP3 was made',
+    sub: r.done ? `Saved in ${shortPath(`${r.destRoot}/Audio`)}.${r.stopped ? ' You stopped it, so the rest were not made.' : ''}` : r.stopped ? 'You stopped it. No half-made file was left behind.' : 'Your videos are as they were.',
+    reveal: r.done ? `${r.destRoot}/Audio` : null
+  })
+});
+
+function ftRemoveOriginals(id) {
+  showModal({
+    title: 'Move the original pictures to the Trash?',
+    bodyHtml: 'The smaller pictures stay. After this, Undo no longer works for them, but you can still use Put Back in the Trash until you empty it.',
+    confirmText: 'Move to Trash',
+    onConfirm: async () => {
+      const r = await ftWork('Moving originals to the Trash…', () => window.lcino.tidyTrashOriginals(id));
+      if (!r) return;
+      ft.hist = null;
+      ft.done = r.ok
+        ? { good: r.removed > 0 && !r.failed.length, title: r.removed ? `${ftPlural(r.removed, 'original')} moved to the Trash` : 'Nothing was removed', sub: r.removed ? `Empty the Trash to free ${ftMb(r.bytes)}.` : 'The originals are still in File Therapy/Originals.', failed: r.failed }
+        : { good: false, title: 'Nothing was removed', sub: r.reason };
+      ftDraw();
+    }
+  });
+}
+
 // ── history & undo ────────────────────────────────────────────────────────
 
 async function ftRenderHistory(main) {
@@ -560,21 +712,23 @@ async function ftRenderHistory(main) {
   ft.hist = await window.lcino.tidyHistory().catch(() => []);
   if (ft.pane !== 'history' || !ftOnScreen() || !main.isConnected) return;
   if (!ft.hist.length) {
-    main.innerHTML = ftEmpty('Nothing to undo yet', 'When you organize, rename or remove copies, you can put them back from here.');
+    main.innerHTML = ftEmpty('Nothing to undo yet', 'When you change files here, you can put them back from here.');
     return;
   }
   main.innerHTML = `
     <div class="ft-head"><div><div class="mgr-pane-title">History &amp; Undo</div><div class="mgr-pane-desc">Undo puts files back in the folder they came from, with the name they had.</div></div></div>
     ${ft.hist.map((b) => `
       <div class="mgr-item ft-hist">
-        <span class="ft-ico" style="width:38px;height:38px;background:${b.kind === 'organize' ? 'linear-gradient(145deg,#ffcf5c,#c97a0a)' : b.kind === 'rename' ? 'linear-gradient(145deg,#b79bff,#6d28d9)' : 'linear-gradient(145deg,#4fd8ea,#128fa8)'}">${MODS.glyph({ organize: 'filetherapy', rename: 'rename' }[b.kind] || 'duplicates', 22)}</span>
+        <span class="ft-ico" style="width:38px;height:38px;background:${b.kind === 'organize' ? 'linear-gradient(145deg,#ffcf5c,#c97a0a)' : b.kind === 'rename' ? 'linear-gradient(145deg,#b79bff,#6d28d9)' : b.kind === 'mp3' ? 'linear-gradient(145deg,#ff8fc0,#c2185b)' : b.kind === 'shrink' ? 'linear-gradient(145deg,#5ee07a,#1e9e46)' : 'linear-gradient(145deg,#4fd8ea,#128fa8)'}">${MODS.glyph({ organize: 'filetherapy', rename: 'rename', shrink: 'shrink', mp3: 'mp3' }[b.kind] || 'duplicates', 22)}</span>
         <span class="mi-info">
           <span class="mi-name">${b.kind === 'duplicates' ? `Removed ${b.count} extra ${b.count === 1 ? 'copy' : 'copies'}` : FT_KINDS[b.kind].text(b.count)}</span>
           <span class="mi-sub">${new Date(b.at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })} · ${esc(b.sample.join(', '))}${b.count > b.sample.length ? ` and ${b.count - b.sample.length} more` : ''}</span>
         </span>
-        <span class="mi-size">${fmtBytes(b.bytes)}</span>
-        ${b.left ? `<button class="btn small" data-ft-undo="${b.id}">${b.left < b.count ? `Undo ${b.left} left` : 'Undo'}</button>` : '<span class="ft-tag keep">Undone</span>'}
+        <span class="mi-size">${b.kind === 'shrink' ? 'saved ' : ''}${fmtBytes(b.bytes)}</span>
+        ${b.originals ? `<button class="btn small" data-ft-orig="${b.id}">Remove Originals…</button>` : ''}
+        ${b.left ? `<button class="btn small" data-ft-undo="${b.id}">${b.left < b.count ? `Undo ${b.left} left` : 'Undo'}</button>` : `<span class="ft-tag keep">${b.gone ? 'Originals removed' : 'Undone'}</span>`}
       </div>`).join('')}`;
+  main.querySelectorAll('[data-ft-orig]').forEach((b) => b.onclick = () => ftRemoveOriginals(b.dataset.ftOrig));
   main.querySelectorAll('[data-ft-undo]').forEach((b) => b.onclick = () => ftUndo(b.dataset.ftUndo));
 }
 
@@ -585,8 +739,8 @@ async function ftUndo(id) {
   if (r.ok && r.restored) sfx('done');
   ft.done = r.ok ? {
     good: r.restored > 0 && !r.failed.length,
-    title: r.restored ? `${ftPlural(r.restored, 'file')} put back` : 'Nothing was put back',
-    sub: r.stopped ? 'You stopped it. You can undo the rest from History & Undo.' : r.failed.length ? 'Some files could not be put back.' : 'Everything is where it was before.',
+    title: !r.restored ? 'Nothing was put back' : r.kind === 'mp3' ? `${ftPlural(r.restored, 'MP3')} removed` : `${ftPlural(r.restored, 'file')} put back`,
+    sub: r.stopped ? 'You stopped it. You can undo the rest from History & Undo.' : r.failed.length ? 'Some files could not be put back.' : r.kind === 'mp3' ? 'Your videos were never changed. An MP3 you edited yourself is kept.' : 'Everything is where it was before.',
     failed: r.failed, renamed: r.renamed
   } : { good: false, title: 'Could not undo', sub: r.reason };
   ftDraw();
