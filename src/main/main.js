@@ -20,6 +20,7 @@ const downloads = require('./downloads');
 const updates = require('./updates');
 const cloud = require('./cloud');
 const checkup = require('./checkup');
+const creator = require('./creator');
 const appUpdate = require('./appupdate');
 const privacy = require('./privacy');
 const protection = require('./protection');
@@ -550,6 +551,7 @@ function wireIpc() {
     return { results };
   });
 
+  ipcMain.handle('creator:scan', async () => offer(await creator.scan()));
   ipcMain.handle('downloads:scan', async () => offer(await downloads.scan()));
   ipcMain.handle('updates:scan', (_e) => {
     scanning = true;

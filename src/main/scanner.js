@@ -619,7 +619,7 @@ function listLocations() {
   } catch { /* no /Volumes */ }
   return locs;
 }
-module.exports = { scan, cancelScan, duSize, contentDigest, diskUsage, findDuplicateBundles, homeOverview, overview, listLocations, formatGB, shorten };
+module.exports = { scan, cancelScan, duSize, expandPath, contentDigest, diskUsage, findDuplicateBundles, homeOverview, overview, listLocations, formatGB, shorten };
 
 // ── CLI mode: npm run scan ────────────────────────────────────────────────
 

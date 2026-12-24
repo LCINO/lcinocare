@@ -317,6 +317,13 @@ window.lcino = {
   updatesOpenApp: () => Promise.resolve({ ok: true }),
   scheduleGet: () => Promise.resolve({ enabled: false, schedule: 'off', hour: 10 }),
   scheduleSet: (cfg) => Promise.resolve({ ok: true, enabled: cfg.schedule !== 'off', schedule: cfg.schedule, hour: cfg.hour }),
+  creatorScan: () => Promise.resolve({
+    ok: true, complete: true, blocked: false, totalBytes: 9 * GB,
+    items: [
+      { id: 'a', app: 'Adobe Premiere Pro', kind: 'rebuild', label: 'Video previews', where: 'Wedding Film', note: 'Premiere renders them again.', sizeBytes: 6 * GB, files: [{ path: '/Users/x/Movies/a', sizeBytes: 6 * GB, processNames: [] }] },
+      { id: 'b', app: 'CapCut', kind: 'slow', label: 'Cache', where: 'CapCut', note: 'Effects are downloaded again.', sizeBytes: 3 * GB, files: [{ path: '/Users/x/Movies/b', sizeBytes: 3 * GB, processNames: [] }] }
+    ]
+  }),
   checkupRun: () => Promise.resolve({
     at: Date.now(), mac: { model: 'MacBook Air', chip: 'Apple M4', os: '27.3' }, status: 'look',
     headline: '1 thing to look at', summary: '2 checks came out fine.', counts: { good: 2, look: 1, act: 0, unknown: 0 },

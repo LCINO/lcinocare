@@ -277,13 +277,15 @@ function historyFile(userDataPath) {
 
 function readHistory(userDataPath) {
   try {
-    return JSON.parse(fs.readFileSync(historyFile(userDataPath), 'utf8'));
+    // Older versions also logged cleanups that moved nothing.
+    return JSON.parse(fs.readFileSync(historyFile(userDataPath), 'utf8')).filter((h) => !(h.kind === 'clean' && !h.count));
   } catch {
     return [];
   }
 }
 
 function appendHistory(userDataPath, entry) {
+  if (entry.kind === 'clean' && !entry.count) return; // nothing was moved
   const list = readHistory(userDataPath);
   list.unshift(entry);
   try {

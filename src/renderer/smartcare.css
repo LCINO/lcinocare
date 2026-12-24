@@ -1144,3 +1144,12 @@ html[data-force-theme="dark"] .mgr {
 }
 .sc-card.done { opacity: 1; }
 .sc-run.stop { background: radial-gradient(circle at 50% 32%, #ff4f9e, #b3067c 80%); }
+
+/* ── Creator Cleanup ── */
+.cr-group { margin-bottom: 22px; }
+.cr-group > p { font-size: 12.5px; color: var(--mgr-text-2); margin: 2px 0 6px; }
+.cr-head { display: flex; align-items: center; gap: 10px; }
+.cr-head h3 { font-size: 14.5px; font-weight: 800; color: var(--mgr-text); }
+.cr-head > span { font-size: 12.5px; font-weight: 700; color: var(--mgr-text-2); }
+.cr-head .mgr-select { margin-left: auto; }
+.mi-sub.cr-sub { white-space: normal; line-height: 1.45; }

@@ -57,6 +57,7 @@ contextBridge.exposeInMainWorld('lcino', {
   snapshotsPurge: () => ipcRenderer.invoke('snapshots:purge'),
   maintenanceList: () => ipcRenderer.invoke('maintenance:list'),
   maintenanceRun: (ids) => ipcRenderer.invoke('maintenance:run', ids),
+  creatorScan: () => ipcRenderer.invoke('creator:scan'),
   downloadsScan: () => ipcRenderer.invoke('downloads:scan'),
   updatesScan: () => ipcRenderer.invoke('updates:scan'),
   updatesInstall: (appPath) => ipcRenderer.invoke('updates:install', appPath),
