@@ -190,7 +190,7 @@ async function scan(home = os.homedir()) {
     const kept = files.filter((f) => f.sizeBytes > 0);
     const sizeBytes = kept.reduce((s, f) => s + f.sizeBytes, 0);
     if (sizeBytes < MIN_BYTES) continue;
-    items.push({ id: `${r.label}:${kept[0].path}`, app: appName, kind: r.kind, label: r.label, where: r.where, note: r.note, sizeBytes, files: kept });
+    items.push({ id: `${r.label}:${kept[0].path}`, app: appName, kind: r.kind, label: r.label, where: r.where, note: r.note, sizeBytes, reveal: kept[0].path, files: kept });
   }
   items.sort((a, b) => b.sizeBytes - a.sizeBytes);
   return { ok: true, items, complete, blocked, totalBytes: items.reduce((s, i) => s + i.sizeBytes, 0) };

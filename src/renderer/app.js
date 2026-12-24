@@ -117,7 +117,7 @@ const MODULE_PARENT = {
   tools: 'tools', 'shredder-tool': 'tools',
   performance: 'performance', speed: 'performance', startup: 'performance', 'perf-manager': 'performance',
   applications: 'applications', apps: 'applications', 'leftovers-tool': 'applications', 'updates-tool': 'applications',
-  clutter: 'clutter', files: 'clutter', duplicates: 'clutter', 'similar-images': 'clutter', 'creator-tool': 'clutter',
+  clutter: 'clutter', files: 'clutter', duplicates: 'clutter', 'similar-images': 'clutter', 'creator-tool': 'clutter', 'developer-tool': 'clutter',
   filetherapy: 'filetherapy', 'filetherapy-tool': 'filetherapy',
   spacelens: 'spacelens', bubble: 'spacelens',
   cloud: 'cloud',
@@ -150,7 +150,8 @@ const VIEWS = {
   'similar-images': { title: 'Similar Images', render: renderSimilarImages, section: 'view-land-similar' },
   'updates-tool': { title: 'App Updater', render: renderUpdates, section: 'view-land-updates' },
   'leftovers-tool': { title: 'File Leftovers', render: renderLeftovers, section: 'view-land-leftovers' },
-  'creator-tool': { title: 'Creator Cleanup', render: renderCreator },
+  'creator-tool': { title: 'Creator Cleanup', render: () => renderFinder(FINDERS.creator) },
+  'developer-tool': { title: 'Developer Cleanup', render: () => renderFinder(FINDERS.developer) },
   bubble: { title: 'Space Lens Map', render: renderClutter, section: 'view-clutter' },
   duplicates: { title: 'Duplicates', render: renderDuplicates },
   files: { title: 'Large Files', render: renderFiles },
@@ -272,8 +273,8 @@ async function runScan2() {
   state.scan = latestScanResult;
   state.dupes = null;
   lo.items = null; // cleaning may have moved some
-  cr.data = null;
-  if (['leftovers-tool', 'creator-tool', 'dashboard', 'clean', 'duplicates', 'files', 'smart', 'cleanup-manager', 'perf-manager', 'downloads-tool'].includes(currentView)) showView(currentView);
+  for (const f of Object.values(FINDERS)) f.data = null;
+  if (['leftovers-tool', 'creator-tool', 'developer-tool', 'dashboard', 'clean', 'duplicates', 'files', 'smart', 'cleanup-manager', 'perf-manager', 'downloads-tool'].includes(currentView)) showView(currentView);
   toast(`Scan complete in ${(state.scan.durationMs / 1000).toFixed(0)}s — ${fmtBytes(state.scan.safeBytes)} safely cleanable`);
   return { ok: true, cancelled };
 }
@@ -2135,30 +2136,51 @@ function renderLeftovers() {
   $('#lo-clean').onclick = () => confirmClean(chosen());
 }
 
-// ── creator cleanup ───────────────────────────────────────────────────────
+// ── creator and developer cleanup ─────────────────────────────────────────
+// Both list rows of files grouped by what happens after they go.
 
-const cr = { data: null, scanning: false, selected: new Set() };
-const CR_KINDS = [
-  { id: 'rebuild', title: 'Made again by the app', text: 'Safe to remove. The app makes these files again when it needs them.', all: true },
-  { id: 'slow', title: 'Comes back, but not always by itself', text: 'Read the line under each one first. Some need the original footage, some a download.' },
-  { id: 'backup', title: 'Cannot be made again', text: 'Old auto-saves. Keep them if you may want to go back to an earlier version of a project.' }
-];
-const CR_COLORS = { 'Adobe Premiere Pro': '#9a5bff', 'Adobe After Effects': '#7a6bff', 'Adobe video apps': '#7d5bd0', 'Final Cut Pro': '#ff7a3d', iMovie: '#5b6cff', 'DaVinci Resolve': '#e0506a', CapCut: '#2fa7b8' };
+const FINDERS = {
+  creator: {
+    view: 'creator-tool', title: 'Creator Cleanup', scan: () => window.lcino.creatorScan(),
+    desc: 'Files that video apps make for themselves while you edit. Your projects, footage and finished videos are never listed. External drives are not searched.',
+    loading: 'Looking for files left by video apps…',
+    empty: 'Premiere Pro, After Effects, Final Cut Pro, iMovie, DaVinci Resolve and CapCut have left no files worth removing in your home folder.',
+    kinds: [
+      { id: 'rebuild', title: 'Made again by the app', text: 'Safe to remove. The app makes these files again when it needs them.', all: true },
+      { id: 'slow', title: 'Comes back, but not always by itself', text: 'Read the line under each one first. Some need the original footage, some a download.' },
+      { id: 'backup', title: 'Cannot be made again', text: 'Old auto-saves. Keep them if you may want to go back to an earlier version of a project.' }
+    ],
+    colors: { 'Adobe Premiere Pro': '#9a5bff', 'Adobe After Effects': '#7a6bff', 'Adobe video apps': '#7d5bd0', 'Final Cut Pro': '#ff7a3d', iMovie: '#5b6cff', 'DaVinci Resolve': '#e0506a', CapCut: '#2fa7b8' }
+  },
+  developer: {
+    view: 'developer-tool', title: 'Developer Cleanup', scan: () => window.lcino.developerScan(),
+    desc: 'Files that developer tools download or build. Your code is never listed. For node_modules, only projects that nobody changed for 60 days and that are not running now are shown.',
+    loading: 'Looking through developer tools and projects…',
+    empty: 'No developer caches, AI models or old node_modules folders worth removing were found.',
+    kinds: [
+      { id: 'rebuild', title: 'Comes back by itself', text: 'Safe to remove. The tool downloads or builds these again when it needs them.', all: true },
+      { id: 'slow', title: 'Comes back, but costs time', text: 'Each one needs a big download, a long build or an install command before you can use it again.' },
+      { id: 'info', title: 'Clean these in their own app', text: 'Shown so you know the size. LcinoCare does not touch them.' }
+    ],
+    colors: { npm: '#d0453f', 'Hugging Face': '#e0a21a', node_modules: '#3f9b4f', Xcode: '#3f86f0', Docker: '#2f8fe0', Homebrew: '#c98a2b', Electron: '#4aa8b8', Playwright: '#3aa65c', Gradle: '#2f8f86' }
+  }
+};
+for (const f of Object.values(FINDERS)) Object.assign(f, { data: null, scanning: false, selected: new Set() });
 
-async function scanCreator() {
+async function scanFinder(cr) {
   if (cr.scanning) return;
   cr.scanning = true;
-  cr.data = await window.lcino.creatorScan().catch(() => ({ ok: false, items: [] }));
+  cr.data = await cr.scan().catch(() => ({ ok: false, items: [] }));
   cr.scanning = false;
   cr.selected.clear(); // nothing is ticked for the user
-  if (currentView === 'creator-tool') renderCreator();
+  if (currentView === cr.view) renderFinder(cr);
 }
 
-function renderCreator() {
-  const view = $('#view-creator-tool');
+function renderFinder(cr) {
+  const view = $(`#view-${cr.view}`);
   if (!cr.data) {
-    view.innerHTML = '<div class="card empty"><div class="spinner"></div><div style="margin-top:10px">Looking for files left by video apps…</div></div>';
-    scanCreator();
+    view.innerHTML = `<div class="card empty"><div class="spinner"></div><div style="margin-top:10px">${esc(cr.loading)}</div></div>`;
+    scanFinder(cr);
     return;
   }
   const { items } = cr.data;
@@ -2169,16 +2191,16 @@ function renderCreator() {
   };
   const row = (i) => `
     <label class="mgr-item">
-      <input type="checkbox" class="cr-check" data-id="${esc(i.id)}" ${cr.selected.has(i.id) ? 'checked' : ''} />
-      ${mgrTile(i.app.replace(/^Adobe /, ''), CR_COLORS[i.app] || '#8e8e93')}
+      ${i.files.length ? `<input type="checkbox" class="cr-check" data-id="${esc(i.id)}" ${cr.selected.has(i.id) ? 'checked' : ''} />` : '<span class="cr-nocheck"></span>'}
+      ${mgrTile(i.app.replace(/^Adobe /, ''), cr.colors[i.app] || '#8e8e93')}
       <div class="mi-info">
         <div class="mi-name">${esc(i.label)} <span class="mm-badge dim" style="margin-left:6px">${esc(i.app)}</span></div>
         <div class="mi-sub cr-sub">${esc(i.where)}${i.files.length > 1 ? ` · ${i.files.length} items` : ''}<br>${esc(i.note)}</div>
       </div>
-      <button class="mi-sparkle" data-reveal="${esc(i.files[0].path)}" title="Show in Finder" aria-label="Show in Finder">${Icons.glyph('folder', 15, 'currentColor')}</button>
+      <button class="mi-sparkle" data-reveal="${esc(i.reveal)}" title="Show in Finder" aria-label="Show in Finder">${Icons.glyph('folder', 15, 'currentColor')}</button>
       <div class="mi-size">${fmtBytes(i.sizeBytes)}</div>
     </label>`;
-  const groups = CR_KINDS.map((k) => {
+  const groups = cr.kinds.map((k) => {
     const list = items.filter((i) => i.kind === k.id);
     return list.length ? `
       <div class="cr-group">
@@ -2188,7 +2210,7 @@ function renderCreator() {
       </div>` : '';
   }).join('');
   const empty = cr.data.ok
-    ? '<div class="mgr-empty"><div class="me-title">Nothing to clean</div><div class="me-sub">Premiere Pro, After Effects, Final Cut Pro, iMovie, DaVinci Resolve and CapCut have left no files worth removing in your home folder.</div></div>'
+    ? `<div class="mgr-empty"><div class="me-title">Nothing to clean</div><div class="me-sub">${esc(cr.empty)}</div></div>`
     : '<div class="mgr-empty"><div class="me-title">Could not check</div><div class="me-sub">The search stopped unexpectedly. Try Rescan.</div></div>';
   const limits = [
     cr.data.blocked ? 'macOS did not let LcinoCare open some of your folders, so this list may be incomplete.' : '',
@@ -2198,13 +2220,13 @@ function renderCreator() {
   view.innerHTML = `
     <div class="mgr two">
       <div class="mgr-side">
-        <button class="mgr-nav active">Creator Cleanup</button>
+        ${Object.values(FINDERS).map((f) => `<button class="mgr-nav ${f === cr ? 'active' : ''}" data-cr-view="${f.view}">${f.title}</button>`).join('')}
         <button class="mgr-nav" data-cr-view="files">Large Files</button>
         <button class="mgr-nav" data-cr-view="duplicates">Duplicates</button>
       </div>
       <div class="mgr-items">
-        <div class="mgr-pane-title">Creator Cleanup</div>
-        <div class="mgr-pane-desc">Files that video apps make for themselves while you edit. Your projects, footage and finished videos are never listed. External drives are not searched.</div>
+        <div class="mgr-pane-title">${cr.title}</div>
+        <div class="mgr-pane-desc">${esc(cr.desc)}</div>
         ${limits ? `<div class="mgr-note" style="margin-bottom:14px">${limits}</div>` : ''}
         <div class="mgr-controls"><button class="mgr-select" id="cr-rescan">↻ Rescan</button></div>
         ${items.length ? groups : empty}
@@ -2218,7 +2240,7 @@ function renderCreator() {
 
   const refresh = () => {
     view.querySelector('.mb-info').innerHTML = infoHtml();
-    $('#cr-clean').disabled = !chosen().length;
+    view.querySelector('#cr-clean').disabled = !chosen().length;
   };
   const boxes = [...view.querySelectorAll('.cr-check')];
   boxes.forEach((cb) => cb.addEventListener('change', () => {
@@ -2226,7 +2248,7 @@ function renderCreator() {
     else cr.selected.delete(cb.dataset.id);
     refresh();
   }));
-  const all = $('#cr-all');
+  const all = view.querySelector('#cr-all');
   if (all) all.onclick = () => {
     const ids = items.filter((i) => i.kind === 'rebuild').map((i) => i.id);
     const on = !ids.every((id) => cr.selected.has(id));
@@ -2236,8 +2258,8 @@ function renderCreator() {
   };
   view.querySelectorAll('[data-reveal]').forEach((b) => b.onclick = (e) => { e.preventDefault(); window.lcino.reveal(b.dataset.reveal); });
   view.querySelectorAll('[data-cr-view]').forEach((b) => b.onclick = () => showView(b.dataset.crView));
-  $('#cr-rescan').onclick = () => { cr.data = null; renderCreator(); };
-  $('#cr-clean').onclick = () => confirmClean(chosen().flatMap((i) => i.files));
+  view.querySelector('#cr-rescan').onclick = () => { cr.data = null; renderFinder(cr); };
+  view.querySelector('#cr-clean').onclick = () => confirmClean(chosen().flatMap((i) => i.files));
 }
 
 // ── privacy items tool ───────────────────────────────────────────────────

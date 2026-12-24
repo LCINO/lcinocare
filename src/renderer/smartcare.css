@@ -1153,3 +1153,4 @@ html[data-force-theme="dark"] .mgr {
 .cr-head > span { font-size: 12.5px; font-weight: 700; color: var(--mgr-text-2); }
 .cr-head .mgr-select { margin-left: auto; }
 .mi-sub.cr-sub { white-space: normal; line-height: 1.45; }
+.cr-nocheck { width: 17px; flex-shrink: 0; }

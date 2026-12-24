@@ -324,6 +324,7 @@ window.lcino = {
       { id: 'b', app: 'CapCut', kind: 'slow', label: 'Cache', where: 'CapCut', note: 'Effects are downloaded again.', sizeBytes: 3 * GB, files: [{ path: '/Users/x/Movies/b', sizeBytes: 3 * GB, processNames: [] }] }
     ]
   }),
+  developerScan: () => Promise.resolve({ ok: true, items: [{ id: 'n', app: 'npm', kind: 'rebuild', label: 'npm Cache', where: 'Packages npm downloaded.', note: 'Downloaded again when needed.', sizeBytes: 5 * GB, reveal: '/Users/x/.npm/_cacache', files: [{ path: '/Users/x/.npm/_cacache', sizeBytes: 5 * GB, processNames: [] }] }] }),
   checkupRun: () => Promise.resolve({
     at: Date.now(), mac: { model: 'MacBook Air', chip: 'Apple M4', os: '27.3' }, status: 'look',
     headline: '1 thing to look at', summary: '2 checks came out fine.', counts: { good: 2, look: 1, act: 0, unknown: 0 },

@@ -15,6 +15,7 @@
     applications: '<path d="M12 3.6l6.4 3.7v7.4L12 18.4l-6.4-3.7V7.3z" fill="#fff"/><path d="M9.7 9.7l4.6 4.6m0-4.6l-4.6 4.6" stroke="#1d4ed8" stroke-width="1.8" stroke-linecap="round"/>',
     clutter: '<path d="M3.8 7a2 2 0 0 1 2-2h3.6l2 2h6.8a2 2 0 0 1 2 2v8.4a2 2 0 0 1-2 2H5.8a2 2 0 0 1-2-2z" fill="#fff"/><rect x="12.6" y="12.6" width="5" height="1.6" rx=".8" fill="#0f766e"/>',
     spacelens: '<circle cx="12" cy="12" r="8.4" fill="#fff"/><circle cx="12" cy="12" r="4.4" fill="#4c1d95"/><circle cx="17.6" cy="17" r="1.5" fill="#fff"/>',
+    code: '<path d="M8.6 7.4L4 12l4.6 4.6M15.4 7.4L20 12l-4.6 4.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
     film: '<rect x="3.6" y="5.4" width="16.8" height="13.2" rx="2.4" fill="none" stroke="#fff" stroke-width="1.9"/><path d="M10 9.2v5.6l4.8-2.8z" fill="#fff"/>',
     cloud: '<path d="M7.4 18a3.9 3.9 0 0 1-.6-7.8A5.2 5.2 0 0 1 17 8.6 3.7 3.7 0 0 1 16.6 18z" fill="#fff"/>',
     tools: '<path d="M12 3.4l8.4 4.3L12 12 3.6 7.7z" fill="#fff"/><path d="M4.4 11.4L12 15.3l7.6-3.9M4.4 15.2L12 19.1l7.6-3.9" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="none"/>',
@@ -158,7 +159,8 @@
       rows: [
         { icon: 'files', label: 'Large Files', sub: 'Every file over 10 MB, biggest first', view: 'files' },
         { icon: 'duplicates', label: 'Duplicates', sub: 'Identical copies you can safely drop', view: 'duplicates' },
-        { icon: 'film', label: 'Creator Cleanup', sub: 'Previews, caches and old auto-saves of video apps', view: 'creator-tool' }
+        { icon: 'film', label: 'Creator Cleanup', sub: 'Previews, caches and old auto-saves of video apps', view: 'creator-tool' },
+        { icon: 'code', label: 'Developer Cleanup', sub: 'Tool caches, AI models and old node_modules', view: 'developer-tool' }
       ]
     },
     {
@@ -234,6 +236,7 @@
     { icon: 'tm', label: 'Time Machine Snapshots', desc: 'Review and purge local Time Machine snapshots.', action: 'snapshots', color: ['#ffd35a', '#e0821a'] },
     { icon: 'speed', label: 'Maintenance Tasks', desc: 'Flush DNS, free RAM, reindex Spotlight, speed up Mail and more.', view: 'perf-manager', pane: 'maintenance', color: ['#ff6b35', '#c2410c'] },
     { icon: 'film', label: 'Creator Cleanup', desc: 'Previews, caches and old auto-saves that video apps leave behind.', view: 'creator-tool', color: ['#c46aff', '#5b21b6'] },
+    { icon: 'code', label: 'Developer Cleanup', desc: 'npm, Xcode and Gradle caches, AI models and old node_modules.', view: 'developer-tool', color: ['#5ee07a', '#128f86'] },
     { icon: 'files', label: 'Downloads', desc: 'Review and clean one-time files piling up in Downloads.', view: 'downloads-tool', color: ['#0a84ff', '#0a4fa8'] },
     { icon: 'protected', label: 'Privacy Items', desc: 'Remove browsing history, cookies and storage traces.', view: 'privacy-tool', color: ['#ff5fb0', '#a80b6b'] },
     { icon: 'clutter', label: 'Similar Images', desc: 'Group near-duplicate photos and keep only the best.', view: 'similar-images', color: ['#3fe0d0', '#12869b'] },

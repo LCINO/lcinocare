@@ -134,9 +134,9 @@ async function* walk(root, { maxDepth = 5, skip = [], skipSuffixes = [], onSkipD
 
 // ── finders ───────────────────────────────────────────────────────────────
 
-async function findNodeModules(onFound) {
+async function findNodeModules(onFound, home = HOME) {
   const found = [];
-  for await (const node of walk(HOME, {
+  for await (const node of walk(home, {
     maxDepth: 6,
     skip: ['node_modules', '.git', 'Library', '.Trash', '.cache'],
     skipSuffixes: ['.app', '.bundle'],
@@ -619,7 +619,7 @@ function listLocations() {
   } catch { /* no /Volumes */ }
   return locs;
 }
-module.exports = { scan, cancelScan, duSize, expandPath, contentDigest, diskUsage, findDuplicateBundles, homeOverview, overview, listLocations, formatGB, shorten };
+module.exports = { scan, cancelScan, duSize, expandPath, findNodeModules, contentDigest, diskUsage, findDuplicateBundles, homeOverview, overview, listLocations, formatGB, shorten };
 
 // ── CLI mode: npm run scan ────────────────────────────────────────────────
 
