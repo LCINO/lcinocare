@@ -1,0 +1,31 @@
+<!doctype html>
+<!-- Artwork behind the installer window, 660×440. Finder draws the two icons
+     (128 pt) and their names on top; positions are in package.json > build.dmg.
+     Finder writes names in black or white depending on the theme, so they sit
+     on mid-tone pills where both can be read. Keep everything above y=370:
+     the title bar and an optional path bar hide the bottom.
+     Export at 1x to dmg-background.png and at 2x to dmg-background@2x.png. -->
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; }
+  body { width: 660px; height: 440px; position: relative; overflow: hidden; color: #fff; text-align: center;
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif; -webkit-font-smoothing: antialiased;
+    background:
+      radial-gradient(420px 300px at 180px 200px, rgba(255, 79, 210, .42), transparent 70%),
+      radial-gradient(460px 340px at 520px 420px, rgba(126, 60, 255, .38), transparent 70%),
+      linear-gradient(160deg, #4a0a78, #2a0650 60%, #1c0338); }
+  h1 { position: absolute; top: 38px; width: 100%; margin: 0; font-size: 27px; font-weight: 700; letter-spacing: -.4px; }
+  p { position: absolute; top: 76px; width: 100%; margin: 0; font-size: 14px; color: rgba(255, 255, 255, .74); }
+  .tile { position: absolute; top: 124px; width: 188px; height: 196px; border-radius: 30px; box-sizing: border-box;
+    background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .13); }
+  .pill { position: absolute; bottom: 22px; left: 50%; width: 116px; height: 24px; margin-left: -58px; border-radius: 12px; background: #b061c6; }
+  svg { position: absolute; left: 290px; top: 172px; }
+</style>
+<h1>Install LcinoCare</h1>
+<p>Drag LcinoCare into the Applications folder</p>
+<div class="tile" style="left:76px"><div class="pill"></div></div>
+<div class="tile" style="left:396px"><div class="pill"></div></div>
+<svg width="80" height="60" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="5">
+  <defs><linearGradient id="a" x1="0" y1="0" x2="80" y2="0" gradientUnits="userSpaceOnUse"><stop stop-color="#ff7ae0" stop-opacity=".25"/><stop offset="1" stop-color="#ffc4f1"/></linearGradient></defs>
+  <path d="M12 30H66M50 14L67 30L50 46" stroke="url(#a)"/>
+</svg>

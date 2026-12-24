@@ -1,7 +1,7 @@
 {
   "name": "lcinocare",
   "productName": "LcinoCare",
-  "version": "1.17.2",
+  "version": "1.17.3",
   "description": "Therapy for Your Mac — storage health, junk cleaning, and system care for macOS.",
   "main": "src/main/main.js",
   "author": "LCINO",
@@ -57,22 +57,24 @@
     "dmg": {
       "title": "LcinoCare ${version}",
       "background": "build/dmg-background.png",
+      "iconSize": 128,
+      "iconTextSize": 13,
       "window": {
         "x": 240,
         "y": 180,
         "width": 660,
-        "height": 400
+        "height": 440
       },
       "contents": [
         {
-          "x": 165,
-          "y": 250,
+          "x": 490,
+          "y": 202,
           "type": "link",
           "path": "/Applications"
         },
         {
-          "x": 495,
-          "y": 250,
+          "x": 170,
+          "y": 202,
           "type": "file"
         }
       ],

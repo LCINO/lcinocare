@@ -22,7 +22,7 @@
     <filter id="soft" x="-20%" y="-20%" width="140%" height="160%">
       <feDropShadow dx="0" dy="22" stdDeviation="22" flood-color="#2a0040" flood-opacity=".45"/>
     </filter>
-    <filter id="neon"><feGaussianBlur stdDeviation="7"/></filter>
+    <filter id="neon" x="-10%" y="-30%" width="120%" height="160%"><feGaussianBlur stdDeviation="7"/></filter>
   </defs>
   <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#bg)"/>
   <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#glow)"/>
