@@ -21,6 +21,7 @@ const privacy = require('./privacy');
 const protection = require('./protection');
 const shredder = require('./shredder');
 const similar = require('./similar');
+const fileTherapy = require('./filetherapy');
 const menuBar = require('./menu');
 const schedule = require('./schedule');
 const { cmpVersion } = require('./updates');
@@ -519,6 +520,40 @@ function wireIpc() {
     } finally {
       scanning = false;
     }
+  });
+
+  // File Therapy. The renderer only ever sends preview ids, batch ids and
+  // location ids; paths are chosen here or in the system's own folder dialog.
+  const userData = app.getPath('userData');
+  const tidy = fileTherapy.create({ dataDir: userData, trash: (p) => shell.trashItem(p) });
+  const tidyProgress = (ev) => { if (win && !win.isDestroyed()) win.webContents.send('lcino:tidy-progress', ev); };
+  const tidyLog = (kind, r, count) => {
+    if (r.ok && count) cleaner.appendHistory(userData, { at: new Date().toISOString(), kind, count, freedBytes: kind === 'duplicates' ? r.bytes : null });
+    return r;
+  };
+  ipcMain.handle('tidy:overview', () => tidy.overview());
+  ipcMain.handle('tidy:set-sources', (_e, sources) => { tidy.setSources(sources); return tidy.overview(); });
+  ipcMain.handle('tidy:set-dest', async (_e, id) => {
+    const loc = (await tidy.locations()).find((l) => l.id === id);
+    return loc ? tidy.setDest(loc.path) : { ok: false, reason: 'That drive is not connected.' };
+  });
+  ipcMain.handle('tidy:choose-dest', async () => {
+    const r = await dialog.showOpenDialog(win, { properties: ['openDirectory', 'createDirectory'], buttonLabel: 'Choose' });
+    return r.canceled ? { ok: false, canceled: true } : tidy.setDest(r.filePaths[0]);
+  });
+  ipcMain.handle('tidy:preview', () => tidy.preview());
+  ipcMain.handle('tidy:organize', async (_e, ids) => { const r = await tidy.organize(ids, tidyProgress); return tidyLog('organize', r, r.moved); });
+  ipcMain.handle('tidy:find-duplicates', () => tidy.findDuplicates(tidyProgress));
+  ipcMain.handle('tidy:remove-duplicates', async (_e, ids) => { const r = await tidy.removeDuplicates(ids, tidyProgress); return tidyLog('duplicates', r, r.removed); });
+  ipcMain.handle('tidy:suggest-names', () => tidy.suggestNames(tidyProgress));
+  ipcMain.handle('tidy:rename', async (_e, picks) => { const r = await tidy.rename(picks, tidyProgress); return tidyLog('rename', r, r.renamed); });
+  ipcMain.handle('tidy:history', () => tidy.history());
+  ipcMain.handle('tidy:undo', async (_e, id) => { const r = await tidy.undo(id, tidyProgress); return tidyLog('undo', r, r.restored); });
+  ipcMain.handle('tidy:cancel', () => tidy.cancel());
+  ipcMain.handle('tidy:thumb', async (_e, id) => {
+    const p = tidy.pathOf(id);
+    if (!p) return null;
+    try { return (await nativeImage.createThumbnailFromPath(p, { width: 80, height: 80 })).toDataURL(); } catch { return null; }
   });
 
   ipcMain.handle('app:info', () => ({

@@ -362,6 +362,28 @@ window.lcino = {
       }
     ]
   }),
+  ...(() => {
+    const cats = [['images', 'Images'], ['pdfs', 'PDFs'], ['videos', 'Videos']].map(([id, folder]) => ({ id, folder }));
+    const file = (id, name, source, category, mb) => ({ id, name, source, category, sizeBytes: mb * MB, mtimeMs: Date.now() - 9 * 86400000, path: `/Users/x/${source}/${name}` });
+    const over = { sources: [{ id: 'downloads', label: 'Downloads', on: true }, { id: 'desktop', label: 'Desktop', on: true }, { id: 'documents', label: 'Documents', on: true }], destRoot: '/Users/x/Documents/File Therapy', destLabel: 'Documents', destReady: true, locations: [{ id: 'documents', label: 'Documents', path: '/Users/x/Documents', freeBytes: 20 * GB }, { id: 'vol:HDD', label: 'HDD', path: '/Volumes/HDD', freeBytes: 686 * GB, external: true }] };
+    return {
+      tidyOverview: () => Promise.resolve(over),
+      tidySetSources: (s) => { over.sources.forEach((x) => { if (x.id in s) x.on = s[x.id]; }); return Promise.resolve(over); },
+      tidySetDest: () => Promise.resolve({ ok: true }),
+      tidyChooseDest: () => Promise.resolve({ ok: false, canceled: true }),
+      tidyPreview: () => Promise.resolve({ ok: true, categories: cats, blocked: [], skipped: [{ name: 'movie.mp4.crdownload', reason: 'downloading' }], items: [file('a', 'beach.jpg', 'Downloads', 'images', 4), file('b', 'invoice.pdf', 'Documents', 'pdfs', 1), file('c', 'clip.mov', 'Desktop', 'videos', 320)] }),
+      tidyOrganize: (ids) => Promise.resolve({ ok: true, moved: ids.length, bytes: 9 * MB, failed: [], batchId: '1-a', destRoot: over.destRoot }),
+      tidyFindDuplicates: () => Promise.resolve({ ok: true, checked: 12, blocked: [], groups: [{ id: 'g', sizeBytes: 4 * MB, files: [file('d', 'beach.jpg', 'Downloads', 'images', 4), file('e', 'beach (1).jpg', 'Downloads', 'images', 4)] }] }),
+      tidyRemoveDuplicates: (ids) => Promise.resolve({ ok: true, removed: ids.length, bytes: 4 * MB, failed: [], batchId: '1-b' }),
+      tidySuggestNames: () => Promise.resolve({ ok: true, checked: 9, blocked: [], items: [{ ...file('n1', 'IMG_2041.jpg', 'Downloads', 'images', 4), ext: '.jpg', suggested: 'Electricity Bill March 2026', why: 'picture-text' }, { ...file('n2', 'untitled.mp4', 'Desktop', 'videos', 90), ext: '.mp4', suggested: 'Video 2026-11-01', why: 'date' }] }),
+      tidyRename: (p) => Promise.resolve({ ok: true, renamed: p.length, failed: [], batchId: '1-c' }),
+      tidyHistory: () => Promise.resolve([{ id: '1-a', kind: 'organize', at: new Date().toISOString(), count: 12, left: 12, bytes: 90 * MB, sample: ['beach.jpg', 'invoice.pdf', 'clip.mov'] }]),
+      tidyUndo: () => Promise.resolve({ ok: true, restored: 12, renamed: [], failed: [] }),
+      tidyCancel: () => Promise.resolve(false),
+      tidyThumb: () => Promise.resolve(null),
+      onTidyProgress: () => {}
+    };
+  })(),
   quitApp: () => { window.__mockQuit = (window.__mockQuit || 0) + 1; },
   setLoginItem: (open) => Promise.resolve(!!open)
 };

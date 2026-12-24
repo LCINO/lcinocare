@@ -74,5 +74,21 @@ contextBridge.exposeInMainWorld('lcino', {
   shredderRun: (paths) => ipcRenderer.invoke('shredder:run', paths),
   privacyScan: () => ipcRenderer.invoke('privacy:scan'),
   privacyClean: (items) => ipcRenderer.invoke('privacy:clean', items),
-  similarScan: () => ipcRenderer.invoke('similar:scan')
+  similarScan: () => ipcRenderer.invoke('similar:scan'),
+
+  tidyOverview: () => ipcRenderer.invoke('tidy:overview'),
+  tidySetSources: (sources) => ipcRenderer.invoke('tidy:set-sources', sources),
+  tidySetDest: (id) => ipcRenderer.invoke('tidy:set-dest', id),
+  tidyChooseDest: () => ipcRenderer.invoke('tidy:choose-dest'),
+  tidyPreview: () => ipcRenderer.invoke('tidy:preview'),
+  tidyOrganize: (ids) => ipcRenderer.invoke('tidy:organize', ids),
+  tidyFindDuplicates: () => ipcRenderer.invoke('tidy:find-duplicates'),
+  tidyRemoveDuplicates: (ids) => ipcRenderer.invoke('tidy:remove-duplicates', ids),
+  tidySuggestNames: () => ipcRenderer.invoke('tidy:suggest-names'),
+  tidyRename: (picks) => ipcRenderer.invoke('tidy:rename', picks),
+  tidyHistory: () => ipcRenderer.invoke('tidy:history'),
+  tidyUndo: (id) => ipcRenderer.invoke('tidy:undo', id),
+  tidyCancel: () => ipcRenderer.invoke('tidy:cancel'),
+  tidyThumb: (id) => ipcRenderer.invoke('tidy:thumb', id),
+  onTidyProgress: (cb) => ipcRenderer.on('lcino:tidy-progress', (_e, ev) => cb(ev))
 });

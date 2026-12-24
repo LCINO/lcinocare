@@ -118,6 +118,7 @@ const MODULE_PARENT = {
   performance: 'performance', speed: 'performance', startup: 'performance', 'perf-manager': 'performance',
   applications: 'applications', apps: 'applications', 'updates-tool': 'applications',
   clutter: 'clutter', files: 'clutter', duplicates: 'clutter', 'similar-images': 'clutter',
+  filetherapy: 'filetherapy', 'filetherapy-tool': 'filetherapy',
   spacelens: 'spacelens', bubble: 'spacelens',
   cloud: 'cloud',
   tools: 'tools', 'downloads-tool': 'tools',
@@ -131,6 +132,8 @@ const VIEWS = {
   performance: { title: 'Performance', render: () => renderLanding('performance'), section: 'view-land-performance', landing: true },
   applications: { title: 'Applications', render: () => renderLanding('applications'), section: 'view-land-applications', landing: true },
   clutter: { title: 'My Clutter', render: () => renderLanding('clutter'), section: 'view-land-clutter', landing: true },
+  filetherapy: { title: 'File Therapy', render: () => renderFileTherapyLanding(), section: 'view-land-filetherapy', landing: true },
+  'filetherapy-tool': { title: 'File Therapy Manager', render: () => renderFileTherapy() },
   spacelens: { title: 'Space Lens', render: () => renderLanding('spacelens'), section: 'view-land-spacelens', landing: true },
   cloud: { title: 'Cloud Cleanup', render: () => renderLanding('cloud'), section: 'view-land-cloud', landing: true },
   tools: { title: 'My Tools', render: renderTools, section: 'view-land-tools', landing: true },
@@ -159,6 +162,7 @@ const VIEWS = {
 function openView(name, pane) {
   if (name === 'cleanup-manager' && pane) cm.pane = pane;
   if (name === 'perf-manager' && pane) pm.pane = pane;
+  if (name === 'filetherapy-tool' && pane) ft.pane = pane;
   showView(name);
 }
 
@@ -1375,7 +1379,8 @@ async function renderActivity() {
             <span class="act-dot ${h.kind === 'clean' ? 'clean' : h.kind === 'trash' ? 'trash' : 'app'}"></span>
             <span class="act-text">${h.kind === 'clean' ? `Moved ${h.count} item${h.count === 1 ? '' : 's'} to Trash`
               : h.kind === 'trash' ? 'Emptied the Trash'
-              : h.kind === 'uninstall' ? `Uninstalled ${h.count} app${h.count === 1 ? '' : 's'}` : esc(h.kind)}</span>
+              : h.kind === 'uninstall' ? `Uninstalled ${h.count} app${h.count === 1 ? '' : 's'}`
+              : FT_KINDS[h.kind] ? FT_KINDS[h.kind].text(h.count) : esc(h.kind)}</span>
             <span class="act-when">${fmtDate(Date.parse(h.at))}</span>
             ${h.freedBytes ? `<span class="act-size">${fmtBytes(h.freedBytes)}</span>` : ''}
           </div>`).join('')
@@ -3155,8 +3160,10 @@ async function renderProtected() {
 
 async function renderHistory() {
   const view = $('#view-history');
-  const entries = await window.lcino.history();
+  const [entries, batches] = await Promise.all([window.lcino.history(), window.lcino.tidyHistory()]);
+  const canUndo = batches.some((b) => b.left);
   view.innerHTML = entries.length ? `
+    ${canUndo ? '<div class="banner ft-undo-banner"><span>File Therapy changes can be undone.</span><button class="btn small" id="hist-undo">Open Undo</button></div>' : ''}
     <div class="card">
       <table class="tbl">
         <thead><tr><th>When</th><th>Action</th><th>Items</th><th>Freed</th></tr></thead>
@@ -3164,7 +3171,7 @@ async function renderHistory() {
           ${entries.map((e) => `
             <tr>
               <td>${new Date(e.at).toLocaleString()}</td>
-              <td>${e.kind === 'clean' ? 'Smart Clean' : e.kind === 'trash' ? 'Emptied Trash' : 'App uninstalled'}</td>
+              <td>${e.kind === 'clean' ? 'Smart Clean' : e.kind === 'trash' ? 'Emptied Trash' : FT_KINDS[e.kind] ? FT_KINDS[e.kind].name : 'App uninstalled'}</td>
               <td>${e.count}</td>
               <td>${e.freedBytes == null ? '—' : fmtBytes(e.freedBytes)}</td>
             </tr>`).join('')}
@@ -3173,6 +3180,7 @@ async function renderHistory() {
     </div>` : `
     <div class="card empty"><div class="e-icon">🗂</div>
       <div class="e-title">Nothing cleaned yet</div>Every cleanup LcinoCare performs is recorded here.</div>`;
+  if ($('#hist-undo')) $('#hist-undo').onclick = () => openView('filetherapy-tool', 'history');
 }
 
 // ── search ────────────────────────────────────────────────────────────────
