@@ -36,6 +36,8 @@ function bundleIdOf(name) {
   const id = name.replace(/\.(savedState|binarycookies|plist|ShipIt)$/i, '');
   return /^[a-z][a-z0-9-]*(\.[a-z0-9_-]+){2,}$/i.test(id) ? id : null;
 }
+// macOS and Apple's developer tools own these, though no app does.
+const SYSTEM_VENDORS = new Set(['com.apple', 'org.swift', 'org.llvm']);
 const vendorOf = (id) => id.toLowerCase().split('.').slice(0, 2).join('.');
 const plain = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
 
@@ -86,7 +88,7 @@ async function installed({ appRoots = APP_ROOTS, jobDirs = JOB_DIRS, spotlight =
 
 function belongsToSomething(id, here) {
   const vendor = vendorOf(id);
-  if (vendor === 'com.apple' || here.vendors.has(vendor)) return true;
+  if (SYSTEM_VENDORS.has(vendor) || here.vendors.has(vendor)) return true;
   return id.split('.').slice(1).some((part) => here.names.has(plain(part)));
 }
 
@@ -103,7 +105,9 @@ async function scan(opts = {}) {
       if (!id || belongsToSomething(id, here) || isProtected(full)) continue;
       jobs.push(async () => {
         const st = await fsp.lstat(full).catch(() => null);
-        if (!st || st.isSymbolicLink()) return;
+        // Apps leave folders. A loose file such as "mytool.err.log" only looks
+        // like a bundle id; saved cookies are the one file worth listing.
+        if (!st || !(st.isDirectory() || (st.isFile() && name.endsWith('.binarycookies')))) return;
         items.push({
           id: `leftover-${loc}-${name}`,
           label: id.split('.').pop(),

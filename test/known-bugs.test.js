@@ -119,7 +119,8 @@ test('leftovers are folders no app, agent or helper on this Mac explains', async
   const gone = [
     path.dirname(mk('Library/Application Support/com.gone.Editor/data', Buffer.alloc(50000, 1))),
     path.dirname(mk('Library/Saved Application State/com.gone.Editor.savedState/w')),
-    path.dirname(mk('Library/Caches/com.gone.Editor.ShipIt/w'))
+    path.dirname(mk('Library/Caches/com.gone.Editor.ShipIt/w')),
+    mk('Library/HTTPStorages/com.gone.Editor.binarycookies')
   ];
   // still explained by something
   mk('Library/Caches/com.kept.Kept/x');
@@ -128,7 +129,10 @@ test('leftovers are folders no app, agent or helper on this Mac explains', async
   mk('Library/Caches/net.daemon.agent/x');
   mk('Library/Caches/com.othervendor.kept/x'); // shares an installed app's name
   mk('Library/Caches/com.apple.Something/x');
+  mk('Library/Caches/org.swift.swiftpm/x'); // Apple's developer tools
   // not a bundle id, or protected
+  mk('Library/Logs/mytool.err.log');
+  mk('Library/Logs/my-tool-tunnel.err.log');
   mk('Library/Application Support/Some Folder/x');
   mk('Library/Preferences/com.gone.Editor.plist');
   mk('Library/Containers/com.gone.Editor/x');
