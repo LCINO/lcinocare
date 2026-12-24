@@ -24,6 +24,8 @@ contextBridge.exposeInMainWorld('lcino', {
   health: () => ipcRenderer.invoke('health:snapshot'),
   findDuplicates: (opts) => ipcRenderer.invoke('duplicates:find', opts),
 
+  batteryStatus: () => ipcRenderer.invoke('battery:status'),
+  batteryEnergy: () => ipcRenderer.invoke('battery:energy'),
   listProcesses: () => ipcRenderer.invoke('processes:list'),
   quitProcesses: (pids) => ipcRenderer.invoke('processes:quit', pids),
 

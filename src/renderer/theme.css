@@ -151,7 +151,7 @@ body.paged .page-body { padding-top: 6px; }
 }
 @keyframes gemRest { 50% { transform: perspective(500px) rotateY(14deg) rotateX(6deg); } }
 .scanning .gem-body { animation: gemTurn 3.2s ease-in-out infinite; }
-.asleep .gem-body { animation-play-state: paused; }
+.asleep .gem-body, .asleep .batt i::after { animation-play-state: paused; }
 @keyframes gemTurn {
   0%, 100% { transform: perspective(500px) rotateY(-26deg) rotateX(9deg); }
   50%      { transform: perspective(500px) rotateY(26deg) rotateX(-5deg) translateY(-6px); }
@@ -383,3 +383,31 @@ label.mgr-item { cursor: pointer; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .spinner, .mini-spinner { animation: spin 1.6s linear infinite !important; }
 }
+
+/* ── Battery Therapy ── */
+.state.bad { color: var(--bad); background: var(--bad-soft); }
+.batt { display: flex; align-items: center; flex-shrink: 0; margin-right: 6px; filter: drop-shadow(0 16px 14px rgba(8, 0, 22, .55)); transform: perspective(500px) rotateY(-16deg) rotateX(9deg); }
+.batt-body { position: relative; width: 142px; height: 68px; padding: 6px; border-radius: 21px; background: linear-gradient(180deg, #6E52B4, #2A1552 55%, #3C2370); box-shadow: inset 0 1px 1px rgba(255, 255, 255, .5), inset 0 -2px 4px rgba(0, 0, 0, .45); }
+.batt-body::before { content: ''; position: absolute; inset: 6px; border-radius: 15px; background: #160729; box-shadow: inset 0 3px 7px rgba(0, 0, 0, .75); }
+.batt-body i { position: absolute; left: 6px; top: 6px; bottom: 6px; width: calc((100% - 12px) * var(--charge)); min-width: 14px; border-radius: 15px; background: linear-gradient(180deg, #FF8AD6, #D42AA4 45%, #8A0E7C); box-shadow: inset 0 2px 2px rgba(255, 255, 255, .5), 0 0 16px rgba(230, 60, 180, .45); overflow: hidden; }
+.enter .batt-body i { animation: batt-fill 1.1s var(--ease) backward; }
+@keyframes batt-fill { from { width: 14px; } }
+.batt.charging i::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, .5) 50%, transparent 70%); animation: batt-flow 2.4s ease-in-out infinite; }
+@keyframes batt-flow { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+.batt.low i { background: linear-gradient(180deg, #FFB0A6, #D8483C 45%, #93261D); box-shadow: inset 0 2px 2px rgba(255, 255, 255, .5); }
+.batt-body b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; text-shadow: 0 1px 3px rgba(30, 0, 40, .8); }
+.batt-tip { width: 8px; height: 26px; margin-left: 2px; border-radius: 2px 6px 6px 2px; background: linear-gradient(180deg, #7C62BE, #2A1552); }
+.trend { padding: 14px 16px 10px; }
+.trend svg { display: block; width: 100%; height: auto; }
+.trend text { font-size: 12px; fill: var(--text-2); }
+.t-grid { stroke: var(--line); stroke-width: 1; }
+.t-area { fill: var(--accent-soft); }
+.t-line { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; stroke-dasharray: 1; }
+.enter .t-line { animation: trend-draw 1.2s var(--ease) backward; }
+@keyframes trend-draw { from { stroke-dashoffset: 1; } }
+.t-dot { fill: var(--card); stroke: var(--accent); stroke-width: 2.5; }
+.t-hit { fill: transparent; } .t-hit:hover { fill: var(--accent-soft); }
+.bt-energy { display: flex; flex-direction: column; gap: inherit; }
+.bt-act { width: 62px; flex-shrink: 0; text-align: right; }
+.lr-text .bar { height: 7px; margin: 5px 0 3px; border-radius: 4px; background: var(--track); overflow: hidden; }
+.lr-text .bar i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, #6F3FD0, #C2268F); }

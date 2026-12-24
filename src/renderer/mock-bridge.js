@@ -168,6 +168,28 @@ window.lcino = {
   trashEmpty: () => Promise.resolve({ ok: true }),
   health: () => new Promise((r) => setTimeout(() => r(MOCK_HEALTH), 120)),
   findDuplicates: () => Promise.resolve({ groups: [], wastedBytes: 0 }),
+  batteryStatus: () => new Promise((r) => setTimeout(() => r(window.MOCK_NO_BATTERY ? { ok: true, hasBattery: false } : {
+    ok: true, hasBattery: true, percent: 72, pluggedIn: false, charging: false, capacityPct: 91, condition: 'Normal', cycles: 214, ratedCycles: 1000, tempC: 31.2, minutesLeft: 387, watts: -8.4,
+    lowPower: { battery: false, mains: false },
+    advice: [
+      { id: 'health', status: 'good', title: 'Battery health', value: '91% of new', detail: 'It still holds its charge well.', url: null },
+      { id: 'cycles', status: 'good', title: 'Charge cycles', value: '214 of 1000', detail: "One cycle is one full battery's worth of use. This battery is made for 1000.", url: null },
+      { id: 'heat', status: 'look', title: 'Temperature', value: '41°C', detail: 'Warm for a battery, and heat wears it out faster. Move the Mac to a hard surface, out of the sun, and close heavy apps.', url: null },
+      { id: 'full', status: 'info', title: 'Always plugged in?', value: 'Full at 100%', detail: 'If this Mac stays on its charger most days, a charge limit of 80% slows the wear. You can set it in Battery settings on newer Macs.', url: 'x-apple.systempreferences:com.apple.Battery-Settings.extension' }
+    ],
+    history: window.MOCK_NEW_BATTERY ? [{ day: '2026-12-25', capacityPct: 91, cycles: 214 }] : [['2026-03-02', 96, 121], ['2026-04-10', 96, 135], ['2026-05-21', 95, 149], ['2026-07-04', 94, 163], ['2026-08-15', 94, 176], ['2026-10-01', 93, 190], ['2026-11-12', 92, 203], ['2026-12-25', 91, 214]].map(([day, capacityPct, cycles]) => ({ day, capacityPct, cycles }))
+  }), 150)),
+  batteryEnergy: () => new Promise((r) => setTimeout(() => r({
+    ok: true, systemShare: 38, awakeKnown: true,
+    apps: [
+      { name: 'Google Chrome', isApp: true, share: 24, own: false, pids: [401] },
+      { name: 'Final Cut Pro', isApp: true, share: 17, own: false, pids: [402] },
+      { name: 'LcinoCare', isApp: true, share: 9, own: true, pids: [] },
+      { name: 'node', isApp: false, share: 4, own: false, pids: [] },
+      { name: 'Slack', isApp: true, share: 2, own: false, pids: [403] }
+    ],
+    awake: [{ name: 'caffeinate', minutes: 919, screen: false, command: true }, { name: 'Zoom', minutes: 42, screen: true, command: false }]
+  }), 300)),
   listProcesses: () => Promise.resolve(MOCK_PROCESSES),
   quitProcesses: () => Promise.resolve([]),
   listApps: () => Promise.resolve(MOCK_APPS),

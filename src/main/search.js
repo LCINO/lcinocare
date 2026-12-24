@@ -13,6 +13,7 @@ const features = [
   { view: 'files', title: 'Large Files', keywords: 'large big huge file video movie size mb gb finder' },
   { view: 'apps', title: 'Applications', keywords: 'app application uninstall remove leftover residual program software' },
   { view: 'speed', title: 'Speed & Memory', keywords: 'speed memory booster slow process cpu quit heavy monitor' },
+  { view: 'battery', title: 'Battery Therapy', keywords: 'battery therapy health charge cycle capacity energy power drain sleep awake low power temperature' },
   { view: 'protected', title: 'Protected Items', keywords: 'protected never delete safe system keychain macos locked' },
   { view: 'history', title: 'History', keywords: 'history log cleaned deleted record' }
 ];

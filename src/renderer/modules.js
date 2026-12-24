@@ -32,6 +32,7 @@
     duplicates: '<rect x="8.5" y="8.5" width="11" height="11" rx="2.6" fill="none" stroke="#fff" stroke-width="1.9"/><path d="M15.5 4.5h-8a3 3 0 0 0-3 3v8" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/>',
     mail: '<path d="M4 6h16v12H4zM4.500 7L12 13l7.500-6" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
     shield: '<path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6zM9 12l2 2 4-4" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+    battery: '<rect x="3" y="7.4" width="15.6" height="9.2" rx="2.6" fill="none" stroke="#fff" stroke-width="1.9"/><path d="M21 10.6v2.8M6.6 10.8v2.4M10 10.8v2.4" stroke="#fff" stroke-width="2" stroke-linecap="round"/>',
     speed: '<circle cx="12" cy="12" r="8.4" fill="none" stroke="#fff" stroke-width="1.9"/><path d="M12 12l3.4-3.8" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="1.5" fill="#fff"/>',
     tm: '<circle cx="12" cy="12" r="8.4" fill="none" stroke="#fff" stroke-width="1.9"/><path d="M12 7.4V12l3.2 2.6" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>'
   };
@@ -83,6 +84,7 @@
       scanTo: 'perf-manager',
       rows: [
         { icon: 'speed', label: 'Speed & Memory', sub: 'Live CPU and memory usage, honest numbers', view: 'speed' },
+        { icon: 'battery', label: 'Battery Therapy', sub: 'Battery wear, energy-hungry apps and what blocks sleep', view: 'battery' },
         { icon: 'speed', label: 'Maintenance Tasks', sub: 'Real macOS housekeeping: DNS, RAM, Spotlight, Mail', view: 'perf-manager', pane: 'maintenance' },
         { icon: 'login', label: 'Login Items', sub: 'Apps that open when you sign in', view: 'perf-manager', pane: 'login' },
         { icon: 'tools', label: 'Background Items', sub: 'Launch agents and daemons', view: 'perf-manager', pane: 'background' }
@@ -165,6 +167,7 @@
   // My Tools grid — only tools backed by a real engine today.
   const TOOLS = [
     { icon: 'activity', label: 'Checkup Report', desc: 'The state of your Mac on one page: storage, battery, memory, security.', view: 'checkup' },
+    { icon: 'battery', label: 'Battery Therapy', desc: 'How worn your battery is, and which apps use the most energy.', view: 'battery' },
     { icon: 'trash', label: 'System Junk', desc: 'Caches, logs and leftovers that clog up storage.', view: 'cleanup-manager' },
     { icon: 'applications', label: 'Uninstaller', desc: 'Correctly remove apps with all related files.', view: 'apps' },
     { icon: 'duplicates', label: 'Duplicate Finder', desc: 'Remove duplicate files stored in different locations.', view: 'duplicates' },

@@ -212,4 +212,4 @@ async function snapshot(safeJunkBytes = 0) {
   };
 }
 
-module.exports = { snapshot, memory, parseVmStat };
+module.exports = { snapshot, memory, battery, parseVmStat };

@@ -10,6 +10,7 @@ const cleaner = require('./cleaner');
 const duplicates = require('./duplicates');
 const health = require('./health');
 const processesMod = require('./processes');
+const battery = require('./battery');
 const uninstaller = require('./uninstaller');
 const leftovers = require('./leftovers');
 const startup = require('./startup');
@@ -334,6 +335,8 @@ function wireIpc() {
     return offer(result);
   });
 
+  ipcMain.handle('battery:status', () => battery.status(app.getPath('userData')));
+  ipcMain.handle('battery:energy', () => battery.energy());
   ipcMain.handle('processes:list', () => processesMod.listTop());
   ipcMain.handle('processes:quit', (_e, pids) => processesMod.quitProcesses(pids));
 
@@ -690,6 +693,13 @@ app.whenReady().then(() => {
   }
 
   showMain();
+  // Note the battery's health once a day, so Battery Therapy can show how it
+  // changes. LcinoCare stays in the menu bar, hence the repeat.
+  const noteBattery = async () => {
+    const b = await battery.status(app.getPath('userData')).catch(() => null);
+    if (!b || b.hasBattery !== false) setTimeout(noteBattery, 6 * 3600 * 1000);
+  };
+  setTimeout(noteBattery, 30 * 1000);
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) showMain();
   });

@@ -115,7 +115,7 @@ const MODULE_PARENT = {
   cleanup: 'cleanup', 'cleanup-manager': 'cleanup', clean: 'cleanup',
   protection: 'protection', protected: 'protection', 'privacy-tool': 'protection', 'security-status': 'protection',
   tools: 'tools', 'shredder-tool': 'tools',
-  performance: 'performance', speed: 'performance', startup: 'performance', 'perf-manager': 'performance',
+  performance: 'performance', speed: 'performance', battery: 'performance', startup: 'performance', 'perf-manager': 'performance',
   applications: 'applications', apps: 'applications', 'leftovers-tool': 'applications', 'updates-tool': 'applications',
   clutter: 'clutter', files: 'clutter', duplicates: 'clutter', 'similar-images': 'clutter', 'creator-tool': 'clutter', 'developer-tool': 'clutter',
   filetherapy: 'filetherapy', 'filetherapy-tool': 'filetherapy',
@@ -161,6 +161,7 @@ const VIEWS = {
   files: { title: 'Large Files', render: renderFiles, paged: true },
   apps: { title: 'Uninstaller', render: renderApps, head: { icon: 'applications', desc: 'Remove apps you no longer use, together with the files they left behind.' }, tabs: APP_TABS },
   speed: { title: 'Speed & Memory', render: renderSpeed, head: { icon: 'speed', desc: 'See which apps use the most of your Mac right now.' } },
+  battery: { title: 'Battery Therapy', render: renderBattery, paged: true },
   startup: { title: 'Startup', render: renderStartup, head: { icon: 'login', desc: 'What starts on its own when you sign in.' } },
   protected: { title: 'Safety Blocklist', render: renderProtected, head: { icon: 'protected', desc: 'Places LcinoCare will never touch.' }, tabs: PROTECT_TABS },
   history: { title: 'History', render: renderHistory, head: { icon: 'tm', desc: 'Everything LcinoCare has done on this Mac.' } }
@@ -739,12 +740,12 @@ function mgrTile(label, size = 34) {
 
 // The panel at the top of a page. `disc` (bytes) shows the 3D storage disc with
 // that much marked as removable; other pages show their icon in 3D.
-function pageHead({ icon, title, desc, big = '', sub = '', disc = null }) {
+function pageHead({ icon, title, desc, big = '', sub = '', disc = null, art = '' }) {
   return `
     <section class="hero slim">
       <div class="hero-text"><h1>${esc(title)}</h1><p>${esc(desc)}</p></div>
       ${big ? `<div class="hero-num"><b>${esc(big)}</b><span>${esc(sub)}</span></div>` : ''}
-      ${disc === null ? MODS.gem(icon, 84) : LcinoDisc.html(disc)}
+      ${art || (disc === null ? MODS.gem(icon, 84) : LcinoDisc.html(disc))}
     </section>`;
 }
 function pageTabs(tabs, active, attr) {
@@ -3374,6 +3375,149 @@ async function renderSpeed() {
 }
 
 // ── protected view ────────────────────────────────────────────────────────
+
+// ── Battery Therapy ───────────────────────────────────────────────────────
+
+const bt = { status: null, energy: null, run: 0 };
+const BT_HEAD = { icon: 'battery', title: 'Battery Therapy' };
+
+const forTime = (min) => {
+  const h = Math.floor(min / 60);
+  if (h >= 48) return `${Math.floor(h / 24)} days`;
+  return h ? `${h} h${min % 60 ? ` ${min % 60} min` : ''}` : `${min} min`;
+};
+
+// The battery in the top panel, filled to its real charge.
+function batteryArt(b) {
+  const label = `${b.percent}% charged${b.charging ? ', charging' : ''}`;
+  return `<div class="batt${b.charging ? ' charging' : ''}${b.percent <= 20 && !b.pluggedIn ? ' low' : ''}" role="img" aria-label="${label}"><div class="batt-body"><i style="--charge:${b.percent / 100}"></i><b>${b.percent}%</b></div><span class="batt-tip"></span></div>`;
+}
+
+const dayMs = (day) => { const [y, m, d] = day.split('-').map(Number); return new Date(y, m - 1, d).getTime(); };
+const dayText = (day) => new Date(dayMs(day)).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+
+function batteryTrend(history) {
+  const head = '<div class="kind-head"><h2>Health over time</h2></div>';
+  if (history.length < 2) {
+    return `<section class="kind">${head}<p>${history.length ? `First reading noted: ${history[0].capacityPct}%. ` : ''}LcinoCare notes the battery's health once a day. The line starts here after the second day, and becomes useful after a few weeks.</p></section>`;
+  }
+  const W = 900, H = 170, L = 44, R = 18, T = 14, B = 28;
+  const first = history[0], last = history.at(-1);
+  const t0 = dayMs(first.day), t1 = dayMs(last.day);
+  const low = Math.max(0, Math.floor((Math.min(...history.map((h) => h.capacityPct)) - 1) / 10) * 10);
+  const x = (h) => L + ((dayMs(h.day) - t0) / (t1 - t0)) * (W - L - R);
+  const y = (v) => T + ((100 - v) / (100 - low)) * (H - T - B);
+  const pts = history.map((h) => `${x(h).toFixed(1)},${y(h.capacityPct).toFixed(1)}`);
+  const diff = last.capacityPct - first.capacityPct;
+  const step = Math.abs(diff) === 1 ? 'point' : 'points';
+  const text = diff < 0 ? `Down ${-diff} ${step} since ${dayText(first.day)}.` : diff > 0 ? `Up ${diff} ${step} since ${dayText(first.day)}. macOS corrects this number now and then.` : `No change since ${dayText(first.day)}.`;
+  return `
+    <section class="kind">${head}<p>${text}</p>
+      <div class="list-card trend">
+        <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Battery health from ${first.capacityPct}% on ${dayText(first.day)} to ${last.capacityPct}% on ${dayText(last.day)}">
+          ${[100, (100 + low) / 2, low].map((v) => `<path class="t-grid" d="M${L} ${y(v)}H${W - R}"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v}%</text>`).join('')}
+          <path class="t-area" d="M${pts[0]}L${pts.join('L')}V${H - B}H${L}Z"/>
+          <path class="t-line" pathLength="1" d="M${pts.join('L')}"/>
+          ${history.length <= 40 ? history.map((h) => `<circle class="t-dot" cx="${x(h).toFixed(1)}" cy="${y(h.capacityPct).toFixed(1)}" r="4"/>`).join('') : ''}
+          ${history.length <= 400 ? history.map((h) => `<circle class="t-hit" cx="${x(h).toFixed(1)}" cy="${y(h.capacityPct).toFixed(1)}" r="11"><title>${dayText(h.day)}: ${h.capacityPct}%${h.cycles != null ? `, ${h.cycles} cycles` : ''}</title></circle>`).join('') : ''}
+          <text x="${L}" y="${H - 6}">${dayText(first.day)}</text><text x="${W - R}" y="${H - 6}" text-anchor="end">${dayText(last.day)}</text>
+        </svg>
+      </div>
+    </section>`;
+}
+
+function batteryEnergyHtml(e) {
+  const wait = (text) => listCard(`<div class="list-row"><div class="spinner small"></div><div class="lr-text"><span>${text}</span></div></div>`);
+  const plain = (text) => listCard(`<div class="list-row"><div class="lr-text"><span>${text}</span></div></div>`);
+  const top = e?.apps?.length ? Math.max(...e.apps.map((a) => a.share)) : 1;
+  const apps = !e ? wait('Measuring for a few seconds…')
+    : !e.ok ? plain('macOS did not answer. Press Check Again.')
+      : !e.apps.length ? plain('No app stands out right now.')
+        : listCard(e.apps.map((a, i) => `
+          <div class="list-row">
+            ${MODS.tile(a.isApp ? 'applications' : 'code', 34)}
+            <div class="lr-text"><b>${esc(a.name)}</b><div class="bar"><i style="width:${Math.max(2, (a.share / top) * 100)}%"></i></div>${a.own ? '<span>This app. It uses almost nothing once you switch to another app.</span>' : a.isApp ? '' : '<span>A background tool, not an app with a window.</span>'}</div>
+            <span class="lr-size">${a.share}%</span>
+            <span class="bt-act">${a.pids.length ? `<button class="btn2" data-bt-quit="${i}" aria-label="Quit ${esc(a.name)}">Quit</button>` : ''}</span>
+          </div>`).join(''));
+  const awake = !e ? wait('Looking…')
+    : !e.awakeKnown ? plain('macOS did not answer. Press Check Again.')
+      : !e.awake.length ? listCard(`<div class="list-row">${MODS.tile('shield', 34)}<div class="lr-text"><b>Nothing is</b><span>Your Mac can go to sleep when you leave it.</span></div></div>`)
+        : listCard(e.awake.map((a) => `
+          <div class="list-row">
+            ${MODS.tile(a.command ? 'code' : 'login', 34)}
+            <div class="lr-text"><b>${esc(a.name)}</b><span>${a.command ? 'A command that stops sleep. You, or an app you use, started it. It ends when that app or Terminal window closes.' : a.screen ? 'Keeps the screen on. Normal during a call or a video.' : 'Keeps the Mac awake. Normal while it is working or playing sound.'}</span></div>
+            <span class="state">for ${forTime(a.minutes)}</span>
+          </div>`).join(''));
+  return `
+    <section class="kind"><div class="kind-head"><h2>Using the most energy now</h2></div><p>Share of all energy the running programs use at this moment.${e?.ok ? ` macOS itself takes ${e.systemShare}%.` : ''}</p>${apps}</section>
+    <section class="kind"><div class="kind-head"><h2>Keeping your Mac awake</h2></div>${awake}</section>`;
+}
+
+function drawBattery() {
+  const view = $('#view-battery');
+  const b = bt.status;
+  let head = { ...BT_HEAD, desc: 'This Mac has no battery and runs on mains power. You can still see what uses the most energy.' };
+  let top = '';
+  if (!b.ok) {
+    head.desc = 'How your battery is doing, and what uses it up.';
+    top = listCard(`<div class="list-row">${MODS.tile('battery')}<div class="lr-text"><b>The battery could not be read</b><span>macOS did not answer. Press Check Again.</span></div></div>`);
+  } else if (b.hasBattery) {
+    const time = b.minutesLeft && b.charging !== null ? (b.charging ? `, full in about ${forTime(b.minutesLeft)}` : !b.pluggedIn ? `, about ${forTime(b.minutesLeft)} left` : '') : '';
+    const using = !b.pluggedIn && b.watts < 0 ? ` Using ${Math.abs(b.watts).toFixed(1)} W.` : '';
+    head.desc = `${b.charging ? 'Charging' : b.pluggedIn ? 'Plugged in, not charging' : 'On battery'}${time}.${using}`;
+    if (b.capacityPct != null) Object.assign(head, { big: `${b.capacityPct}%`, sub: 'of its original capacity' });
+    if (b.percent != null) head.art = batteryArt(b);
+    const chip = { good: 'good', look: 'warn', act: 'bad', info: '' };
+    const icon = { health: 'battery', cycles: 'undo', heat: 'activity', full: 'login', lowpower: 'performance' };
+    top = listCard(b.advice.map((a) => `
+      <div class="list-row">
+        ${MODS.tile(icon[a.id])}
+        <div class="lr-text"><b>${esc(a.title)}</b><span>${esc(a.detail)}</span></div>
+        <span class="state ${chip[a.status]}">${esc(a.value)}</span>
+        ${a.url ? `<button class="btn2" data-bt-url="${esc(a.url)}">Open Settings</button>` : ''}
+      </div>`).join('')) + batteryTrend(b.history);
+  }
+  view.innerHTML = toolPage({
+    head, body: `${top}<div class="bt-energy">${batteryEnergyHtml(bt.energy)}</div>`,
+    info: 'This page only looks', note: 'An app closes only when you press Quit next to it.',
+    button: `<button class="mgr-done" id="bt-again"${bt.energy ? '' : ' disabled'}>Check Again</button>`
+  });
+  $('#bt-again').onclick = renderBattery;
+  view.querySelectorAll('[data-bt-url]').forEach((el) => el.onclick = () => window.lcino.openExternal(el.dataset.btUrl));
+  view.querySelectorAll('[data-bt-quit]').forEach((el) => el.onclick = () => {
+    const a = bt.energy.apps[+el.dataset.btQuit];
+    showModal({
+      title: `Quit ${a.name}?`,
+      bodyHtml: 'The app is asked to close. <b>Save your work in it first: some apps close without asking.</b>',
+      confirmText: 'Quit',
+      danger: true,
+      onConfirm: async () => {
+        const r = await window.lcino.quitProcesses(a.pids);
+        if (r.length && r.every((x) => !x.ok)) return toast(`${a.name} could not be closed`, 'err');
+        toast(`${a.name} was asked to close`);
+        setTimeout(() => { if (currentView === 'battery') renderBattery(); }, 1500);
+      }
+    });
+  });
+}
+
+async function renderBattery() {
+  const run = ++bt.run;
+  const mine = () => run === bt.run && currentView === 'battery';
+  bt.energy = null;
+  if (!bt.status) $('#view-battery').innerHTML = toolWait('', { ...BT_HEAD, desc: 'How your battery is doing, and what uses it up.' }, 'Reading the battery…');
+  else drawBattery();
+  const energy = window.lcino.batteryEnergy().catch(() => ({ ok: false, apps: [], awake: [] }));
+  const status = await window.lcino.batteryStatus().catch(() => ({ ok: false }));
+  if (!mine()) return;
+  bt.status = status;
+  drawBattery();
+  const e = await energy;
+  if (!mine()) return;
+  bt.energy = e;
+  keepScroll($('#view-battery'), drawBattery);
+}
 
 async function renderProtected() {
   const view = $('#view-protected');
