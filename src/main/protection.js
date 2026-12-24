@@ -62,7 +62,9 @@ async function filevault() {
 async function firewall() {
   const r = await run('/usr/libexec/ApplicationFirewall/socketfilterfw', ['--getglobalstate']);
   if (r.err) return { available: false, on: null, note: r.err };
-  const on = /enabled/i.test(r.stdout);
+  // State 2 (block everything) is worded without the word "enabled".
+  const state = r.stdout.match(/State = (\d)/);
+  const on = state ? state[1] !== '0' : /enabled/i.test(r.stdout);
   return { available: true, on, note: r.stdout.trim() };
 }
 

@@ -220,6 +220,7 @@
 
   // My Tools grid — only tools backed by a real engine today.
   const TOOLS = [
+    { icon: 'activity', label: 'Checkup Report', desc: 'The state of your Mac on one page: storage, battery, memory, security.', view: 'checkup', color: ['#7d9bff', '#3b3bd9'] },
     { icon: 'trash', label: 'System Junk', desc: 'Caches, logs and leftovers that clog up storage.', view: 'cleanup-manager', color: ['#5ee07a', '#1e9e46'] },
     { icon: 'applications', label: 'Uninstaller', desc: 'Correctly remove apps with all related files.', view: 'apps', color: ['#6f97ff', '#2440c8'] },
     { icon: 'duplicates', label: 'Duplicate Finder', desc: 'Remove duplicate files stored in different locations.', view: 'duplicates', color: ['#4fd8ea', '#128fa8'] },

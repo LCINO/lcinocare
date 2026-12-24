@@ -122,7 +122,7 @@ const MODULE_PARENT = {
   spacelens: 'spacelens', bubble: 'spacelens',
   cloud: 'cloud',
   tools: 'tools', 'downloads-tool': 'tools',
-  activity: 'activity', dashboard: 'activity', history: 'activity'
+  activity: 'activity', checkup: 'activity', dashboard: 'activity', history: 'activity'
 };
 
 const VIEWS = {
@@ -138,6 +138,7 @@ const VIEWS = {
   cloud: { title: 'Cloud Cleanup', render: () => renderCloudLanding(), section: 'view-land-cloud', landing: true },
   tools: { title: 'My Tools', render: renderTools, section: 'view-land-tools', landing: true },
   activity: { title: 'My Activity', render: renderActivity, section: 'view-land-activity', landing: true },
+  checkup: { title: 'Checkup Report', render: renderCheckup },
   dashboard: { title: 'Dashboard', render: renderDashboard },
   clean: { title: 'Smart Clean', render: renderClean },
   'cleanup-manager': { title: 'Cleanup Manager', render: renderCleanupManager },
@@ -1336,6 +1337,74 @@ async function openSnapshots() {
   });
 }
 
+// ── checkup report ────────────────────────────────────────────────────────
+
+const CK_STATUS = {
+  good: { text: 'Good', mark: '<path d="M6 12.5l4 4 8-9" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>' },
+  look: { text: 'Worth a look', mark: '<path d="M12 6v7.5M12 17.6v.1" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/>' },
+  act: { text: 'Needs action', mark: '<path d="M12 6v7.5M12 17.6v.1" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/>' },
+  unknown: { text: 'Not checked', mark: '<path d="M9.3 9.4a2.8 2.8 0 1 1 3.9 2.6c-.8.4-1.2.9-1.2 1.8M12 17.6v.1" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>' },
+  info: { text: 'For your information', mark: '<path d="M7 12h10" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>' }
+};
+const ckMark = (status, size = 22) => `<span class="ck-mark ${status}" style="width:${size}px;height:${size}px" role="img" aria-label="${CK_STATUS[status].text}"><svg viewBox="0 0 24 24" aria-hidden="true">${CK_STATUS[status].mark}</svg></span>`;
+
+async function renderCheckup() {
+  const view = $('#view-checkup');
+  view.innerHTML = '<div class="card empty"><div class="spinner"></div><div style="margin-top:12px">Checking your Mac…</div></div>';
+  const rep = await window.lcino.checkupRun().catch(() => null);
+  if (currentView !== 'checkup') return;
+  if (!rep) {
+    view.innerHTML = '<div class="card empty">The checkup did not finish.<br><button class="btn" id="ck-again" style="margin-top:12px">Try Again</button></div>';
+    $('#ck-again').onclick = renderCheckup;
+    return;
+  }
+  const mac = [rep.mac.model, rep.mac.chip, rep.mac.os && `macOS ${rep.mac.os}`].filter(Boolean).join(' · ');
+  const fixes = [];
+  const fixBtn = (f) => (f ? `<button class="btn small" data-ck-fix="${fixes.push(f) - 1}">${esc(f.label)}</button>` : '');
+  view.innerHTML = `
+    <div class="card ck-top">
+      ${ckMark(rep.status, 52)}
+      <div class="ck-top-text">
+        <h2>${esc(rep.headline)}</h2>
+        <p>${esc(rep.summary)}</p>
+        <small>${esc(mac)} · ${fmtDate(rep.at)}</small>
+      </div>
+      <div class="ck-top-btns">
+        <button class="btn" id="ck-again">Check Again</button>
+        <button class="btn primary" id="ck-pdf">Save as PDF</button>
+      </div>
+    </div>
+    <div class="ck-grid">
+      ${rep.sections.map((s) => `
+        <div class="card ck-sec">
+          <h3>${esc(s.title)}</h3>
+          ${s.items.map((i) => `
+            <div class="ck-row">
+              ${ckMark(i.status)}
+              <div class="ck-text">
+                <div class="ck-line"><b>${esc(i.title)}</b><span class="ck-val ${i.status}">${esc(i.value)}</span></div>
+                <p>${esc(i.detail)}</p>
+                ${fixBtn(i.fix)}
+              </div>
+            </div>`).join('')}
+        </div>`).join('')}
+    </div>`;
+  view.querySelectorAll('[data-ck-fix]').forEach((b) => b.onclick = () => {
+    const f = fixes[+b.dataset.ckFix];
+    if (f.url) window.lcino.openExternal(f.url);
+    else openView(f.view, f.pane);
+  });
+  $('#ck-again').onclick = renderCheckup;
+  $('#ck-pdf').onclick = async (e) => {
+    const btn = e.currentTarget;
+    btn.disabled = true;
+    const r = await window.lcino.checkupSavePdf().catch(() => ({ ok: false, reason: 'The PDF could not be saved.' }));
+    btn.disabled = false;
+    if (r.ok) { toast('Report saved ✓'); window.lcino.reveal(r.path); }
+    else if (!r.canceled) toast(r.reason, 'err');
+  };
+}
+
 // ── my activity ───────────────────────────────────────────────────────────
 
 async function renderActivity() {
@@ -1373,6 +1442,17 @@ async function renderActivity() {
           <span class="act-cta-ico" style="background:linear-gradient(145deg,#a855f7,#6d28d9)">${MODS.glyph('tools', 22, '#fff')}</span>
           <p>Run focused tools for a specific job in seconds.</p>
           <button class="act-go" data-act-go="tools">Open My Tools</button>
+        </div>
+      </div>
+
+      <div class="act-card act-schedule">
+        <div class="as-head">
+          <span class="act-cta-ico" style="background:linear-gradient(145deg,#7d9bff,#3b3bd9)">${MODS.glyph('activity', 20, '#fff')}</span>
+          <div>
+            <div class="as-title">Checkup Report</div>
+            <div class="as-sub">Storage, battery, memory, security and backup on one page, with a button to fix what needs it. You can save it as a PDF.</div>
+          </div>
+          <button class="act-go act-checkup" data-act-go="checkup">Run Checkup</button>
         </div>
       </div>
 

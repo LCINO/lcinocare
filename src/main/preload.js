@@ -74,6 +74,8 @@ contextBridge.exposeInMainWorld('lcino', {
   menuQuickClean: () => ipcRenderer.invoke('menu:quick-clean'),
   appShow: () => ipcRenderer.invoke('app:show'),
   menuHide: () => ipcRenderer.invoke('menu:hide'),
+  checkupRun: () => ipcRenderer.invoke('checkup:run'),
+  checkupSavePdf: () => ipcRenderer.invoke('checkup:save-pdf'),
   protectionStatus: () => ipcRenderer.invoke('protection:status'),
   shredderPick: () => ipcRenderer.invoke('dialog:choose-files'),
   shredderRun: (paths) => ipcRenderer.invoke('shredder:run', paths),

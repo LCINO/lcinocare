@@ -336,6 +336,7 @@ body.overhang #view-smart { animation-name: obFade; }
   transition: background .16s ease, transform .16s ease;
 }
 .act-go:hover { background: rgba(255, 255, 255, 0.28); transform: translateY(-1px); }
+.act-schedule { margin-top: 14px; }
 .act-recent { margin-top: 22px; }
 .act-recent-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
 .act-recent-head h3 { font-size: 15px; font-weight: 800; color: #fff; }

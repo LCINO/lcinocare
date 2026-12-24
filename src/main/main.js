@@ -19,6 +19,7 @@ const maintenance = require('./maintenance');
 const downloads = require('./downloads');
 const updates = require('./updates');
 const cloud = require('./cloud');
+const checkup = require('./checkup');
 const appUpdate = require('./appupdate');
 const privacy = require('./privacy');
 const protection = require('./protection');
@@ -274,6 +275,33 @@ function runBackgroundScan() {
   }
 }
 
+// Save the report on screen as a PDF. It is laid out in a hidden window that
+// runs no scripts, and written only where the user chooses.
+let lastCheckup = null;
+async function saveCheckupPdf() {
+  if (!lastCheckup) return { ok: false, reason: 'Run a checkup first.' };
+  const report = lastCheckup;
+  const d = new Date(report.at);
+  const day = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+  const picked = await dialog.showSaveDialog(win, {
+    defaultPath: path.join(app.getPath('documents'), `LcinoCare Checkup ${day}.pdf`),
+    filters: [{ name: 'PDF', extensions: ['pdf'] }]
+  });
+  if (picked.canceled || !picked.filePath) return { ok: false, canceled: true };
+  const page = new BrowserWindow({ show: false, webPreferences: { javascript: false, sandbox: true } });
+  try {
+    await page.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(checkup.reportHtml(report, app.getVersion())));
+    const pdf = await page.webContents.printToPDF({ pageSize: 'A4', printBackground: true, margins: { top: 0.5, bottom: 0.5, left: 0.55, right: 0.55 } });
+    await require('fs').promises.writeFile(picked.filePath, pdf);
+    return { ok: true, path: picked.filePath };
+  } catch (e) {
+    console.warn('[checkup] PDF failed:', String(e));
+    return { ok: false, reason: 'The PDF could not be saved there. Try another folder.' };
+  } finally {
+    page.destroy();
+  }
+}
+
 function wireIpc() {
   ipcMain.handle('scan:run', () => runScan());
   ipcMain.handle('scan:cancel', () => userScanRunning && scanner.cancelScan());
@@ -393,6 +421,11 @@ function wireIpc() {
     const r = await dialog.showOpenDialog(win, { properties: ['openDirectory'] });
     return r.canceled ? null : r.filePaths[0];
   });
+  ipcMain.handle('checkup:run', async () => {
+    lastCheckup = checkup.evaluate(await checkup.collect(lastScan ? lastScan.safeBytes : null));
+    return lastCheckup;
+  });
+  ipcMain.handle('checkup:save-pdf', () => saveCheckupPdf());
   ipcMain.handle('protection:status', () => protection.status());
   ipcMain.handle('shredder:run', async (_e, paths) => {
     // Only files the user picked in our own dialog, each picked once.

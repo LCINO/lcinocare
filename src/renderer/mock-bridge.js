@@ -317,6 +317,16 @@ window.lcino = {
   updatesOpenApp: () => Promise.resolve({ ok: true }),
   scheduleGet: () => Promise.resolve({ enabled: false, schedule: 'off', hour: 10 }),
   scheduleSet: (cfg) => Promise.resolve({ ok: true, enabled: cfg.schedule !== 'off', schedule: cfg.schedule, hour: cfg.hour }),
+  checkupRun: () => Promise.resolve({
+    at: Date.now(), mac: { model: 'MacBook Air', chip: 'Apple M4', os: '27.3' }, status: 'look',
+    headline: '1 thing to look at', summary: '2 checks came out fine.', counts: { good: 2, look: 1, act: 0, unknown: 0 },
+    sections: [
+      { id: 'storage', title: 'Storage', items: [{ id: 'space', title: 'Free space', status: 'good', value: '210 GB free', detail: '42% of 500 GB is free.', fix: null }] },
+      { id: 'battery', title: 'Battery', items: [{ id: 'battery', title: 'Battery health', status: 'good', value: '94% of new', detail: 'It holds its charge well.', fix: null }] },
+      { id: 'security', title: 'Security', items: [{ id: 'firewall', title: 'Firewall', status: 'look', value: 'Off', detail: 'Worth turning on if you use public Wi-Fi.', fix: { label: 'Open Settings', url: 'x-apple.systempreferences:com.apple.Network-Settings.extension?Firewall' } }] }
+    ]
+  }),
+  checkupSavePdf: () => Promise.resolve({ ok: false, canceled: true }),
   protectionStatus: () => Promise.resolve({
     ok: true,
     xprotect: { available: true, signatures: '5368', remediator: '170', mrt: '1.93', lastUpdate: null, readable: true },
