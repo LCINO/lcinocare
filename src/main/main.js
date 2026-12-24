@@ -18,6 +18,7 @@ const snapshots = require('./snapshots');
 const maintenance = require('./maintenance');
 const downloads = require('./downloads');
 const updates = require('./updates');
+const appUpdate = require('./appupdate');
 const privacy = require('./privacy');
 const protection = require('./protection');
 const shredder = require('./shredder');
@@ -499,6 +500,31 @@ function wireIpc() {
     } finally {
       scanning = false;
     }
+  });
+  // Only apps the last scan found an update for; the renderer never sends a URL.
+  let updatingApp = false;
+  ipcMain.handle('updates:install', async (e, appPath) => {
+    const target = updates.foundUpdate(String(appPath));
+    if (!target) return { ok: false, reason: 'Rescan first, then try again.' };
+    if (updatingApp) return { ok: false, reason: 'Another app is being updated. Wait for it to finish.' };
+    updatingApp = true;
+    try {
+      const r = await appUpdate.install(target, {
+        trash: (p) => shell.trashItem(p),
+        onProgress: (p) => { if (!e.sender.isDestroyed()) e.sender.send('lcino:app-update-progress', { path: target.path, ...p }); }
+      });
+      updates.forget(target.path);
+      return r;
+    } catch (err) {
+      const known = err instanceof appUpdate.UpdateError;
+      return { ok: false, code: known ? err.code : 'failed', reason: known ? err.message : 'Something went wrong, so the update was not installed.' };
+    } finally {
+      updatingApp = false;
+    }
+  });
+  ipcMain.handle('updates:open-app', async (_e, appPath) => {
+    const target = updates.foundUpdate(String(appPath));
+    return { ok: !!target && !(await shell.openPath(target.path)) };
   });
   ipcMain.handle('open:external', (_e, url) => {
     if (!/^(https?:\/\/|x-apple\.systempreferences:)/.test(String(url))) return { ok: false, reason: 'Only http(s) and System Settings links can be opened.' };

@@ -53,21 +53,60 @@ function cmpVersion(a, b) {
   return 0;
 }
 
-function latestFromAppcast(xml) {
+const decodeXml = (s) => s
+  .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'")
+  .replace(/&#(\d+);/g, (_m, n) => String.fromCodePoint(+n)).replace(/&#x([0-9a-f]+);/gi, (_m, n) => String.fromCodePoint(parseInt(n, 16)))
+  .replace(/&amp;/g, '&');
+
+// The newest version the feed offers to this Mac, by Sparkle's own rules.
+// Skipped: other channels (betas), versions that need a newer macOS or a newer
+// installed build, and versions dated in the future, which the developer has
+// listed but not released yet (reported as `upcoming`).
+function latestFromAppcast(xml, { osVersion = null, build = null, now = Date.now() } = {}) {
   if (!xml) return null;
-  const item = (xml.match(/<item[\s\S]*?<\/item>/i) || [])[0];
-  if (!item) return null;
-  const short = (item.match(/<sparkle:shortVersionString>([^<]+)<\/sparkle:shortVersionString>/i) || [])[1];
-  const build = (item.match(/sparkle:version=["']([^"']+)["']/i) || [])[1];
-  const enc = (item.match(/<enclosure[^>]*url=["']([^"']+)["']/i) || [])[1];
-  if (!short && !build) return null;
-  return { shortVersion: short || null, build: build || null, url: enc || null };
+  const clean = xml.replace(/<!--[\s\S]*?-->/g, '').replace(/<sparkle:deltas>[\s\S]*?<\/sparkle:deltas>/gi, '');
+  let best = null, upcoming = null;
+  for (const item of clean.match(/<item[\s>][\s\S]*?<\/item>/gi) || []) {
+    const enc = (item.match(/<enclosure\b[^>]*>/i) || [''])[0];
+    const attr = (n) => { const m = enc.match(new RegExp(`\\s${n}=(?:"([^"]*)"|'([^']*)')`, 'i')); return m ? decodeXml(m[1] ?? m[2]).trim() : null; };
+    const tag = (n) => { const m = item.match(new RegExp(`<${n}[^>]*>\\s*(?:<!\\[CDATA\\[)?([^<\\]]+)`, 'i')); return m ? decodeXml(m[1]).trim() : null; };
+    const v = {
+      shortVersion: tag('sparkle:shortVersionString') || attr('sparkle:shortVersionString'),
+      build: tag('sparkle:version') || attr('sparkle:version'),
+      url: attr('url'),
+      length: parseInt(attr('length'), 10) || null,
+      edSignature: attr('sparkle:edSignature')
+    };
+    if (!v.shortVersion && !v.build) continue;
+    if (tag('sparkle:channel')) continue;
+    const os = attr('sparkle:os');
+    if (os && !/^macos$/i.test(os)) continue;
+    const minOs = tag('sparkle:minimumSystemVersion');
+    if (minOs && osVersion && cmpVersion(minOs, osVersion) > 0) continue;
+    const minBuild = tag('sparkle:minimumUpdateVersion');
+    if (minBuild && build && cmpVersion(minBuild, build) > 0) continue;
+    const newer = (o) => !o || cmpVersion(v.build || v.shortVersion, o.build || o.shortVersion) > 0;
+    const date = Date.parse(tag('pubDate') || '');
+    if (date > now) { if (newer(upcoming)) upcoming = v; continue; }
+    if (newer(best)) best = v;
+  }
+  return best || upcoming ? { ...(best || { shortVersion: null, build: null, url: null }), upcoming } : null;
 }
+
+// Sparkle compares build numbers; the visible version is the fallback.
+function isNewer(v, installed) {
+  if (!v) return false;
+  if (v.build && installed.build) return cmpVersion(v.build, installed.build) > 0;
+  return cmpVersion(v.shortVersion, installed.version) > 0;
+}
+
+// What the last scan found, by app path: the only updates LcinoCare will install.
+const found = new Map();
 
 async function scan({ onProgress = () => {} } = {}) {
   const apps = await uninstaller.listApps();
   const results = [];
-  const feedJobs = [];
+  const osVersion = process.getSystemVersion ? process.getSystemVersion() : null;
 
   // pass 1 — read every Info.plist
   const metas = [];
@@ -88,14 +127,12 @@ async function scan({ onProgress = () => {} } = {}) {
   // pass 2 — fetch feeds concurrently
   const withFeed = metas.filter((m) => m.feedUrl && /^https?:\/\//.test(m.feedUrl));
   const jobs = withFeed.map((m) => async () => {
-    const latest = latestFromAppcast(await fetchText(m.feedUrl));
+    const latest = latestFromAppcast(await fetchText(m.feedUrl), { osVersion, build: m.build });
     if (!latest) return;
-    m.latest = latest.shortVersion || null;
-    m.latestBuild = latest.build || null;
-    m.feedEnclosure = latest.url || null;
-    const byShort = cmpVersion(latest.shortVersion, m.version);
-    const byBuild = cmpVersion(latest.build, m.build);
-    m.hasUpdate = byShort > 0 || (byShort === 0 && byBuild > 0);
+    m.latest = latest.shortVersion || latest.build || null;
+    m.hasUpdate = isNewer(latest, m);
+    if (m.hasUpdate) m.update = { url: latest.url, length: latest.length, edSignature: latest.edSignature };
+    else if (isNewer(latest.upcoming, m)) m.upcoming = latest.upcoming.shortVersion || latest.upcoming.build;
   });
   const workers = Array.from({ length: Math.min(6, jobs.length) }, async () => {
     while (jobs.length) {
@@ -105,7 +142,9 @@ async function scan({ onProgress = () => {} } = {}) {
   });
   await Promise.all(workers);
 
+  found.clear();
   for (const m of metas) {
+    if (m.hasUpdate) found.set(m.path, { path: m.path, update: m.update });
     results.push({
       id: m.id,
       name: m.name,
@@ -114,7 +153,7 @@ async function scan({ onProgress = () => {} } = {}) {
       latest: m.latest || null,
       hasFeed: !!m.feedUrl,
       hasUpdate: !!m.hasUpdate,
-      feedUrl: m.feedUrl || null
+      upcoming: m.upcoming || null
     });
   }
 
@@ -128,4 +167,4 @@ async function scan({ onProgress = () => {} } = {}) {
   };
 }
 
-module.exports = { scan, cmpVersion };
+module.exports = { scan, cmpVersion, latestFromAppcast, isNewer, foundUpdate: (p) => found.get(p) || null, forget: (p) => found.delete(p) };

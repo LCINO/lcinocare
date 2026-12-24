@@ -2396,10 +2396,11 @@ function renderShredder() {
 
 // ── app updater tool ─────────────────────────────────────────────────────
 
-const ut = { data: null };
+const ut = { data: null, busy: null, progress: '' }; // busy: path of the app being updated
 
 function renderUpdates() {
   const view = $('#view-land-updates');
+  if (!view) return; // an update can finish after the user left this page
   if (!ut.data) { runUpdatesScan(); return; }
   const { apps, updates, withFeed, noFeed } = ut.data;
 
@@ -2408,9 +2409,9 @@ function renderUpdates() {
       ${mgrTile(a.name, a.hasUpdate ? '#ff9f0a' : '#30d158')}
       <div class="mi-info">
         <div class="mi-name">${esc(a.name)} <span class="app-ver">${esc(a.version)}${a.hasUpdate ? ' → ' + esc(a.latest) : ''}</span></div>
-        <div class="mi-sub">${a.hasUpdate ? 'New version advertised by the app\'s own update feed' : a.hasFeed ? 'Up to date with its update feed' : 'No public update feed — updates manually'}</div>
+        <div class="mi-sub">${a.hasUpdate ? 'New version from the app\'s own developer' : a.upcoming ? `Version ${esc(a.upcoming)} is listed, but its developer hasn't released it yet` : a.hasFeed ? 'Up to date with its update feed' : 'No public update feed — updates manually'}</div>
       </div>
-      ${a.hasUpdate && a.feedUrl ? `<button class="btn small primary" data-open="${esc(a.feedUrl)}">Get Update</button>` : ''}
+      ${a.hasUpdate ? `<button class="btn small primary" data-ut-install="${esc(a.path)}" ${ut.busy ? 'disabled' : ''}>${ut.busy === a.path ? esc(ut.progress) : 'Update'}</button>` : ''}
     </div>`;
 
   const outdated = apps.filter((a) => a.hasUpdate);
@@ -2441,10 +2442,49 @@ function renderUpdates() {
       </div>
     </div>`;
 
-  view.querySelectorAll('[data-open]').forEach((b) => b.onclick = () => window.lcino.openExternal(b.dataset.open));
+  view.querySelectorAll('[data-ut-install]').forEach((b) => b.onclick = () => confirmAppUpdate(b.dataset.utInstall));
   view.querySelectorAll('[data-ut-view]').forEach((b) => b.onclick = () => showView(b.dataset.utView));
-  $('#ut-rescan').onclick = () => runUpdatesScan();
+  $('#ut-rescan').onclick = () => { if (!ut.busy) runUpdatesScan(); };
 }
+
+function confirmAppUpdate(appPath) {
+  const a = ut.data.apps.find((x) => x.path === appPath);
+  if (!a || ut.busy) return;
+  showModal({
+    title: `Update ${a.name}?`,
+    bodyHtml: `LcinoCare will download <b>${esc(a.name)} ${esc(a.latest)}</b>, check that it comes from the same developer, and install it. If ${esc(a.name)} is open, it will be closed and opened again, so <b>save your work first</b>. The old version goes to the Trash.`,
+    confirmText: 'Update',
+    onConfirm: () => installAppUpdate(a)
+  });
+}
+
+async function installAppUpdate(a) {
+  if (ut.busy) return;
+  ut.busy = a.path;
+  ut.progress = 'Starting…';
+  renderUpdates();
+  const r = await window.lcino.updatesInstall(a.path);
+  ut.busy = null;
+  if (r.ok) {
+    Object.assign(a, { version: r.version, hasUpdate: false });
+    ut.data.updates = ut.data.apps.filter((x) => x.hasUpdate).length;
+    toast(`${a.name} is now ${r.version} ✓`);
+  }
+  renderUpdates();
+  if (r.ok) return;
+  const fix = {
+    permission: ['Open Settings', () => window.lcino.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_AppBundles')],
+    manual: [`Open ${a.name}`, () => window.lcino.updatesOpenApp(a.path)]
+  }[r.code] || ['Try Again', () => installAppUpdate(a)];
+  showModal({ title: `${a.name} was not updated`, bodyHtml: esc(r.reason), confirmText: fix[0], onConfirm: fix[1] });
+}
+
+window.lcino.onAppUpdateProgress?.((e) => {
+  if (e.path !== ut.busy) return;
+  ut.progress = e.pct === null ? e.detail.split(' ')[0] + '…' : `${e.pct}%`;
+  const b = [...document.querySelectorAll('[data-ut-install]')].find((x) => x.dataset.utInstall === e.path);
+  if (b) b.textContent = ut.progress;
+});
 
 async function runUpdatesScan() {
   const view = $('#view-land-updates');

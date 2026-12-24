@@ -303,12 +303,14 @@ window.lcino = {
   updatesScan: () => Promise.resolve({
     ok: true,
     apps: [
-      { id: 'u1', name: 'WonderGPU', path: '/Applications/WonderGPU.app', version: '1.2', latest: '1.4', hasFeed: true, hasUpdate: true, feedUrl: 'https://wondergpu.example/appcast.xml' },
-      { id: 'u2', name: 'PixelPerfect', path: '/Applications/PixelPerfect.app', version: '3.0', latest: '3.0', hasFeed: true, hasUpdate: false, feedUrl: 'https://pixelperfect.example/appcast.xml' },
-      { id: 'u3', name: 'Telegram', path: '/Applications/Telegram.app', version: '11.4', hasFeed: false, hasUpdate: false, feedUrl: null }
+      { id: 'u1', name: 'WonderGPU', path: '/Applications/WonderGPU.app', version: '1.2', latest: '1.4', hasFeed: true, hasUpdate: true },
+      { id: 'u2', name: 'PixelPerfect', path: '/Applications/PixelPerfect.app', version: '3.0', latest: '3.0', hasFeed: true, hasUpdate: false },
+      { id: 'u3', name: 'Telegram', path: '/Applications/Telegram.app', version: '11.4', hasFeed: false, hasUpdate: false }
     ],
     updates: 1, withFeed: 2, noFeed: 1
   }),
+  updatesInstall: () => new Promise((r) => setTimeout(() => r({ ok: true, version: '1.4' }), 900)),
+  updatesOpenApp: () => Promise.resolve({ ok: true }),
   scheduleGet: () => Promise.resolve({ enabled: false, schedule: 'off', hour: 10 }),
   scheduleSet: (cfg) => Promise.resolve({ ok: true, enabled: cfg.schedule !== 'off', schedule: cfg.schedule, hour: cfg.hour }),
   protectionStatus: () => Promise.resolve({
