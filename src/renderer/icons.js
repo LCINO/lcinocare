@@ -24,30 +24,13 @@ const GLYPHS = {
   folder: '<path d="M3.5 6.6a2 2 0 0 1 2-2h3.8l2 2h7.2a2 2 0 0 1 2 2v8.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" fill="none" stroke="#fff" stroke-width="1.9" stroke-linejoin="round"/>'
 };
 
-const TILES = {
-  smart: { from: '#e14ff2', to: '#8b0bd8' },
-  dashboard: { from: '#2fd4b5', to: '#0a8f8f' },
-  clean: { from: '#5ee07a', to: '#1e9e46' },
-  duplicates: { from: '#4fd8ea', to: '#128fa8' },
-  files: { from: '#a78bfa', to: '#6d28d9' },
-  clutter: { from: '#c084fc', to: '#8b2fd6' },
-  apps: { from: '#7d9bff', to: '#3b56d9' },
-  speed: { from: '#ff9f5a', to: '#e0442a' },
-  startup: { from: '#ffd35a', to: '#e0821a' },
-  protected: { from: '#ff6cb5', to: '#d6177f' },
-  history: { from: '#b5b5bc', to: '#6f6f76' },
-  trash: { from: '#a5c9ff', to: '#3e6fd9' }
-};
-
 // Render a gradient squircle tile with a glyph. size in px.
 function icon(name, size = 22) {
-  const tile = TILES[name] || TILES.dashboard;
   const glyph = GLYPHS[name] || GLYPHS.dashboard;
-  const uid = `icg${icoSeq++}`;
   const pad = size * 0.16;
   const inner = size - pad * 2;
   return `
-    <span class="ico-tile" style="width:${size}px;height:${size}px;background:linear-gradient(145deg,${tile.from},${tile.to});box-shadow:inset 0 1px 1px rgba(255,255,255,.4), inset 0 -2px 4px rgba(0,0,0,.18), 0 3px 8px ${hexA(tile.to, 0.45)};">
+    <span class="tile" style="--s:${size}px">
       <svg width="${inner}" height="${inner}" viewBox="0 0 24 24" aria-hidden="true">${glyph}</svg>
     </span>`;
 }
@@ -57,12 +40,6 @@ function glyph(name, size = 16, color = '#fff') {
   const g = GLYPHS[name] || GLYPHS.dashboard;
   const uid = `gl${icoSeq++}`;
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true" style="color:${color}">${g.replace(/#fff/g, color)}</svg>`;
-}
-
-function hexA(hex, alpha) {
-  const n = parseInt(hex.slice(1), 16);
-  const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
-  return `rgba(${r},${g},${b},${alpha})`;
 }
 
 // Brand logo mark — the app icon (build/icon.svg) simplified for small sizes:

@@ -125,6 +125,10 @@ const MODULE_PARENT = {
   activity: 'activity', checkup: 'activity', dashboard: 'activity', history: 'activity'
 };
 
+// Pages that belong together share one row of tabs.
+const APP_TABS = [['apps', 'Uninstaller'], ['updates-tool', 'App Updater'], ['leftovers-tool', 'File Leftovers']];
+const PROTECT_TABS = [['security-status', 'Security Status'], ['privacy-tool', 'Privacy Items'], ['protected', 'Safety Blocklist']];
+
 const VIEWS = {
   smart: { title: 'Smart Care', render: renderSmart, section: 'view-smart', landing: true },
   cleanup: { title: 'Junk Cleanup', render: () => renderLanding('cleanup'), section: 'view-land-cleanup', landing: true },
@@ -133,33 +137,33 @@ const VIEWS = {
   applications: { title: 'Applications', render: () => renderLanding('applications'), section: 'view-land-applications', landing: true },
   clutter: { title: 'My Clutter', render: () => renderLanding('clutter'), section: 'view-land-clutter', landing: true },
   filetherapy: { title: 'File Therapy', render: () => renderFileTherapyLanding(), section: 'view-land-filetherapy', landing: true },
-  'filetherapy-tool': { title: 'File Therapy Manager', render: () => renderFileTherapy() },
+  'filetherapy-tool': { title: 'File Therapy Manager', render: () => renderFileTherapy(), paged: true },
   spacelens: { title: 'Space Lens', render: () => renderLanding('spacelens'), section: 'view-land-spacelens', landing: true },
   cloud: { title: 'Cloud Cleanup', render: () => renderCloudLanding(), section: 'view-land-cloud', landing: true },
   tools: { title: 'My Tools', render: renderTools, section: 'view-land-tools', landing: true },
   activity: { title: 'My Activity', render: renderActivity, section: 'view-land-activity', landing: true },
-  checkup: { title: 'Checkup Report', render: renderCheckup },
-  dashboard: { title: 'Dashboard', render: renderDashboard },
-  clean: { title: 'Smart Clean', render: renderClean },
-  'cleanup-manager': { title: 'Cleanup Manager', render: renderCleanupManager },
-  'perf-manager': { title: 'Performance Manager', render: renderPerfManager },
-  'downloads-tool': { title: 'Downloads', render: renderDownloads, section: 'view-land-downloads' },
-  'privacy-tool': { title: 'Privacy Items', render: renderPrivacyTool, section: 'view-land-privacy' },
-  'security-status': { title: 'Security Status', render: renderSecurityStatus, section: 'view-land-secstatus' },
-  'shredder-tool': { title: 'Shredder', render: renderShredder, section: 'view-land-shredder' },
-  'similar-images': { title: 'Similar Images', render: renderSimilarImages, section: 'view-land-similar' },
-  'updates-tool': { title: 'App Updater', render: renderUpdates, section: 'view-land-updates' },
-  'leftovers-tool': { title: 'File Leftovers', render: renderLeftovers, section: 'view-land-leftovers' },
-  'creator-tool': { title: 'Creator Cleanup', render: () => renderFinder(FINDERS.creator) },
-  'developer-tool': { title: 'Developer Cleanup', render: () => renderFinder(FINDERS.developer) },
-  bubble: { title: 'Space Lens Map', render: renderClutter, section: 'view-clutter' },
-  duplicates: { title: 'Duplicates', render: renderDuplicates },
-  files: { title: 'Large Files', render: renderFiles },
-  apps: { title: 'Applications', render: renderApps },
-  speed: { title: 'Speed & Memory', render: renderSpeed },
-  startup: { title: 'Startup', render: renderStartup },
-  protected: { title: 'Protected Items', render: renderProtected },
-  history: { title: 'History', render: renderHistory }
+  checkup: { title: 'Checkup Report', render: renderCheckup, head: { icon: 'activity', desc: 'Storage, battery, memory, security and backup on one page.' } },
+  dashboard: { title: 'Dashboard', render: renderDashboard, head: { icon: 'speed', desc: 'How your Mac is doing right now.' } },
+  clean: { title: 'Smart Clean', render: renderClean, head: { icon: 'cleanup', desc: 'Everything the last scan found, in one list.' } },
+  'cleanup-manager': { title: 'Cleanup', render: renderCleanupManager, paged: true },
+  'perf-manager': { title: 'Performance', render: renderPerfManager, paged: true },
+  'downloads-tool': { title: 'Downloads', render: renderDownloads, section: 'view-land-downloads', paged: true },
+  'privacy-tool': { title: 'Privacy Items', render: renderPrivacyTool, section: 'view-land-privacy', paged: true },
+  'security-status': { title: 'Security Status', render: renderSecurityStatus, section: 'view-land-secstatus', paged: true },
+  'shredder-tool': { title: 'Shredder', render: renderShredder, section: 'view-land-shredder', paged: true },
+  'similar-images': { title: 'Similar Images', render: renderSimilarImages, section: 'view-land-similar', paged: true },
+  'updates-tool': { title: 'App Updater', render: renderUpdates, section: 'view-land-updates', paged: true },
+  'leftovers-tool': { title: 'File Leftovers', render: renderLeftovers, section: 'view-land-leftovers', paged: true },
+  'creator-tool': { title: 'Creator Cleanup', render: () => renderFinder(FINDERS.creator), paged: true },
+  'developer-tool': { title: 'Developer Cleanup', render: () => renderFinder(FINDERS.developer), paged: true },
+  bubble: { title: 'Space Lens Map', render: renderClutter, section: 'view-clutter', head: { icon: 'spacelens', desc: 'Each bubble is a folder. The bigger it is, the more space it takes.' } },
+  duplicates: { title: 'Duplicates', render: renderDuplicates, paged: true },
+  files: { title: 'Large Files', render: renderFiles, paged: true },
+  apps: { title: 'Uninstaller', render: renderApps, head: { icon: 'applications', desc: 'Remove apps you no longer use, together with the files they left behind.' }, tabs: APP_TABS },
+  speed: { title: 'Speed & Memory', render: renderSpeed, head: { icon: 'speed', desc: 'See which apps use the most of your Mac right now.' } },
+  startup: { title: 'Startup', render: renderStartup, head: { icon: 'login', desc: 'What starts on its own when you sign in.' } },
+  protected: { title: 'Safety Blocklist', render: renderProtected, head: { icon: 'protected', desc: 'Places LcinoCare will never touch.' }, tabs: PROTECT_TABS },
+  history: { title: 'History', render: renderHistory, head: { icon: 'tm', desc: 'Everything LcinoCare has done on this Mac.' } }
 };
 
 // Open a view, optionally deep-linking into a manager pane.
@@ -177,27 +181,27 @@ function showView(name) {
   document.body.dataset.view = parent;
   $('#content').dataset.theme = parent;
   document.body.classList.toggle('landing-mode', !!meta.landing);
-  // landings show the full labeled sidebar; every focused page uses the rail
-  document.body.classList.toggle('rail', !meta.landing && name !== 'smart');
+  // pages that fill the window: their title sits in the top panel and their
+  // main button stays at the bottom while the list scrolls
+  document.body.classList.toggle('paged', !!meta.paged);
   $('#topbar').classList.toggle('hidden', !!meta.landing);
+  // older pages scroll as a whole; their top panel sits above them
+  $('#page-head').innerHTML = meta.head ? (meta.tabs ? pageTabs(meta.tabs, name, 'data-open-view') : '') + pageHead({ title: meta.title, ...meta.head }) : '';
   $$('#nav .nav-item').forEach((b) => {
     const on = b.dataset.view === parent;
     b.classList.toggle('active', on);
-    b.style.background = on ? (MODS.byId(b.dataset.view)?.theme.pill || '') : '';
+    if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    if (on) $('#nav-pill').style.transform = `translateY(${b.offsetTop}px)`;
   });
   $$('.view').forEach((v) => v.classList.add('hidden'));
   const view = $(`#${meta.section || 'view-' + name}`);
   view.classList.remove('hidden');
-  // retrigger the entrance animation on every visit
-  view.style.animation = 'none';
+  // the entrance plays once per visit, never when a tick re-renders the page
+  $('#content').classList.remove('enter');
   void view.offsetWidth;
-  view.style.animation = '';
-  // gradient-accented title (first word colored like CleanMyMac headlines)
-  const title = meta.title;
-  const sp = title.indexOf(' ');
-  $('#view-title').innerHTML = sp === -1
-    ? `<span class="grad-text">${esc(title)}</span>`
-    : `<span class="grad-text">${esc(title.slice(0, sp))}</span>${esc(title.slice(sp))}`;
+  $('#content').classList.add('enter');
+  clearTimeout(showView.enter);
+  showView.enter = setTimeout(() => $('#content').classList.remove('enter'), 1000);
   // back chip on every non-landing page
   const back = $('#back-chip');
   const backMod = parent !== name ? MODS.byId(parent) : null;
@@ -249,6 +253,11 @@ window.lcino.onScanProgress((e) => {
   // progress while a scan is actually running.
   if (!state.scanning && !smartScan.active) { hideWorkingPill(); return; }
   if (scanProgressSink) { scanProgressSink(e); return; }
+  if (smartScan.active) { // the list on the page already says what is running
+    const t = document.querySelector('#view-smart .sc-ticker');
+    if (t && e.detail) t.textContent = e.detail;
+    return;
+  }
   if (e.detail) showWorkingPill(e.detail);
   if (e.stage === 'trash' || (e.stage === 'sizes' && e.total && e.done === e.total)) hideWorkingPill();
 });
@@ -416,7 +425,7 @@ async function renderDashboard() {
       </div>
     </div>
 
-    <div class="section-head"><h2></h2><div class="actions"><button class="btn small" id="dash-rescan">↻ Rescan</button></div></div>
+    <div class="section-head"><h2></h2><div class="actions"><button class="btn small" id="dash-rescan">Rescan</button></div></div>
   `;
 
   $('#dash-rescan').onclick = () => runScan2();
@@ -458,11 +467,11 @@ function storageSegments() {
   const rest = Math.max(0, used - safe - review - nm - trash);
   const pctOf = (bytes) => (used ? (bytes / used) * 100 : 0);
   const segments = [
-    { label: 'Cleanable junk', bytes: safe, color: '#0aa88f' },
-    { label: 'Needs review', bytes: review, color: '#ff9f0a' },
-    { label: 'node_modules', bytes: nm, color: '#bf5af2' },
-    { label: 'Trash', bytes: trash, color: '#8e8e93' },
-    { label: 'Apps, macOS & data', bytes: rest, color: '#0a84ff' }
+    { label: 'Cleanable junk', bytes: safe, color: '#d42aa4' },
+    { label: 'Needs review', bytes: review, color: '#e79bd3' },
+    { label: 'node_modules', bytes: nm, color: '#a78bfa' },
+    { label: 'Trash', bytes: trash, color: '#c4b8dc' },
+    { label: 'Apps, macOS & data', bytes: rest, color: '#5b2bb8' }
   ].filter((s) => s.bytes > 0).map((s) => ({ ...s, pct: pctOf(s.bytes) }));
   return { segments };
 }
@@ -497,6 +506,7 @@ function showTrashConfirm(items) {
       hideWorkingPill();
       const failed = results.filter((r) => !r.ok);
       const okCount = results.length - failed.length;
+      if (freedBytes > 0) await LcinoDisc.fly();
       await runScan2({ silent: true });
       if (freedBytes > 0) {
         showCelebration(freedBytes, okCount, async () => {
@@ -525,11 +535,11 @@ function showTrashConfirm(items) {
 // Post-clean celebration — the reward moment after a successful cleanup.
 function showCelebration(freedBytes, count, onDone) {
   showModal({
-    title: 'Sparkling clean!',
+    title: 'All clean',
     bodyHtml: `
       <div class="celebrate">
-        <div class="celebrate-emoji">🎉</div>
-        <div class="celebrate-num" id="cele-num">0 GB</div>
+        <div class="celebrate-gem">${MODS.gem('shield', 92)}</div>
+        <div class="celebrate-num" id="cele-num"></div>
         <div class="celebrate-sub">${count} item${count === 1 ? '' : 's'} moved to the Trash — recoverable, as always.</div>
       </div>`,
     confirmText: 'Nice!',
@@ -537,7 +547,7 @@ function showCelebration(freedBytes, count, onDone) {
   });
   document.getElementById('modal-cancel')?.classList.add('hidden'); // no "Cancel" on a celebration
   const numEl = document.getElementById('cele-num');
-  if (numEl) countUp(numEl, freedBytes / 1073741824, (v) => `${v.toFixed(1)} GB`, 1100);
+  if (numEl) countUp(numEl, freedBytes, fmtBytes, 1100);
 }
 
 async function confirmClean(items) {
@@ -615,7 +625,6 @@ async function renderClean() {
     return `
       <div class="card">
         <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
-          <span class="dot" style="display:inline-block;width:9px;height:9px;border-radius:5px;background:${g.color}"></span>
           <h3 style="margin:0">${esc(g.label)}</h3>
           <span class="badge ${'safe'}" style="margin-left:auto">${fmtBytes(total)}</span>
           <button class="btn small group-select" data-group="${g.id}">Select all</button>
@@ -642,7 +651,7 @@ async function renderClean() {
       <div class="actions">
         <button class="btn small" id="select-safe">Select all Safe</button>
         <button class="btn small" id="clear-sel">Clear</button>
-        <button class="btn small" id="clean-rescan">↻ Rescan</button>
+        <button class="btn small" id="clean-rescan">Rescan</button>
       </div>
     </div>
     ${fdaBanner()}
@@ -721,41 +730,82 @@ function bindScanButton(view) {
 
 // ── smart care + managers ─────────────────────────────────────────────────
 
-let scArtSeq = 0;
-
-function scArt(from, to, inner) {
-  const uid = `scg${++scArtSeq}`;
-  return `
-    <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <linearGradient id="${uid}" x1="20" y1="10" x2="105" y2="115" gradientUnits="userSpaceOnUse">
-          <stop stop-color="${from}"/><stop offset="1" stop-color="${to}"/>
-        </linearGradient>
-      </defs>
-      <rect x="16" y="16" width="92" height="92" rx="28" transform="rotate(-9 62 62)" fill="url(#${uid})"/>
-      <path d="M30 34 C 44 24 78 22 96 32 C 84 26 48 28 30 34 Z" fill="#fff" opacity=".55"/>
-      <ellipse cx="42" cy="36" rx="20" ry="9" fill="rgba(255,255,255,.38)" transform="rotate(-16 42 36)"/>
-      ${inner}
-    </svg>`;
-}
-
-const SC_ART = {
-  cleanup: scArt('#5ee07a', '#0f7a3d', '<circle cx="60" cy="66" r="17" fill="rgba(255,255,255,.92)"/><circle cx="84" cy="88" r="9" fill="rgba(255,255,255,.55)"/><path d="M46 96c2.4-5 5.5-8.3 9.4-10" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none"/>'),
-  protection: scArt('#ff5fb0', '#a80b6b', '<path d="M60 38l22 8v15c0 13-8.8 21.8-22 26.6C46.8 82.8 38 74 38 61V46z" fill="#fff" opacity=".95"/><path d="M52 61l6.5 6.5L73 52.5" stroke="#c2157c" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'),
-  perf: scArt('#ffb84f', '#d1490f', '<path d="M64 40L46 66h13l-4 20 20-28H61l3-18z" fill="#fff"/>'),
-  apps: scArt('#6f97ff', '#2440c8', '<rect x="42" y="42" width="36" height="36" rx="11" fill="none" stroke="#fff" stroke-width="6"/><path d="M55 55l10 10M65 55l-10 10" stroke="#fff" stroke-width="6" stroke-linecap="round"/>'),
-  clutter: scArt('#3fe0d0', '#0b7f8f', '<path d="M36 52a6 6 0 0 1 6-6h11l6 6h19a6 6 0 0 1 6 6v22a6 6 0 0 1-6 6H42a6 6 0 0 1-6-6z" fill="#fff" opacity=".95"/>')
-};
-
-function shadeHex(hex) {
-  const n = parseInt(hex.slice(1), 16);
-  const r = Math.round(((n >> 16) & 255) * 0.68), g = Math.round(((n >> 8) & 255) * 0.68), b = Math.round((n & 255) * 0.68);
-  return `rgb(${r},${g},${b})`;
-}
-
-function mgrTile(label, color, size = 34) {
+// Names keep a letter so long lists are easy to scan; the tile itself always has
+// the same color, so a page never turns into a patchwork.
+function mgrTile(label, size = 34) {
   const letter = (String(label).trim()[0] || '?').toUpperCase();
-  return `<span class="mgr-letter" style="width:${size}px;height:${size}px;background:linear-gradient(145deg,${color},${shadeHex(color)})">${esc(letter)}</span>`;
+  return `<span class="mgr-letter" style="width:${size}px;height:${size}px">${esc(letter)}</span>`;
+}
+
+// The panel at the top of a page. `disc` (bytes) shows the 3D storage disc with
+// that much marked as removable; other pages show their icon in 3D.
+function pageHead({ icon, title, desc, big = '', sub = '', disc = null }) {
+  return `
+    <section class="hero slim">
+      <div class="hero-text"><h1>${esc(title)}</h1><p>${esc(desc)}</p></div>
+      ${big ? `<div class="hero-num"><b>${esc(big)}</b><span>${esc(sub)}</span></div>` : ''}
+      ${disc === null ? MODS.gem(icon, 84) : LcinoDisc.html(disc)}
+    </section>`;
+}
+function pageTabs(tabs, active, attr) {
+  return `<div class="tabs">${tabs.map(([id, label]) => `<button class="tab" ${attr}="${id}" aria-pressed="${id === active}">${label}</button>`).join('')}</div>`;
+}
+// The pill under the chosen tab slides over from where it was, even though the
+// page around it has been drawn again.
+const tabPill = { x: 0, w: 0, set: '' };
+function placeTabPills() {
+  for (const tabs of document.querySelectorAll('.view:not(.hidden) .tabs, #page-head .tabs')) {
+    const on = tabs.querySelector('[aria-pressed="true"]');
+    if (!on || !on.offsetWidth) continue;
+    let pill = tabs.querySelector('.tab-pill');
+    const to = () => { pill.style.transform = `translate(${on.offsetLeft}px, ${on.offsetTop}px)`; pill.style.width = `${on.offsetWidth}px`; pill.style.height = `${on.offsetHeight}px`; };
+    const set = tabs.querySelector('.tab').textContent;
+    if (!pill) {
+      pill = document.createElement('i');
+      pill.className = 'tab-pill';
+      tabs.prepend(pill);
+      to();
+      if (tabPill.set === set && tabPill.x !== on.offsetLeft) {
+        pill.animate([{ transform: `translate(${tabPill.x}px, ${on.offsetTop}px)`, width: `${tabPill.w}px` }, { transform: pill.style.transform, width: pill.style.width }], { duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 400, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      }
+    } else to();
+    Object.assign(tabPill, { x: on.offsetLeft, w: on.offsetWidth, set });
+  }
+}
+document.addEventListener('DOMContentLoaded', () => new MutationObserver(placeTabPills).observe($('#content'), { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] }));
+window.addEventListener('resize', placeTabPills);
+
+const CLUTTER_TABS = [['files', 'Large Files'], ['duplicates', 'Duplicates'], ['creator-tool', 'Creator Cleanup'], ['developer-tool', 'Developer Cleanup'], ['similar-images', 'Similar Images']];
+const clutterTabs = (active) => pageTabs(CLUTTER_TABS, active, 'data-open-view');
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-open-view]');
+  if (b) showView(b.dataset.openView);
+});
+// The strip at the bottom of a page, with its main button.
+function pageFoot(title, sub, buttons, attrs = '') {
+  return `<footer class="foot" ${attrs}><div class="foot-text"><b>${title}</b><span>${sub}</span></div>${buttons}</footer>`;
+}
+// A tool page: tabs, top panel, list, and the strip with the main button. The
+// text in the strip has the class mb-info, so a tick can update it in place.
+function toolPage({ tabs = '', head, body, info = '', note = '', button = '' }) {
+  return `
+    <div class="page">
+      <div class="page-body">${tabs}${pageHead(head)}${body}</div>
+      ${button ? `<footer class="foot"><div class="foot-text"><b class="mb-info">${info}</b><span>${note}</span></div>${button}</footer>` : ''}
+    </div>`;
+}
+const listCard = (rows) => `<div class="list-card">${rows}</div>`;
+const toolWait = (tabs, head, text = '') => toolPage({ tabs, head, body: `<div class="blank"><div class="spinner"></div><span>${esc(text)}</span></div>` });
+const toolBlank = (title, text) => `<div class="blank">${MODS.tile('shield', 52)}<b>${esc(title)}</b><span>${esc(text)}</span></div>`;
+const sumBytes = (list) => list.reduce((s, i) => s + (i.sizeBytes || 0), 0);
+
+const TRASH_NOTE = 'You can put everything back until you empty the Trash.';
+// Re-rendering a page keeps the list where the user had scrolled it.
+function keepScroll(view, render) {
+  const top = view.querySelector('.page-body')?.scrollTop || 0;
+  render();
+  const body = view.querySelector('.page-body');
+  if (body) body.scrollTop = top;
 }
 
 function selectedCleanItems() {
@@ -763,31 +813,12 @@ function selectedCleanItems() {
   return state.scan.groups.flatMap((g) => g.items).filter((i) => state.selectedClean.has(i.path));
 }
 
-// Smart Care live scan — cards cycle through scanning states in place.
-const SMART_PHASES = {
-  cleanup:      { label: 'Looking for junk…',      art: 'SC_ART.cleanup' },
-  clutter:      { label: 'Looking for clutter…',   art: 'SC_ART.clutter' },
-  applications: { label: 'Looking for updates…',   art: 'SC_ART.apps' },
-  protection:   { label: 'Checking safety zones…', art: 'SC_ART.protection' },
-  performance:  { label: 'Checking performance…',  art: 'SC_ART.perf' }
-};
 const STAGE_CARD = {
   sizes: 'cleanup', caches: 'cleanup', appdata: 'cleanup', logs: 'cleanup', trash: 'cleanup',
   duplicates: 'clutter', nodemodules: 'clutter', largefiles: 'clutter',
   updates: 'applications', privacy: 'protection'
 };
 const smartScan = { active: false, phase: null, detail: '', completed: [], pct: 0, cancelled: false };
-
-function smartCardSpec(id) {
-  const specs = {
-    cleanup:      { cls: 't-cleanup', art: SC_ART.cleanup,    top: 'Cleanup' },
-    protection:   { cls: 't-protection', art: SC_ART.protection, top: 'Protection' },
-    performance:  { cls: 't-perf', art: SC_ART.perf,       top: 'Performance' },
-    applications: { cls: 't-apps wide', art: SC_ART.apps,   top: 'Applications' },
-    clutter:      { cls: 't-clutter wide', art: SC_ART.clutter, top: 'My Clutter' }
-  };
-  return specs[id];
-}
 
 // The order Smart Care works through its checks. Phases only ever move
 // forward, so a late scan stage (e.g. measuring the Trash) never sends the
@@ -801,57 +832,39 @@ const SMART_LOOKING = {
   applications: 'Looking for updates…'
 };
 
-// Live Smart Care scan, laid out like a story: finished checks sit compact on
-// the left of the top row, the check running now takes the rest of that row
-// in focus, and the ones still to come wait below, softly blurred.
+const SMART_CARDS = {
+  cleanup: ['cleanup', 'Cleanup'], clutter: ['clutter', 'My Clutter'], protection: ['protection', 'Protection'],
+  performance: ['performance', 'Performance'], applications: ['applications', 'Applications']
+};
+
+// Live Smart Care scan: the five checks in one list. Finished ones show what
+// they found, the one running now has a spinner, the rest wait, dimmed.
 function renderSmartScanState() {
   const view = $('#view-smart');
-  document.body.classList.remove('landing-mode');
-  document.body.classList.add('rail');
-  const doneIds = SMART_ORDER.filter((id) => smartScan.completed.includes(id));
-  const pendingIds = SMART_ORDER.filter((id) => id !== smartScan.phase && !smartScan.completed.includes(id));
-
-  const doneCard = (id) => {
-    const spec = smartCardSpec(id);
+  const row = (id) => {
+    const [icon, name] = SMART_CARDS[id];
+    const done = smartScan.completed.includes(id);
+    const now = id === smartScan.phase && !done;
     return `
-      <div class="sc-card ${spec.cls} done compact" data-card="${id}">
-        <div class="sc-card-top">${spec.top}</div>
-        <div class="sc-art">${spec.art}</div>
-        <div class="sc-stat">${smartScan.results[id] || 'Checked ✓'}</div>
+      <div class="list-row ${done ? 'done' : now ? 'now' : 'wait'}">
+        ${MODS.tile(icon)}
+        <div class="lr-text"><b>${name}</b><span class="${now ? 'sc-ticker' : ''}">${done ? esc(smartScan.results[id] || 'Checked') : now ? esc(smartScan.detail || 'Getting ready') : 'Waiting'}</span></div>
+        ${done ? '<svg class="lr-tick" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-label="Done"><path d="M5 12.5l4.5 4.5L19 7.500" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>' : now ? '<span class="spinner small"></span>' : ''}
       </div>`;
   };
-  const activeCard = (id) => {
-    const spec = smartCardSpec(id);
-    return `
-      <div class="sc-card ${spec.cls} scanning focus" data-card="${id}">
-        <div class="sc-focus-title">${SMART_LOOKING[id]}</div>
-        <div class="sc-art">${spec.art}</div>
-        <div class="sc-ticker">${esc(smartScan.detail || 'Getting ready')}</div>
-      </div>`;
-  };
-  const pendingCard = (id) => {
-    const spec = smartCardSpec(id);
-    return `
-      <div class="sc-card ${spec.cls} pending" data-card="${id}">
-        <div class="sc-card-top">${spec.top}</div>
-        <div class="sc-art">${spec.art}</div>
-        <div class="sc-stat">Waiting…</div>
-      </div>`;
-  };
-
   view.innerHTML = `
-    <div class="sc-top">
-      <button class="sc-startover" id="sc-startover" style="visibility:hidden">·</button>
-      <div class="sc-title">Smart Care</div>
-      <div></div>
-    </div>
-    <div class="sc-headline" id="smart-scan-headline">${esc(smartScan.headline || 'Scanning your Mac…')}</div>
-    <div class="sc-sheet">
-      <div class="sc-flow">
-        <div class="sc-flow-top">${doneIds.map(doneCard).join('')}${smartScan.phase ? activeCard(smartScan.phase) : ''}</div>
-        ${pendingIds.length ? `<div class="sc-flow-bottom">${pendingIds.map(pendingCard).join('')}</div>` : ''}
+    <div class="page">
+      <div class="page-body">
+        <section class="hero scanning" id="sc-hero" style="--p:${Math.max(1, smartScan.pct || 0)}">
+          <div class="hero-row">
+            <div class="hero-text"><h1>${SMART_LOOKING[smartScan.phase] || 'Scanning your Mac…'}</h1><p>Nothing is changed or removed while scanning.</p></div>
+            ${LcinoDisc.html(0).replace('data-bytes', 'data-scan data-bytes')}
+          </div>
+          <div class="hero-progress"><i></i></div>
+        </section>
+        <div class="list-card">${SMART_ORDER.map(row).join('')}</div>
       </div>
-      <button class="sc-run stop running" id="sc-stop" style="--p:${Math.max(1, smartScan.pct || 0)}">Stop</button>
+      ${pageFoot('Scanning', 'You can stop at any time.', '<button class="btn2 big" id="sc-stop">Stop</button>')}
     </div>`;
 
   $('#sc-stop').onclick = () => {
@@ -875,9 +888,9 @@ function advanceSmartPhase(id) {
 }
 
 function setSmartProgress(pct) {
-  smartScan.pct = Math.max(smartScan.pct || 0, pct); // the ring only moves forward
-  const stop = $('#sc-stop');
-  if (stop) stop.style.setProperty('--p', smartScan.pct);
+  smartScan.pct = Math.max(smartScan.pct || 0, pct); // the bar only moves forward
+  const hero = $('#sc-hero');
+  if (hero) hero.style.setProperty('--p', smartScan.pct);
 }
 
 function smartScanDone(id) {
@@ -920,7 +933,7 @@ async function runSmartScanFlow() {
   showView('smart');
   renderSmartScanState(); // overrides the landing render with the live cards
 
-  // 1–2) the disk scan feeds Cleanup, then My Clutter (0–60% of the ring)
+  // 1–2) the disk scan feeds Cleanup, then My Clutter (0–60% of the bar)
   setScanProgressSink((ev) => {
     const card = STAGE_CARD[ev.stage];
     if (!card) return;
@@ -933,7 +946,7 @@ async function runSmartScanFlow() {
     } else if (card === smartScan.phase && text) {
       // a late stage of an earlier card (e.g. the Trash) doesn't relabel this one
       smartScan.detail = text;
-      const tick = document.querySelector('.sc-card.scanning .sc-ticker');
+      const tick = document.querySelector('#view-smart .sc-ticker');
       if (tick) tick.textContent = text;
     }
   });
@@ -944,13 +957,13 @@ async function runSmartScanFlow() {
   if (r.ok && r.result && !r.result.cancelled) {
     state.scan = r.result;
     smartScan.results.cleanup = `${fmtBytes(state.scan.safeBytes)} of junk`;
-    smartScan.results.clutter = `${(state.scan.groups.find((g) => g.id === 'duplicate-copies') || { items: [] }).items.length} duplicate bundles`;
+    smartScan.results.clutter = largeFilesText(state.scan);
   }
 
   // 3) Protection — the real security state and locked zones
   const prot = await runPhase('protection', 'Reading XProtect, FileVault and firewall', 70,
     () => Promise.all([window.lcino.protectedList(), window.lcino.protectionStatus()]));
-  if (prot) smartScan.results.protection = 'Always protected';
+  if (prot) smartScan.results.protection = protectionText(prot[1])[0];
 
   // 4) Performance — what launches at login and in the background
   const startup = await runPhase('performance', 'Listing login and background items', 80, () => window.lcino.startupList());
@@ -962,7 +975,7 @@ async function runSmartScanFlow() {
   // 5) Applications — real update-feed check
   const ur = await runPhase('applications', 'Checking update feeds', 96, () => window.lcino.updatesScan());
   if (ur && ur.ok) state.updatesApps = ur.apps;
-  if (ur) smartScan.results.applications = state.updatesApps ? `${state.updatesApps.length} apps` : '—';
+  if (ur) smartScan.results.applications = state.updatesApps ? updatesText(state.updatesApps)[0] : 'Could not check for updates';
 
   if (!smartScan.cancelled) {
     setSmartProgress(100);
@@ -975,112 +988,144 @@ async function runSmartScanFlow() {
   showView('smart'); // results mode
 }
 
+// What each Smart Care row says: [title, line under it].
+function largeFilesText(scan) {
+  const list = scan.largeFiles || [];
+  return list.length ? `${list.length} files over ${scan.largeThresholdMB || 10} MB` : 'No large files';
+}
+function protectionText(p) {
+  if (!p || !p.ok) return ['Security could not be checked', 'Open Security Status to try again'];
+  const off = [[p.firewall, 'Firewall'], [p.filevault, 'FileVault'], [p.gatekeeper, 'Gatekeeper']]
+    .filter(([x]) => x && x.available && x.on === false).map(([, n]) => n);
+  if (!off.length) return ['Your Mac is protected', 'Firewall, FileVault and Gatekeeper'];
+  return [`${off.join(' and ')} ${off.length > 1 ? 'are' : 'is'} off`, off.includes('Firewall') ? 'Worth turning on if you use public Wi-Fi' : 'Worth turning on in System Settings'];
+}
+function updatesText(apps) {
+  const ready = apps.filter((x) => x.hasUpdate);
+  if (!ready.length) return ['No updates found', `${apps.length} apps checked`];
+  return [`${ready.length} app${ready.length > 1 ? 's have' : ' has'} an update`, ready.slice(0, 3).map((x) => `${x.name} ${x.latest}`).join(', ') + (ready.length > 3 ? ` and ${ready.length - 3} more` : '')];
+}
+
 async function renderSmart() {
   const view = $('#view-smart');
-  // landing shows the full labeled sidebar; the results screen uses the icon rail
-  document.body.classList.toggle('landing-mode', !state.scan);
-  document.body.classList.toggle('rail', !!state.scan);
-  const shell = (inner) => {
-    view.innerHTML = `
-      <div class="sc-top">
-        <button class="sc-startover" id="sc-startover"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4.5 12a7.5 7.5 0 1 1 2.2 5.3M4.5 12V7.2M4.5 12h4.8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Start Over</button>
-        <div class="sc-title">Smart Care</div>
-        <div></div>
-      </div>${inner}`;
-    $('#sc-startover').onclick = () => runScan2();
-  };
-
   if (!state.scan) {
     const mod = MODS.byId('smart');
     view.innerHTML = landingHtml(mod);
-    wireLanding(view, mod, () => runSmartScanFlow()); // in-place card-cycle scan
+    wireLanding(view, mod, () => runSmartScanFlow());
     return;
   }
 
   const scan = state.scan;
   const safe = allSafeItems();
   if (!state.selectedClean.size) safe.forEach((i) => state.selectedClean.add(i.path));
-  const selCount = safe.filter((i) => state.selectedClean.has(i.path)).length;
-  const selBytes = safe.filter((i) => state.selectedClean.has(i.path)).reduce((s, i) => s + (i.sizeBytes || 0), 0);
+  const picked = () => safe.filter((i) => state.selectedClean.has(i.path));
+  const selBytes = picked().reduce((s, i) => s + (i.sizeBytes || 0), 0);
 
   const [prot, startup, apps] = await Promise.all([
-    window.lcino.protectedList().catch(() => []),
+    window.lcino.protectionStatus().catch(() => null),
     window.lcino.startupList().catch(() => null),
     window.lcino.listApps().catch(() => null)
   ]);
-  const dupItems = (scan.groups.find((g) => g.id === 'duplicate-copies') || { items: [] }).items;
-  const perfCount = (Array.isArray(startup?.loginItems) ? startup.loginItems.length : 0) + (startup?.agents?.length || 0);
-  const cleanupOn = selCount > 0;
+  const logins = Array.isArray(startup?.loginItems) ? startup.loginItems.length : 0;
+  const agents = startup?.agents?.length || 0;
+  const largeBytes = (scan.largeFiles || []).reduce((s, f) => s + f.sizeBytes, 0);
+  const upd = state.updatesApps && state.updatesApps.some((x) => x.hasUpdate);
 
-  const card = (cls, art, topHtml, stat, sub, reviewView) => `
-    <div class="sc-card ${cls}" data-review="${reviewView}">
-      <div class="sc-card-top">${topHtml}</div>
-      <div class="sc-art">${art}</div>
-      <div class="sc-stat">${stat}</div>
-      <div class="sc-sub">${sub}</div>
-      <button class="sc-review" data-review="${reviewView}">Review</button>
+  const rows = [
+    ['cleanup', 'cleanup-manager', scan.safeBytes ? `${fmtBytes(scan.safeBytes)} of caches and leftovers` : 'No junk found', scan.safeBytes ? 'Apps make these again if they need them' : 'Nothing to clean right now'],
+    ['protection', 'security-status', ...protectionText(prot)],
+    ['performance', 'perf-manager', logins ? `${logins} app${logins > 1 ? 's open' : ' opens'} when you sign in` : `${agents} background item${agents === 1 ? '' : 's'}`, logins ? `And ${agents} background item${agents === 1 ? '' : 's'}` : 'Small helpers that apps start on their own'],
+    ['applications', upd ? 'updates-tool' : 'apps', ...(upd ? updatesText(state.updatesApps) : [apps ? `${apps.length} apps installed` : 'Applications', 'Remove the ones you no longer use'])],
+    ['clutter', 'files', largeFilesText(scan), largeBytes ? `${fmtBytes(largeBytes)} together` : 'Nothing big was found']
+  ];
+  const { totalBytes: total, freeBytes: free, usedBytes: used } = scan.disk;
+  const rest = Math.max(0, used - scan.safeBytes);
+
+  view.innerHTML = `
+    <div class="page">
+      <div class="page-body">
+        <section class="hero">
+          <div class="hero-row">
+            <div class="hero-text">
+              <h1>${scan.safeBytes ? `<span id="sc-num">${fmtBytes(scan.safeBytes)}</span> is safe to remove` : 'Your Mac is clean'}</h1>
+              <p>Your Mac has ${fmtBytes(free)} free of ${fmtBytes(total)}.${scan.safeBytes ? ` After cleaning and emptying the Trash it will have about ${fmtBytes(free + scan.safeBytes)}.` : ''}</p>
+              <div class="disk-key"><span><i class="d-used"></i>Files and apps<b>${fmtBytes(rest)}</b></span>${scan.safeBytes ? `<span><i class="d-safe"></i>Safe to remove<b>${fmtBytes(scan.safeBytes)}</b></span>` : ''}<span><i></i>Free<b>${fmtBytes(free)}</b></span></div>
+            </div>
+            ${LcinoDisc.html(scan.safeBytes)}
+          </div>
+        </section>
+        ${fdaBanner()}
+        <div class="list-card">
+          ${rows.map(([icon, to, title, sub]) => `
+            <div class="list-row">
+              ${MODS.tile(icon)}
+              <div class="lr-text"><b>${esc(title)}</b><span>${esc(sub)}</span></div>
+              <button class="btn2" data-open-view="${to}" aria-label="Review ${esc(SMART_CARDS[icon][1])}">Review</button>
+            </div>`).join('')}
+        </div>
+      </div>
+      ${pageFoot(selBytes ? 'Quick Clean' : 'Nothing selected', selBytes ? `Moves ${fmtBytes(selBytes)} to the Trash. Nothing else changes.` : scan.safeBytes ? 'Pick what to clean in Cleanup.' : 'Scan again whenever you like.', `<button class="btn2 big" id="sc-again">Scan Again</button><button class="mgr-done" id="sc-run" ${selBytes ? '' : 'disabled'}>${selBytes ? `Clean ${fmtBytes(selBytes)}` : 'Clean'}</button>`)}
     </div>`;
 
-  shell(`
-    <div class="sc-sheet">
-      ${fdaBanner()}
-      <div class="sc-headline">Your tasks are ready to run. Look what we found:</div>
-      <div class="sc-grid">
-        ${card('t-cleanup', SC_ART.cleanup, `
-          <span class="sc-check ${cleanupOn ? 'on' : ''}" id="sc-cleanup-check" role="checkbox" aria-checked="${cleanupOn}" tabindex="0">
-            <svg width="10" height="8" viewBox="0 0 11 9" fill="none"><path d="M1.5 4.5L4.2 7.2L9.5 1.5" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </span> Cleanup`,
-          fmtBytes(scan.safeBytes) + ' of junk', 'to clean', 'cleanup-manager')}
-        ${card('t-protection', SC_ART.protection, 'Protection', 'Always protected', `${prot.length} system zones locked`, 'protected')}
-        ${card('t-perf', SC_ART.perf, 'Performance', perfCount ? `${perfCount} items` : 'All clear', perfCount ? 'to review' : 'nothing launching extra', 'perf-manager')}
-        ${card('t-apps wide', SC_ART.apps, 'Applications', apps ? `${apps.length} apps` : '—', 'to manage', 'apps')}
-        ${card('t-clutter wide', SC_ART.clutter, 'My Clutter', dupItems.length ? `${dupItems.length} duplicate bundles` : 'No duplicates', dupItems.length ? 'to remove' : 'found so far', 'duplicates')}
-      </div>
-      <button class="sc-run" id="sc-run" title="Run Smart Care">Run</button>
-    </div>`);
+  if (scan.safeBytes && renderSmart.shown !== scan) countUp($('#sc-num'), scan.safeBytes, fmtBytes);
+  renderSmart.shown = scan; // the number counts up once per scan, not on every visit
+  LcinoDisc.setDisk(scan.disk);
 
-  $('#sc-cleanup-check').onclick = (e) => {
-    e.stopPropagation();
-    if (cleanupOn) safe.forEach((i) => state.selectedClean.delete(i.path));
-    else safe.forEach((i) => state.selectedClean.add(i.path));
-    renderSmart();
-  };
-
-  $('#sc-run').onclick = () => {
-    const sel = safe.filter((i) => state.selectedClean.has(i.path));
-    if (!sel.length) { toast('Nothing selected — tick Cleanup or review items first.'); return; }
-    confirmClean(sel);
-  };
-
-  view.querySelectorAll('[data-review]').forEach((el) => {
-    el.addEventListener('click', (e) => {
-      if (e.target.closest('#sc-cleanup-check')) return;
-      showView(el.dataset.review);
-    });
-  });
+  $('#sc-again').onclick = () => { if (!state.scanning) runSmartScanFlow(); };
+  $('#sc-run').onclick = () => confirmClean(picked());
 }
 
 // ── module landing template ───────────────────────────────────────────────
 
+const DISC_LANDINGS = ['smart', 'cleanup', 'clutter', 'spacelens']; // pages about storage
+
 function landingHtml(mod) {
-  const t = mod.theme;
   return `
-    <div class="module-landing" data-mod="${esc(mod.id)}" style="--m-from:${t.from};--m-to:${t.to};--m-deep:${t.deep};--m-pill:${t.pill};--m-scan:${t.scan};--m-scan-to:${t.scanTo};--m-tile-a:${t.tile[0]};--m-tile-b:${t.tile[1]}">
-      <div class="ml-art">${mod.art()}</div>
-      <div class="ml-panel">
-        <h1 class="ml-title">${esc(mod.title)}</h1>
-        <p class="ml-tagline">${esc(mod.tagline)}</p>
-        <div class="ml-rows">
-          ${(mod.rows || []).map((r, i) => `
-            <button class="ml-row" data-ml-row="${i}">
-              <span class="ml-ico" style="background:linear-gradient(145deg,var(--m-tile-a),var(--m-tile-b))">${MODS.glyph(r.icon, 15, '#fff')}</span>
-              <span class="ml-row-text">${esc(r.label)}${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</span>
+    <div class="page module-landing" data-mod="${esc(mod.id)}">
+      <div class="page-body">
+        <section class="hero">
+          <div class="hero-row">
+            <div class="hero-text"><h1>${esc(mod.title)}</h1><p>${esc(mod.tagline)}</p></div>
+            ${DISC_LANDINGS.includes(mod.id) ? LcinoDisc.html(0) : MODS.gem(mod.id, 132)}
+          </div>
+        </section>
+        ${(mod.rows || []).length ? `
+        <div class="list-card">
+          ${mod.rows.map((r, i) => `
+            <button class="list-row ml-row" data-ml-row="${i}">
+              ${MODS.tile(r.icon)}
+              <span class="lr-text"><b>${esc(r.label)}</b>${r.sub ? `<span>${esc(r.sub)}</span>` : ''}</span>
+              <svg class="lr-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 5.5l6.500 6.500L9 18.500" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>`).join('')}
-        </div>
-        ${mod.footnote ? `<div class="ml-footnote">${esc(mod.footnote)}</div>` : ''}
+        </div>` : ''}
+        ${mod.footnote ? `<p class="footnote">${esc(mod.footnote)}</p>` : ''}
       </div>
-      ${mod.scan ? '<button class="ml-scan" data-ml-scan>Scan</button>' : ''}
+      ${mod.scan ? pageFoot('Start with a scan', 'A scan only looks. Nothing is removed until you choose it.', '<button class="mgr-done" data-ml-scan>Scan</button>') : ''}
     </div>`;
+}
+
+// Turn a landing into its scanning state: the top panel says what is happening
+// and fills a bar, and the button becomes Stop.
+function startLandingScan(view, heading, ticker, onStop) {
+  const stage = view.querySelector('.module-landing');
+  stage.classList.add('scanning');
+  const disc = stage.querySelector('.disc');
+  if (disc) disc.outerHTML = LcinoDisc.html(0).replace('data-bytes', 'data-scan data-bytes');
+  stage.style.setProperty('--p', 1);
+  stage.querySelector('.hero-text').innerHTML = `<h1>${esc(heading)}</h1><p class="ml-ticker">${esc(ticker)}</p>`;
+  stage.querySelector('.hero').insertAdjacentHTML('beforeend', '<div class="hero-progress"><i></i></div>');
+  const foot = stage.querySelector('.foot-text');
+  foot.innerHTML = '<b>Scanning</b><span>You can stop at any time.</span>';
+  const btn = view.querySelector('[data-ml-scan]');
+  btn.textContent = 'Stop';
+  btn.className = 'btn2 big';
+  btn.onclick = onStop;
+  sfx('start');
+  let shown = 1; // the bar only ever moves forward
+  return {
+    pct: (v) => { shown = Math.max(shown, v); stage.style.setProperty('--p', shown); },
+    text: (t) => { const el = stage.querySelector('.ml-ticker'); if (el) el.textContent = t; }
+  };
 }
 
 // ── sound cues ─────────────────────────────────────────────────────────────
@@ -1112,9 +1157,9 @@ function sfx(kind) {
   } catch { /* sound is optional */ }
 }
 
-// Where each scan stage sits on the Stop button's progress ring (0–100), and
+// Where each scan stage sits on the progress bar (0–100), and
 // the plain-English line shown under the heading while it runs. The 'sizes'
-// stage reports done/total and fills its own span of the ring.
+// stage reports done/total and fills its own span of the bar.
 const SCAN_STAGES = {
   caches:      { from: 2,  to: 8,  text: 'Looking through app caches' },
   sizes:       { from: 8,  to: 55, text: 'Measuring what each folder holds' },
@@ -1143,28 +1188,12 @@ function defaultLandingScan(mod) {
     if (state.scanning) return;
     state.scanning = true;
     const view = $(`#${VIEWS[mod.id].section}`);
-    const stage = view.querySelector('.module-landing');
-    stage.classList.add('scanning');
-    const stateEl = document.createElement('div');
-    stateEl.className = 'ml-scanstate';
-    stateEl.innerHTML = `<div class="ml-scan-heading">${HEADINGS[mod.id] || 'Scanning…'}</div><div class="ml-ticker">Getting ready</div>`;
-    stage.appendChild(stateEl);
-    sfx('start');
-    const scanBtn = view.querySelector('[data-ml-scan]');
-    if (scanBtn) {
-      scanBtn.textContent = 'Stop';
-      scanBtn.classList.add('running');
-      scanBtn.style.setProperty('--p', 1);
-      scanBtn.onclick = () => { sfx('stop'); window.lcino.scanCancel(); };
-    }
-    let shown = 1; // the ring only ever moves forward
+    const live = startLandingScan(view, HEADINGS[mod.id] || 'Scanning…', 'Getting ready', () => { sfx('stop'); window.lcino.scanCancel(); });
     setScanProgressSink((ev) => {
       const prog = scanStageProgress(ev);
       if (!prog) return;
-      const tick = view.querySelector('.ml-ticker');
-      if (tick) tick.textContent = prog.text;
-      shown = Math.max(shown, prog.pct);
-      if (scanBtn) scanBtn.style.setProperty('--p', shown);
+      live.text(prog.text);
+      live.pct(prog.pct);
     });
 
     const r = await window.lcino.scan();
@@ -1235,7 +1264,6 @@ function renderLanding(id) {
 
 function renderTools() {
   const view = $('#view-land-tools');
-  const t = MODS.byId('tools').theme;
   let favs = [];
   try { favs = JSON.parse(localStorage.getItem('lcino.tools.favs') || '[]'); } catch { favs = []; }
   const query = (renderTools._q || '').toLowerCase();
@@ -1243,9 +1271,9 @@ function renderTools() {
   const ordered = [...MODS.TOOLS].sort((a, b) => (favs.includes(b.label) - favs.includes(a.label)) || a.label.localeCompare(b.label));
 
   view.innerHTML = `
-    <div class="tools-wrap" style="--m-from:${t.from};--m-to:${t.to};--m-deep:${t.deep};--m-pill:${t.pill}">
+    <div class="tools-wrap"><i class="light"></i>
       <h1 class="ml-title">My Tools</h1>
-      <p class="ml-tagline">Quick tools for focused tasks — every card runs a real engine, nothing is decoration. Star the ones you use most.</p>
+      <p class="ml-tagline">One tool for one job. Star the ones you use most.</p>
       <div class="tools-search">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
         <input id="tools-search" type="text" placeholder="Search tools…" value="${esc(renderTools._q || '')}" autocomplete="off" spellcheck="false" />
@@ -1260,10 +1288,10 @@ function renderTools() {
             <button class="tool-star ${isFav ? 'on' : ''}" data-fav="${esc(tool.label)}" title="${isFav ? 'Remove from favorites' : 'Add to favorites'}">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="${isFav ? '#ffd60a' : 'none'}" stroke="${isFav ? '#ffd60a' : 'currentColor'}" stroke-width="1.6"><path d="M12 2.6l2.8 5.9 6.4.8-4.7 4.4 1.2 6.3L12 17l-5.7 3 1.2-6.3L2.8 9.3l6.4-.8z"/></svg>
             </button>
-            <span class="tool-ico" style="background:linear-gradient(145deg,${tool.color[0]},${tool.color[1]})">${MODS.glyph(tool.icon, 20, '#fff')}</span>
+            <span class="tool-ico">${MODS.glyph(tool.icon, 21, '#fff')}</span>
             <div class="tool-name">${esc(tool.label)}</div>
             <div class="tool-desc">${esc(tool.desc)}</div>
-            <button class="tool-scan">Scan</button>
+            <button class="tool-scan">Open</button>
           </div>`;
         }).join('')}
       </div>
@@ -1310,6 +1338,22 @@ function renderTools() {
     document.getElementById('tool-empty').style.display = any ? 'none' : '';
   };
 }
+
+// Cards and small 3D pieces lean toward the pointer.
+document.addEventListener('pointermove', (e) => {
+  const card = e.target.closest?.('.tool-card');
+  const old = document.querySelector('.tool-card.lean');
+  if (old && old !== card) { old.classList.remove('lean'); old.style.removeProperty('--rx'); old.style.removeProperty('--ry'); }
+  if (!card) return;
+  const b = card.getBoundingClientRect();
+  const x = (e.clientX - b.left) / b.width;
+  const y = (e.clientY - b.top) / b.height;
+  card.classList.add('lean');
+  card.style.setProperty('--ry', `${(x - 0.5) * 14}deg`);
+  card.style.setProperty('--rx', `${(0.5 - y) * 12}deg`);
+  card.style.setProperty('--mx', `${x * 100}%`);
+  card.style.setProperty('--my', `${y * 100}%`);
+}, { passive: true });
 
 async function openSnapshots() {
   showWorkingPill('Checking local snapshots…');
@@ -1412,8 +1456,7 @@ async function renderCheckup() {
 
 async function renderActivity() {
   const view = $(`#${VIEWS.activity.section}`);
-  const t = MODS.byId('activity').theme;
-  view.innerHTML = `<div class="act-wrap" style="--m-from:${t.from};--m-to:${t.to};--m-deep:${t.deep};--m-pill:${t.pill}"><div class="sc-loading"><div class="spinner"></div></div></div>`;
+  view.innerHTML = `<div class="act-wrap"><div class="sc-loading"><div class="spinner"></div></div></div>`;
 
   const [health, hist] = await Promise.all([
     window.lcino.health(),
@@ -1425,7 +1468,7 @@ async function renderActivity() {
   const gradeClass = score >= 75 ? 'good' : score >= 45 ? 'mid' : 'low';
 
   view.innerHTML = `
-    <div class="act-wrap" style="--m-from:${t.from};--m-to:${t.to};--m-deep:${t.deep};--m-pill:${t.pill}">
+    <div class="act-wrap"><i class="light"></i>
       <div class="act-grid">
         <div class="act-card act-health">
           <div class="act-kicker">Mac Health:</div>
@@ -1437,12 +1480,12 @@ async function renderActivity() {
           </div>
         </div>
         <div class="act-card act-cta">
-          <span class="act-cta-ico" style="background:linear-gradient(145deg,#5ee07a,#1e9e46)">${MODS.glyph('smart', 22, '#fff')}</span>
+          <span class="act-cta-ico">${MODS.glyph('smart', 22, '#fff')}</span>
           <p>Clean up storage and watch your free gigabytes add up.</p>
           <button class="act-go" data-act-go="smart">Go to Smart Care</button>
         </div>
         <div class="act-card act-cta">
-          <span class="act-cta-ico" style="background:linear-gradient(145deg,#a855f7,#6d28d9)">${MODS.glyph('tools', 22, '#fff')}</span>
+          <span class="act-cta-ico">${MODS.glyph('tools', 22, '#fff')}</span>
           <p>Run focused tools for a specific job in seconds.</p>
           <button class="act-go" data-act-go="tools">Open My Tools</button>
         </div>
@@ -1450,7 +1493,7 @@ async function renderActivity() {
 
       <div class="act-card act-schedule">
         <div class="as-head">
-          <span class="act-cta-ico" style="background:linear-gradient(145deg,#7d9bff,#3b3bd9)">${MODS.glyph('activity', 20, '#fff')}</span>
+          <span class="act-cta-ico">${MODS.glyph('activity', 20, '#fff')}</span>
           <div>
             <div class="as-title">Checkup Report</div>
             <div class="as-sub">Storage, battery, memory, security and backup on one page, with a button to fix what needs it. You can save it as a PDF.</div>
@@ -1461,7 +1504,7 @@ async function renderActivity() {
 
       <div class="act-card act-schedule">
         <div class="as-head">
-          <span class="act-cta-ico" style="background:linear-gradient(145deg,#ffd35a,#e0821a)">${MODS.glyph('tm', 20, '#fff')}</span>
+          <span class="act-cta-ico">${MODS.glyph('tm', 20, '#fff')}</span>
           <div>
             <div class="as-title">Care Schedule</div>
             <div class="as-sub">A quiet background scan on a schedule — you get a notification when junk is found. Nothing is cleaned without you.</div>
@@ -1568,14 +1611,14 @@ const GROUP_DESC = {
 // "Safe" items rebuild themselves; "Review" items deserve a look before they go.
 function riskBadge(item) {
   return item.safety === 'safe'
-    ? '<span class="mi-risk safe" title="Rebuilt automatically by its app">Safe</span>'
+    ? '' // the normal case on this page; only the exceptions get a label
     : '<span class="mi-risk review" title="Look before deleting — re-downloading may take time, or the app may be using it">Review</span>';
 }
 
 async function renderCleanupManager() {
   const view = $('#view-cleanup-manager');
   if (!state.scan) {
-    view.innerHTML = emptyScan();
+    view.innerHTML = `<div class="page"><div class="page-body">${pageHead({ icon: 'cleanup', title: 'Cleanup', desc: 'Files that apps make for themselves and can make again.', disc: 0 })}</div>${pageFoot('No scan yet', 'A scan only looks. Nothing is removed until you choose it.', '<button class="mgr-done" id="empty-scan-btn">Scan</button>')}</div>`;
     bindScanButton(view);
     return;
   }
@@ -1585,114 +1628,99 @@ async function renderCleanupManager() {
     || { id: 'mail-attachments', label: 'Mail Attachments', color: '#c46aff', items: [] };
 
   if (!state.selectedClean.size) allSafeItems().forEach((i) => state.selectedClean.add(i.path));
-  if (!cm.moduleId || !sysGroups.some((g) => g.id === cm.moduleId)) cm.moduleId = (sysGroups[0] || {}).id;
+  if (cm.moduleId !== 'none' && !sysGroups.some((g) => g.id === cm.moduleId)) cm.moduleId = (sysGroups[0] || {}).id;
 
   const groupById = (id) => id === 'mail-attachments' ? mailGroup : sysGroups.find((g) => g.id === id);
   const activeGroup = cm.pane === 'trash' ? null : groupById(cm.pane === 'mail' ? 'mail-attachments' : cm.moduleId);
 
-  // left nav
-  const nav = `
-    <div class="mgr-side">
-      <button class="mgr-nav ${cm.pane === 'system' ? 'active' : ''}" data-cmpane="system">System Junk</button>
-      <button class="mgr-nav ${cm.pane === 'mail' ? 'active' : ''}" data-cmpane="mail">Mail Attachments</button>
-      <button class="mgr-nav ${cm.pane === 'trash' ? 'active' : ''}" data-cmpane="trash">Trash Bins</button>
+  const selOptions = [
+    { id: 'smartly', label: 'Smartly' },
+    { id: 'all', label: 'All' },
+    { id: 'none', label: 'None' }
+  ];
+  const itemRow = (item) => `
+    <div class="list-row item" data-path="${esc(item.path)}">
+      <label class="lr-check"><input type="checkbox" class="cm-check" data-path="${esc(item.path)}" aria-label="Select ${esc(item.label)}" ${state.selectedClean.has(item.path) ? 'checked' : ''} /></label>
+      <div class="lr-text"><b>${esc(item.label)}</b><span class="one">${esc(item.whatItIs)}</span></div>
+      ${riskBadge(item)}
+      <button class="mi-sparkle" data-reveal="${esc(item.path)}" title="Show in Finder" aria-label="Show in Finder">${Icons.glyph('folder', 16, 'currentColor')}</button>
+      <div class="lr-size">${fmtBytes(item.sizeBytes)}</div>
+      <button class="mi-chev" data-detail="cmd-${esc(item.id || item.path)}" aria-label="What is this?">›</button>
+    </div>
+    <div class="item-detail hidden" id="cmd-${esc(item.id || item.path)}">
+      <b>What is this?</b> ${esc(item.whatItIs)}<br>
+      <b>If deleted:</b> ${esc(item.appImpact)}
+      ${item.requiresAppQuit ? `<div class="warn-line">Quit ${esc(item.appDisplayName || item.processNames.join(', '))} before deleting — LcinoCare will check this for you.</div>` : ''}
     </div>`;
-
-  // middle: module list
-  const modules = cm.pane === 'trash'
-    ? [{ id: 'trash', label: 'Trash Bins', color: '#8e8e93', sizeBytes: scan.trash.sizeBytes, badge: scan.trash.sizeBytes > 0 }]
-    : cm.pane === 'mail'
-      ? [mailGroup]
-      : sysGroups;
-  const modsHtml = modules.map((g) => {
-    const total = g.id === 'trash' ? g.sizeBytes : g.items.reduce((s, i) => s + i.sizeBytes, 0);
-    const isActive = (cm.pane === 'trash' && g.id === 'trash') || (activeGroup && activeGroup.id === g.id);
+  const sum = (list) => list.reduce((s, i) => s + (i.sizeBytes || 0), 0);
+  const pickedIn = (g) => g.items.filter((i) => state.selectedClean.has(i.path)).length;
+  // One card per group; the open one shows its items.
+  const groupCard = (g) => {
+    const open = activeGroup && activeGroup.id === g.id;
+    const n = pickedIn(g);
     return `
-      <div class="mgr-mod ${isActive ? 'active' : ''}" data-cmmod="${g.id}">
-        ${mgrTile(g.label, g.color)}
-        <div class="mm-info">
-          <div class="mm-name">${esc(g.label)}</div>
-          <div class="mm-size">${fmtBytes(total)}</div>
-        </div>
-        ${total > 0 ? `<span class="mm-badge">${fmtBytes(total)}</span>` : '<span class="mm-badge dim">0 B</span>'}
-      </div>`;
-  }).join('');
+      <section class="list-card group ${open ? 'open' : ''}">
+        <button class="group-head" data-cmmod="${g.id}" aria-expanded="${!!open}">
+          <svg class="lr-chev" width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 5.500l6.500 6.500L9 18.500" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span class="lr-text"><b>${esc(g.label)}</b><span data-picked="${g.id}">${n} of ${g.items.length} selected</span></span>
+          <span class="lr-size">${fmtBytes(sum(g.items))}</span>
+        </button>
+        ${open ? `
+          <div class="group-tools">
+            <p>${esc(GROUP_DESC[g.id] || '')}</p>
+            <div class="mgr-controls">
+              <div class="menu-wrap">${cmMenuHtml('cm-select', selOptions, n === g.items.length ? 'All' : n ? 'Smartly' : 'None')}</div>
+              <button class="mgr-select" id="cm-sort">Sort by: <b>${cm.sort === 'size' ? 'Size' : 'Name'}</b> <svg width="10" height="7" viewBox="0 0 10 7" style="color:var(--mgr-accent)"><path d="M1 1.5l4 4 4-4" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg></button>
+            </div>
+          </div>
+          ${cmSortedItems(g.items).map(itemRow).join('')}` : ''}
+      </section>`;
+  };
 
-  // right pane content
-  let rightHtml = '';
+  const HEADS = {
+    system: ['cleanup', 'Cleanup', 'Files that apps make for themselves and can make again. Your own files are never listed.', sum(sysGroups.flatMap((g) => g.items)), `${fmtBytes(scan.safeBytes)} safe to remove`],
+    mail: ['mail', 'Mail Attachments', 'Attachments Mail saved on this Mac. The originals stay on the mail server.', sum(mailGroup.items), 'found'],
+    trash: ['trash', 'Trash', 'Files you or LcinoCare threw away. They take space until the Trash is emptied.', scan.trash.sizeBytes, 'in the Trash']
+  };
+  const [hIcon, hTitle, hDesc, hBytes, hSub] = HEADS[cm.pane];
+  let body;
   if (cm.pane === 'trash') {
-    rightHtml = scan.trash.sizeBytes > 0
-      ? `
-        <div class="mgr-pane-title">Trash Bins</div>
-        <div class="mgr-pane-desc">Everything you (or LcinoCare) threw away is still on the disk until the Trash is emptied. Emptying it frees the space permanently — this runs through Finder, the same as Finder → Empty Trash.</div>
-        <div class="mgr-item">
-          ${Icons.icon('trash', 34)}
-          <div class="mi-info"><div class="mi-name">Trash</div><div class="mi-sub">Recoverable until emptied</div></div>
-          <div class="mi-size">${fmtBytes(scan.trash.sizeBytes)}</div>
-        </div>
-        <div class="mgr-trash-actions"><button class="mgr-done" id="cm-empty-trash">Empty Trash</button></div>`
-      : scan.trash.unreadable ? '<div class="mgr-pane-title">Trash Bins</div><div class="mgr-pane-desc">macOS did not let LcinoCare read the Trash, so its size is unknown.</div>'
-      : cmEmptyState('Trash Bins');
-  } else if (!activeGroup || !activeGroup.items.length) {
-    rightHtml = cmEmptyState(activeGroup ? activeGroup.label : 'This area');
+    body = scan.trash.sizeBytes > 0
+      ? '<p class="footnote">Emptying the Trash frees the space for good. LcinoCare does it through Finder, the same as Empty Trash there.</p>'
+      : scan.trash.unreadable ? '<p class="footnote">macOS did not let LcinoCare read the Trash, so its size is unknown.</p>'
+      : cmEmptyState('The Trash is empty');
   } else {
-    const items = cmSortedItems(activeGroup.items);
-    const rows = items.map((item) => `
-      <div class="mgr-item" data-path="${esc(item.path)}">
-        <input type="checkbox" class="cm-check" data-path="${esc(item.path)}" ${state.selectedClean.has(item.path) ? 'checked' : ''} />
-        ${mgrTile(item.label, activeGroup.color)}
-        <div class="mi-info"><div class="mi-name">${esc(item.label)}</div></div>
-        ${riskBadge(item)}
-        <button class="mi-sparkle" data-reveal="${esc(item.path)}" title="Show in Finder">${Icons.glyph('folder', 15, 'currentColor')}</button>
-        <div class="mi-size">${fmtBytes(item.sizeBytes)}</div>
-        <button class="mi-chev" data-detail="cmd-${esc(item.id || item.path)}">›</button>
-      </div>
-      <div class="item-detail hidden" id="cmd-${esc(item.id || item.path)}">
-        <b>What is this?</b> ${esc(item.whatItIs)}<br>
-        <b>If deleted:</b> ${esc(item.appImpact)}
-        ${item.requiresAppQuit ? `<div class="warn-line">Quit ${esc(item.appDisplayName || item.processNames.join(', '))} before deleting — LcinoCare will check this for you.</div>` : ''}
-      </div>`).join('');
-    const selOptions = [
-      { id: 'smartly', label: 'Smartly' },
-      { id: 'all', label: 'All' },
-      { id: 'none', label: 'None' }
-    ];
-    const currentSel = activeGroup.items.every((i) => state.selectedClean.has(i.path))
-      ? 'All'
-      : activeGroup.items.some((i) => state.selectedClean.has(i.path)) ? 'Smartly' : 'None';
-    rightHtml = `
-      <div class="mgr-pane-title">${esc(activeGroup.label)}</div>
-      <div class="mgr-pane-desc">${esc(GROUP_DESC[activeGroup.id] || '')}</div>
-      <div class="mgr-controls">
-        ${cmMenuHtml('cm-select', selOptions, currentSel)}
-        <button class="mgr-select" id="cm-sort">Sort by: <b>${cm.sort === 'size' ? 'Size' : 'Name'}</b> <svg width="10" height="7" viewBox="0 0 10 7" style="color:var(--mgr-accent)"><path d="M1 1.5l4 4 4-4" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg></button>
-      </div>
-      ${rows}`;
+    const list = (cm.pane === 'mail' ? [mailGroup] : sysGroups).filter((g) => g.items.length);
+    body = list.length ? list.map(groupCard).join('') : cmEmptyState('Nothing to clean');
   }
 
-  const selItems = selectedCleanItems();
-  const selBytes = selItems.reduce((s, i) => s + (i.sizeBytes || 0), 0);
-  view.innerHTML = `
-    <div class="mgr">
-      ${nav}
-      <div class="mgr-mods">${modsHtml}</div>
-      <div class="mgr-items">
-        ${fdaBanner()}
-        ${rightHtml}
-        <div class="mgr-bar">
-          <div class="mb-info">${selItems.length ? `${selItems.length} Item${selItems.length > 1 ? 's' : ''} Selected <span>|</span> ${fmtBytes(selBytes)}` : 'No Items Selected'}</div>
-          <div class="mb-spacer"></div>
-          <button class="mgr-done" id="cm-done" ${cm.pane === 'trash' || !selItems.length ? 'disabled' : ''}>Move to Trash</button>
+  const footText = () => {
+    const items = selectedCleanItems();
+    return items.length ? [`${fmtBytes(sum(items))} selected`, `${items.length} item${items.length > 1 ? 's' : ''}. ${TRASH_NOTE}`] : ['Nothing selected', 'Tick what you want to remove.'];
+  };
+  const foot = cm.pane === 'trash'
+    ? (scan.trash.sizeBytes > 0 ? pageFoot('Empty the Trash', 'This cannot be undone.', '<button class="mgr-done" id="cm-empty-trash">Empty Trash</button>') : '')
+    : pageFoot(...footText(), `<button class="mgr-done" id="cm-done" ${selectedCleanItems().length ? '' : 'disabled'}>Move to Trash</button>`);
+
+  keepScroll(view, () => {
+    view.innerHTML = `
+      <div class="page">
+        <div class="page-body">
+          ${pageTabs([['system', 'System Junk'], ['mail', 'Mail Attachments'], ['trash', 'Trash']], cm.pane, 'data-cmpane')}
+          ${pageHead({ icon: hIcon, title: hTitle, desc: hDesc, big: fmtBytes(hBytes || 0), sub: hSub, disc: cm.pane === 'trash' ? hBytes || 0 : sum(selectedCleanItems()) })}
+          ${fdaBanner()}
+          ${body}
         </div>
-      </div>
-    </div>`;
+        ${foot}
+      </div>`;
+  });
 
   // wiring
   view.querySelectorAll('[data-cmpane]').forEach((b) => b.onclick = () => { cm.pane = b.dataset.cmpane; renderCleanupManager(); });
   view.querySelectorAll('[data-cmmod]').forEach((el) => el.onclick = () => {
     const id = el.dataset.cmmod;
-    if (id === 'trash') { cm.pane = 'trash'; }
-    else { cm.pane = id === 'mail-attachments' ? 'mail' : 'system'; cm.moduleId = id; }
+    if (id === 'mail-attachments') return; // the only group on its page
+    cm.moduleId = cm.moduleId === id ? 'none' : id; // a second click closes it
     renderCleanupManager();
   });
   view.querySelectorAll('.cm-check').forEach((cb) => cb.addEventListener('change', () => {
@@ -1737,42 +1765,38 @@ async function renderCleanupManager() {
     });
   };
 
-  $('#cm-done').onclick = () => confirmClean(selectedCleanItems());
+  if ($('#cm-done')) $('#cm-done').onclick = () => confirmClean(selectedCleanItems());
 
   function refreshCmBar() {
-    const items = selectedCleanItems();
-    const info = view.querySelector('.mb-info');
-    const done = $('#cm-done');
-    info.innerHTML = items.length
-      ? `${items.length} Item${items.length > 1 ? 's' : ''} Selected <span>|</span> ${fmtBytes(items.reduce((s, i) => s + (i.sizeBytes || 0), 0))}`
-      : 'No Items Selected';
-    done.disabled = cm.pane === 'trash' || !items.length;
+    const [title, sub] = footText();
+    view.querySelector('.foot-text').innerHTML = `<b>${title}</b><span>${sub}</span>`;
+    $('#cm-done').disabled = !selectedCleanItems().length;
+    LcinoDisc.set(sum(selectedCleanItems()));
+    const el = activeGroup && view.querySelector(`[data-picked="${activeGroup.id}"]`);
+    if (el) el.textContent = `${pickedIn(activeGroup)} of ${activeGroup.items.length} selected`;
   }
-  void refreshCmBar;
 }
 
+const CARET = '<svg width="10" height="7" viewBox="0 0 10 7" style="color:var(--accent)"><path d="M1 1.5l4 4 4-4" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>';
+
 function cmEmptyState(title) {
-  return `
-    <div class="mgr-empty">
-      <svg viewBox="0 0 92 92" fill="none">
-        <rect x="20" y="12" width="52" height="68" rx="10" fill="#efe9f8"/>
-        <rect x="28" y="26" width="36" height="8" rx="4" fill="#d9c9f2"/>
-        <rect x="28" y="40" width="28" height="8" rx="4" fill="#e6dcf7"/>
-        <path d="M58 12 L72 26 L58 26 Z" fill="#d9c9f2"/>
-        <rect x="8" y="58" width="22" height="8" rx="4" fill="#e6dcf7" stroke="#fff" stroke-dasharray="3 3"/>
-      </svg>
-      <div class="me-title">${esc(title)}</div>
-      <div class="me-sub">There are no items to clean or fix in this area.<br>Everything is in order.</div>
-    </div>`;
+  return `<div class="blank">${MODS.tile('shield', 52)}<b>${esc(title)}</b><span>Everything is in order here.</span></div>`;
 }
 
 // ── performance manager (Login Items / Background Items) ──────────────────
 
 const pm = { pane: 'login', selected: new Set(), maint: new Set() };
 
+const pmTabs = () => pageTabs([['login', 'Login Items'], ['background', 'Background Items'], ['maintenance', 'Maintenance']], pm.pane, 'data-pmpane');
+const PM_HEAD = {
+  login: { icon: 'login', title: 'Login Items', desc: 'Apps that open every time you sign in. Keep the list short and your Mac is ready sooner.' },
+  background: { icon: 'tools', title: 'Background Items', desc: 'Small helpers that apps start on their own. You can turn one off and turn it on again later.' },
+  maintenance: { icon: 'speed', title: 'Maintenance', desc: 'Housekeeping tasks built into macOS. Tasks marked Admin ask for your password once.' }
+};
+
 async function renderPerfManager() {
   const view = $('#view-perf-manager');
-  view.innerHTML = '<div class="card empty"><div class="spinner"></div></div>';
+  if (!view.querySelector('.page')) view.innerHTML = toolWait(pmTabs(), PM_HEAD[pm.pane]);
 
   if (pm.pane === 'maintenance') { await renderMaintenancePane(view); return; }
 
@@ -1780,81 +1804,57 @@ async function renderPerfManager() {
   const loginItems = data.loginItems;
   const agents = data.agents || [];
 
-  const nav = `
-    <div class="mgr-side">
-      <button class="mgr-nav ${pm.pane === 'login' ? 'active' : ''}" data-pmpane="login">Login Items</button>
-      <button class="mgr-nav ${pm.pane === 'background' ? 'active' : ''}" data-pmpane="background">Background Items</button>
-      <button class="mgr-nav ${pm.pane === 'maintenance' ? 'active' : ''}" data-pmpane="maintenance">Maintenance</button>
-    </div>`;
-
-  let contentHtml = '';
+  let body = '';
   if (pm.pane === 'login') {
-    contentHtml = `
-      <div class="mgr-pane-title">Login Items</div>
-      <div class="mgr-pane-desc">Apps that open automatically every time you sign in. Keep the list short and your Mac gets to a usable desktop faster.</div>
-      ${loginItems === null
-        ? '<div class="mgr-note"><b>One-time permission needed.</b> macOS asks for Automation permission (System Events) to read this list. Grant it when prompted, or manage these in System Settings → General → Login Items.</div>'
-        : loginItems.length
-          ? loginItems.map((n) => `
-            <div class="mgr-item">
-              ${mgrTile(n, '#8b5cf6')}
-              <div class="mi-info"><div class="mi-name">${esc(n)}</div></div>
-              <span class="mm-badge dim">Login Item</span>
-            </div>`).join('')
-          : '<div class="mgr-note">No login items — nothing extra launches when you sign in.</div>'}
-      <div class="mgr-note">macOS keeps this list read-only for cleaning apps — remove items in <b>System Settings → General → Login Items</b>.</div>`;
+    body = loginItems === null
+      ? '<p class="footnote"><b>One-time permission needed.</b> macOS asks before LcinoCare can read this list. Allow it when asked, or open System Settings → General → Login Items.</p>'
+      : loginItems.length
+        ? listCard(loginItems.map((n) => `<div class="mgr-item">${mgrTile(n)}<div class="mi-info"><div class="mi-name">${esc(n)}</div></div></div>`).join(''))
+          + '<p class="footnote">macOS lets only you change this list. To remove an app, open System Settings → General → Login Items.</p>'
+        : toolBlank('No login items', 'Nothing extra opens when you sign in.');
   } else {
-    const userAgents = agents.filter((a) => a.scope === 'user');
     const rows = agents.map((a) => {
       const selectable = a.scope === 'user' && !a.disabled;
       return `
-        <div class="mgr-item">
-          ${selectable ? `<input type="checkbox" class="pm-check" data-path="${esc(a.path)}" ${pm.selected.has(a.path) ? 'checked' : ''} />` : ''}
-          ${mgrTile(a.name, '#22b8cf')}
+        <label class="mgr-item">
+          ${selectable ? `<input type="checkbox" class="pm-check" data-path="${esc(a.path)}" aria-label="Select ${esc(a.name)}" ${pm.selected.has(a.path) ? 'checked' : ''} />` : '<span class="no-check"></span>'}
+          ${mgrTile(a.name)}
           <div class="mi-info">
-            <div class="mi-name">${esc(a.name)} ${a.disabled ? '<span class="mm-badge dim" style="margin-left:6px">Disabled</span>' : ''}</div>
+            <div class="mi-name">${esc(a.name)} ${a.disabled ? '<span class="mm-badge dim">Off</span>' : ''}</div>
             <div class="mi-sub" title="${esc(a.path)}">${esc(shortPath(a.path, 64))}</div>
           </div>
-          <button class="mi-sparkle" data-reveal="${esc(a.path)}" title="Show in Finder">${Icons.glyph('folder', 15, 'currentColor')}</button>
           ${a.scope !== 'user' ? '<span class="mm-badge dim">System</span>' : ''}
-        </div>`;
+          <button class="mi-sparkle" data-reveal="${esc(a.path)}" title="Show in Finder" aria-label="Show in Finder">${Icons.glyph('folder', 16, 'currentColor')}</button>
+        </label>`;
     }).join('');
-    contentHtml = `
-      <div class="mgr-pane-title">Background Items</div>
-      <div class="mgr-pane-desc">Helpers registered with launchd that run outside the login list. Disabling a user agent moves its plist into a folder macOS never loads — fully reversible.</div>
+    body = rows ? `
       <div class="mgr-controls">
-        <button class="mgr-select" id="pm-select">Select: <b>${pm.selected.size ? 'Selected' : 'None'}</b> <svg width="10" height="7" viewBox="0 0 10 7" style="color:var(--mgr-accent)"><path d="M1 1.5l4 4 4-4" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg></button>
-        <div class="mgr-menu hidden" id="pm-select-menu">
-          <button data-pmopt="none">None</button>
-          <button data-pmopt="all">All enable-able</button>
+        <div class="menu-wrap">
+          <button class="mgr-select" id="pm-select">Select: <b>${pm.selected.size ? 'Selected' : 'None'}</b> ${CARET}</button>
+          <div class="mgr-menu hidden" id="pm-select-menu">
+            <button data-pmopt="none">None</button>
+            <button data-pmopt="all">All that can be turned off</button>
+          </div>
         </div>
-      </div>
-      ${rows || '<div class="mgr-note">No launch agents or daemons found.</div>'}`;
+      </div>${listCard(rows)}` : toolBlank('No background items', 'No app has added a helper.');
   }
 
-  const count = pm.selected.size;
-  view.innerHTML = `
-    <div class="mgr two">
-      ${nav}
-      <div class="mgr-items">
-        ${contentHtml}
-        <div class="mgr-bar">
-          <div class="mb-info">${count ? `${count} Item${count > 1 ? 's' : ''} Selected` : 'No Items Selected'}</div>
-          <div class="mb-spacer"></div>
-          <button class="mgr-done" id="pm-done" ${!count ? 'disabled' : ''}>Done</button>
-        </div>
-      </div>
-    </div>`;
+  const infoText = () => (pm.selected.size ? `${pm.selected.size} item${pm.selected.size > 1 ? 's' : ''} selected` : 'Nothing selected');
+  keepScroll(view, () => {
+    view.innerHTML = toolPage({
+      tabs: pmTabs(), head: PM_HEAD[pm.pane], body, info: infoText(), note: 'Turned-off items stay off after the next sign-in.',
+      button: pm.pane === 'background' ? `<button class="mgr-done" id="pm-done" ${pm.selected.size ? '' : 'disabled'}>Turn Off</button>` : ''
+    });
+  });
 
   view.querySelectorAll('[data-pmpane]').forEach((b) => b.onclick = () => { pm.pane = b.dataset.pmpane; renderPerfManager(); });
   view.querySelectorAll('.pm-check').forEach((cb) => cb.addEventListener('change', () => {
     if (cb.checked) pm.selected.add(cb.dataset.path);
     else pm.selected.delete(cb.dataset.path);
-    const info = view.querySelector('.mb-info');
-    info.textContent = pm.selected.size ? `${pm.selected.size} Item${pm.selected.size > 1 ? 's' : ''} Selected` : 'No Items Selected';
+    view.querySelector('.mb-info').textContent = infoText();
     $('#pm-done').disabled = !pm.selected.size;
   }));
-  view.querySelectorAll('[data-reveal]').forEach((b) => b.onclick = (ev) => { ev.stopPropagation(); window.lcino.reveal(b.dataset.reveal); });
+  view.querySelectorAll('[data-reveal]').forEach((b) => b.onclick = (ev) => { ev.preventDefault(); window.lcino.reveal(b.dataset.reveal); });
   const selBtn = $('#pm-select');
   if (selBtn) {
     const menu = $('#pm-select-menu');
@@ -1867,7 +1867,7 @@ async function renderPerfManager() {
       renderPerfManager();
     });
   }
-  $('#pm-done').onclick = async () => {
+  if ($('#pm-done')) $('#pm-done').onclick = async () => {
     const paths = [...pm.selected];
     showWorkingPill('Disabling background items…');
     let okCount = 0;
@@ -1877,7 +1877,7 @@ async function renderPerfManager() {
     }
     hideWorkingPill();
     pm.selected.clear();
-    if (okCount === paths.length) toast(`${okCount} background item${okCount > 1 ? 's' : ''} disabled — takes effect on next sign-in`);
+    if (okCount === paths.length) toast(`${okCount} background item${okCount > 1 ? 's' : ''} turned off. It takes effect at the next sign-in.`);
     else toast(`Disabled ${okCount} of ${paths.length} — the rest need manual attention`, 'err');
     renderPerfManager();
   };
@@ -1886,44 +1886,29 @@ async function renderPerfManager() {
 // ── maintenance pane (real macOS tasks) ──────────────────────────────────
 
 async function renderMaintenancePane(view) {
-  view.innerHTML = '<div class="card empty"><div class="spinner"></div></div>';
   const tasks = await window.lcino.maintenanceList();
   const rows = tasks.map((t) => `
-    <div class="mgr-item maint-item">
+    <label class="mgr-item maint-item">
       <input type="checkbox" class="mt-check" data-mt="${esc(t.id)}" ${pm.maint.has(t.id) ? 'checked' : ''} />
       <div class="mi-info">
         <div class="mi-name">${esc(t.label)}
-          ${t.needsAdmin ? '<span class="mm-badge dim" title="macOS will ask for your password once" style="margin-left:6px">🔑 Admin</span>' : ''}
+          ${t.needsAdmin ? '<span class="mm-badge dim" title="macOS will ask for your password once" style="margin-left:6px">Admin</span>' : ''}
           ${t.requiresAppQuit ? `<span class="mm-badge dim" style="margin-left:6px">Quits ${esc(t.requiresAppQuit.join(', '))}</span>` : ''}
         </div>
         <div class="mi-sub">${esc(t.description)}</div>
       </div>
-    </div>`).join('');
+    </label>`).join('');
 
-  view.innerHTML = `
-    <div class="mgr two">
-      <div class="mgr-side">
-        <button class="mgr-nav ${pm.pane === 'login' ? 'active' : ''}" data-pmpane="login">Login Items</button>
-        <button class="mgr-nav ${pm.pane === 'background' ? 'active' : ''}" data-pmpane="background">Background Items</button>
-        <button class="mgr-nav active" data-pmpane="maintenance">Maintenance</button>
-      </div>
-      <div class="mgr-items">
-        <div class="mgr-pane-title">Maintenance Tasks</div>
-        <div class="mgr-pane-desc">Genuine macOS housekeeping, straight from the system toolbox. Tasks marked 🔑 ask for your administrator password once — the same dialog an installer shows. Nothing runs without you ticking it.</div>
-        ${rows}
-        <div class="mgr-bar">
-          <div class="mb-info" id="mt-info">${pm.maint.size ? `${pm.maint.size} task${pm.maint.size > 1 ? 's' : ''} selected` : 'No Tasks Selected'}</div>
-          <div class="mb-spacer"></div>
-          <button class="mgr-done" id="mt-run" ${pm.maint.size ? '' : 'disabled'}>Run Tasks</button>
-        </div>
-      </div>
-    </div>`;
+  const infoText = () => (pm.maint.size ? `${pm.maint.size} task${pm.maint.size > 1 ? 's' : ''} selected` : 'Nothing selected');
+  view.innerHTML = toolPage({
+    tabs: pmTabs(), head: PM_HEAD.maintenance, body: listCard(rows), info: infoText(), note: 'Only the tasks you tick will run.',
+    button: `<button class="mgr-done" id="mt-run" ${pm.maint.size ? '' : 'disabled'}>Run Tasks</button>`
+  });
 
   view.querySelectorAll('.mt-check').forEach((cb) => cb.addEventListener('change', () => {
     if (cb.checked) pm.maint.add(cb.dataset.mt);
     else pm.maint.delete(cb.dataset.mt);
-    const info = view.querySelector('#mt-info');
-    info.textContent = pm.maint.size ? `${pm.maint.size} task${pm.maint.size > 1 ? 's' : ''} selected` : 'No Tasks Selected';
+    view.querySelector('.mb-info').textContent = infoText();
     $('#mt-run').disabled = !pm.maint.size;
   }));
   view.querySelectorAll('[data-pmpane]').forEach((b) => b.onclick = () => { pm.pane = b.dataset.pmpane; renderPerfManager(); });
@@ -1972,69 +1957,56 @@ async function runMaintenance(ids) {
 
 const dl = { sort: 'size', items: null, selected: new Set() };
 
+const DL_HEAD = { icon: 'files', title: 'Downloads', desc: 'Files over 256 KB in your Downloads folder. Pick the ones you needed only once.' };
+
 function renderDownloads() {
   const view = $('#view-land-downloads');
-  view.innerHTML = '<div class="card empty"><div class="spinner"></div></div>';
   if (dl.items === null) { refreshDownloads(); return; }
 
   const items = [...dl.items].sort(dl.sort === 'size'
     ? (a, b) => b.sizeBytes - a.sizeBytes
     : (a, b) => b.mtimeMs - a.mtimeMs);
-  const kindColor = { installer: '#bf5af2', video: '#ff453a', audio: '#30d158', image: '#0a84ff', document: '#ff9f0a', code: '#22b8cf', other: '#8e8e93' };
-  const sel = items.filter((i) => dl.selected.has(i.path));
-  const selBytes = sel.reduce((s, i) => s + (i.sizeBytes || 0), 0);
+  const chosen = () => items.filter((i) => dl.selected.has(i.path));
+  const infoText = () => (chosen().length ? `${fmtBytes(sumBytes(chosen()))} selected` : 'Nothing selected');
 
-  view.innerHTML = `
-    <div class="mgr two">
-      <div class="mgr-side">
-        <button class="mgr-nav active">Downloads</button>
-        <button class="mgr-nav" data-dl-view="files">Large Files</button>
-        <button class="mgr-nav" data-dl-view="duplicates">Duplicates</button>
-      </div>
-      <div class="mgr-items">
-        <div class="mgr-pane-title">Downloads</div>
-        <div class="mgr-pane-desc">Everything in your Downloads folder, oldest habits first. Select the one-time files and send them to the Trash — recoverable, as always.</div>
+  keepScroll(view, () => {
+    view.innerHTML = toolPage({
+      head: { ...DL_HEAD, big: fmtBytes(sumBytes(items)), sub: `in ${items.length} file${items.length === 1 ? '' : 's'}`, disc: sumBytes(chosen()) },
+      body: `
         <div class="mgr-controls">
-          <button class="mgr-select" id="dl-select">Select: <b>${dl.selected.size ? 'Selected' : 'None'}</b> <svg width="10" height="7" viewBox="0 0 10 7" style="color:var(--mgr-accent)"><path d="M1 1.5l4 4 4-4" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg></button>
-          <div class="mgr-menu hidden" id="dl-select-menu">
-            <button data-dlopt="none">None</button>
-            <button data-dlopt="all">All</button>
-            <button data-dlopt="installers">All installers</button>
+          <div class="menu-wrap">
+            <button class="mgr-select" id="dl-select">Select: <b>${dl.selected.size ? 'Selected' : 'None'}</b> ${CARET}</button>
+            <div class="mgr-menu hidden" id="dl-select-menu">
+              <button data-dlopt="none">None</button>
+              <button data-dlopt="all">All</button>
+              <button data-dlopt="installers">All installers</button>
+            </div>
           </div>
-          <button class="mgr-select" id="dl-sort">Sort by: <b>${dl.sort === 'size' ? 'Size' : 'Date'}</b> <svg width="10" height="7" viewBox="0 0 10 7" style="color:var(--mgr-accent)"><path d="M1 1.5l4 4 4-4" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg></button>
-          <button class="mgr-select" id="dl-rescan">↻ Rescan</button>
+          <button class="mgr-select" id="dl-sort">Sort by: <b>${dl.sort === 'size' ? 'Size' : 'Date'}</b> ${CARET}</button>
         </div>
-        ${items.length ? items.map((i) => `
-          <div class="mgr-item">
-            <input type="checkbox" class="dl-check" data-path="${esc(i.path)}" ${dl.selected.has(i.path) ? 'checked' : ''} />
-            ${mgrTile(i.label, kindColor[i.kind] || '#8e8e93')}
+        ${items.length ? listCard(items.map((i) => `
+          <label class="mgr-item">
+            <input type="checkbox" class="dl-check" data-path="${esc(i.path)}" aria-label="Select ${esc(i.label)}" ${dl.selected.has(i.path) ? 'checked' : ''} />
             <div class="mi-info">
               <div class="mi-name">${esc(i.label)}</div>
               <div class="mi-sub">${esc(tilt(i.path))}</div>
             </div>
-            <button class="mi-sparkle" data-reveal="${esc(i.path)}" title="Show in Finder">${Icons.glyph('folder', 15, 'currentColor')}</button>
+            <button class="mi-sparkle" data-reveal="${esc(i.path)}" title="Show in Finder" aria-label="Show in Finder">${Icons.glyph('folder', 16, 'currentColor')}</button>
             <div class="mi-size">${fmtBytes(i.sizeBytes)}</div>
-          </div>`).join('')
-        : '<div class="mgr-empty"><div class="me-title">Downloads is tidy</div><div class="me-sub">No files over 256 KB to review. Everything is in order.</div></div>'}
-        <div class="mgr-bar">
-          <div class="mb-info">${sel.length ? `${sel.length} Item${sel.length > 1 ? 's' : ''} Selected <span>|</span> ${fmtBytes(selBytes)}` : 'No Items Selected'}</div>
-          <div class="mb-spacer"></div>
-          <button class="mgr-done" id="dl-clean" ${sel.length ? '' : 'disabled'}>Move to Trash</button>
-        </div>
-      </div>
-    </div>`;
+          </label>`).join('')) : toolBlank('Downloads is tidy', 'No files over 256 KB to review.')}`,
+      info: infoText(), note: TRASH_NOTE,
+      button: `<button class="btn2 big" id="dl-rescan">Rescan</button><button class="mgr-done" id="dl-clean" ${chosen().length ? '' : 'disabled'}>Move to Trash</button>`
+    });
+  });
 
   view.querySelectorAll('.dl-check').forEach((cb) => cb.addEventListener('change', () => {
     if (cb.checked) dl.selected.add(cb.dataset.path);
     else dl.selected.delete(cb.dataset.path);
-    const s2 = items.filter((i) => dl.selected.has(i.path));
-    view.querySelector('.mb-info').innerHTML = s2.length
-      ? `${s2.length} Item${s2.length > 1 ? 's' : ''} Selected <span>|</span> ${fmtBytes(s2.reduce((s, i) => s + (i.sizeBytes || 0), 0))}`
-      : 'No Items Selected';
-    $('#dl-clean').disabled = !s2.length;
+    view.querySelector('.mb-info').textContent = infoText();
+    LcinoDisc.set(sumBytes(chosen()));
+    $('#dl-clean').disabled = !chosen().length;
   }));
-  view.querySelectorAll('[data-reveal]').forEach((b) => b.onclick = (ev) => { ev.stopPropagation(); window.lcino.reveal(b.dataset.reveal); });
-  view.querySelectorAll('[data-dl-view]').forEach((b) => b.onclick = () => showView(b.dataset.dlView));
+  view.querySelectorAll('[data-reveal]').forEach((b) => b.onclick = (ev) => { ev.preventDefault(); window.lcino.reveal(b.dataset.reveal); });
   $('#dl-sort').onclick = () => { dl.sort = dl.sort === 'size' ? 'date' : 'size'; renderDownloads(); };
   $('#dl-rescan').onclick = () => refreshDownloads();
   const selBtn = $('#dl-select');
@@ -2055,8 +2027,7 @@ function renderDownloads() {
 }
 
 async function refreshDownloads() {
-  const view = $('#view-land-downloads');
-  view.innerHTML = '<div class="card empty"><div class="spinner"></div></div>';
+  $('#view-land-downloads').innerHTML = toolWait('', { ...DL_HEAD, disc: 0 }, 'Looking through Downloads…');
   const r = await window.lcino.downloadsScan();
   dl.items = r.ok ? r.items : [];
   dl.selected.clear();
@@ -2080,58 +2051,41 @@ async function scanLeftovers() {
 
 function renderLeftovers() {
   const view = $('#view-land-leftovers');
+  const tabs = pageTabs(APP_TABS, 'leftovers-tool', 'data-open-view');
+  const head = { icon: 'files', title: 'File Leftovers', desc: 'Folders of apps that are not on this Mac. Check each one first: the app may be on a drive that is not connected, or you may want its data back.' };
   if (!lo.items) {
-    view.innerHTML = '<div class="card empty"><div class="spinner"></div><div style="margin-top:10px">Comparing Library folders with the apps on this Mac…</div></div>';
+    view.innerHTML = toolWait(tabs, { ...head, disc: 0 }, 'Comparing Library folders with the apps on this Mac…');
     scanLeftovers();
     return;
   }
   const chosen = () => lo.items.filter((i) => lo.selected.has(i.path));
-  const infoHtml = () => {
-    const sel = chosen();
-    return sel.length ? `${sel.length} Item${sel.length > 1 ? 's' : ''} Selected <span>|</span> ${fmtBytes(sel.reduce((s, i) => s + i.sizeBytes, 0))}` : 'No Items Selected';
-  };
-  const empty = lo.error
-    ? `<div class="mgr-empty"><div class="me-title">Could not check</div><div class="me-sub">${esc(lo.error)}</div></div>`
-    : '<div class="mgr-empty"><div class="me-title">No leftovers found</div><div class="me-sub">Every app folder we could identify belongs to an app on this Mac.</div></div>';
+  const infoText = () => (chosen().length ? `${fmtBytes(sumBytes(chosen()))} selected` : 'Nothing selected');
+  const list = lo.items.length ? listCard(lo.items.map((i) => `
+    <label class="mgr-item">
+      <input type="checkbox" class="lo-check" data-path="${esc(i.path)}" aria-label="Select ${esc(i.label)}" ${lo.selected.has(i.path) ? 'checked' : ''} />
+      ${mgrTile(i.label)}
+      <div class="mi-info">
+        <div class="mi-name">${esc(i.label)} <span class="mm-badge dim">${esc(i.location)}</span></div>
+        <div class="mi-sub">${esc(i.bundleId)} · changed ${fmtDate(i.mtimeMs)}</div>
+      </div>
+      <button class="mi-sparkle" data-reveal="${esc(i.path)}" title="Show in Finder" aria-label="Show in Finder">${Icons.glyph('folder', 16, 'currentColor')}</button>
+      <div class="mi-size">${fmtBytes(i.sizeBytes)}</div>
+    </label>`).join(''))
+    : lo.error ? toolBlank('Could not check', lo.error) : toolBlank('No leftovers found', 'Every app folder we could identify belongs to an app on this Mac.');
 
-  view.innerHTML = `
-    <div class="mgr two">
-      <div class="mgr-side">
-        <button class="mgr-nav active">File Leftovers</button>
-        <button class="mgr-nav" data-lo-view="apps">Uninstaller</button>
-        <button class="mgr-nav" data-lo-view="updates-tool">App Updater</button>
-      </div>
-      <div class="mgr-items">
-        <div class="mgr-pane-title">File Leftovers</div>
-        <div class="mgr-pane-desc">Library folders of apps we could not find on this Mac. Check each one before you select it: the app may live on a drive that is not connected, or you may want its data if you install it again.</div>
-        <div class="mgr-controls"><button class="mgr-select" id="lo-rescan">↻ Rescan</button></div>
-        ${lo.items.length ? lo.items.map((i) => `
-          <div class="mgr-item">
-            <input type="checkbox" class="lo-check" data-path="${esc(i.path)}" ${lo.selected.has(i.path) ? 'checked' : ''} />
-            ${mgrTile(i.label, '#5b8bff')}
-            <div class="mi-info">
-              <div class="mi-name">${esc(i.label)} <span class="mm-badge dim" style="margin-left:6px">${esc(i.location)}</span></div>
-              <div class="mi-sub">${esc(i.bundleId)} · changed ${fmtDate(i.mtimeMs)}</div>
-            </div>
-            <button class="mi-sparkle" data-reveal="${esc(i.path)}" title="Show in Finder">${Icons.glyph('folder', 15, 'currentColor')}</button>
-            <div class="mi-size">${fmtBytes(i.sizeBytes)}</div>
-          </div>`).join('') : empty}
-        <div class="mgr-bar">
-          <div class="mb-info">${infoHtml()}</div>
-          <div class="mb-spacer"></div>
-          <button class="mgr-done" id="lo-clean" ${chosen().length ? '' : 'disabled'}>Move to Trash</button>
-        </div>
-      </div>
-    </div>`;
+  view.innerHTML = toolPage({
+    tabs, head: { ...head, big: fmtBytes(sumBytes(lo.items)), sub: 'found', disc: sumBytes(chosen()) }, body: list, info: infoText(), note: TRASH_NOTE,
+    button: `<button class="btn2 big" id="lo-rescan">Rescan</button><button class="mgr-done" id="lo-clean" ${chosen().length ? '' : 'disabled'}>Move to Trash</button>`
+  });
 
   view.querySelectorAll('.lo-check').forEach((cb) => cb.addEventListener('change', () => {
     if (cb.checked) lo.selected.add(cb.dataset.path);
     else lo.selected.delete(cb.dataset.path);
-    view.querySelector('.mb-info').innerHTML = infoHtml();
+    view.querySelector('.mb-info').textContent = infoText();
+    LcinoDisc.set(sumBytes(chosen()));
     $('#lo-clean').disabled = !chosen().length;
   }));
-  view.querySelectorAll('[data-reveal]').forEach((b) => b.onclick = () => window.lcino.reveal(b.dataset.reveal));
-  view.querySelectorAll('[data-lo-view]').forEach((b) => b.onclick = () => showView(b.dataset.loView));
+  view.querySelectorAll('[data-reveal]').forEach((b) => b.onclick = (e) => { e.preventDefault(); window.lcino.reveal(b.dataset.reveal); });
   $('#lo-rescan').onclick = () => { lo.items = null; renderLeftovers(); };
   $('#lo-clean').onclick = () => confirmClean(chosen());
 }
@@ -2141,7 +2095,7 @@ function renderLeftovers() {
 
 const FINDERS = {
   creator: {
-    view: 'creator-tool', title: 'Creator Cleanup', scan: () => window.lcino.creatorScan(),
+    view: 'creator-tool', icon: 'film', title: 'Creator Cleanup', scan: () => window.lcino.creatorScan(),
     desc: 'Files that video apps make for themselves while you edit. Your projects, footage and finished videos are never listed. External drives are not searched.',
     loading: 'Looking for files left by video apps…',
     empty: 'Premiere Pro, After Effects, Final Cut Pro, iMovie, DaVinci Resolve and CapCut have left no files worth removing in your home folder.',
@@ -2149,11 +2103,10 @@ const FINDERS = {
       { id: 'rebuild', title: 'Made again by the app', text: 'Safe to remove. The app makes these files again when it needs them.', all: true },
       { id: 'slow', title: 'Comes back, but not always by itself', text: 'Read the line under each one first. Some need the original footage, some a download.' },
       { id: 'backup', title: 'Cannot be made again', text: 'Old auto-saves. Keep them if you may want to go back to an earlier version of a project.' }
-    ],
-    colors: { 'Adobe Premiere Pro': '#9a5bff', 'Adobe After Effects': '#7a6bff', 'Adobe video apps': '#7d5bd0', 'Final Cut Pro': '#ff7a3d', iMovie: '#5b6cff', 'DaVinci Resolve': '#e0506a', CapCut: '#2fa7b8' }
+    ]
   },
   developer: {
-    view: 'developer-tool', title: 'Developer Cleanup', scan: () => window.lcino.developerScan(),
+    view: 'developer-tool', icon: 'code', title: 'Developer Cleanup', scan: () => window.lcino.developerScan(),
     desc: 'Files that developer tools download or build. Your code is never listed. For node_modules, only projects that nobody changed for 60 days and that are not running now are shown.',
     loading: 'Looking through developer tools and projects…',
     empty: 'No developer caches, AI models or old node_modules folders worth removing were found.',
@@ -2161,8 +2114,7 @@ const FINDERS = {
       { id: 'rebuild', title: 'Comes back by itself', text: 'Safe to remove. The tool downloads or builds these again when it needs them.', all: true },
       { id: 'slow', title: 'Comes back, but costs time', text: 'Each one needs a big download, a long build or an install command before you can use it again.' },
       { id: 'info', title: 'Clean these in their own app', text: 'Shown so you know the size. LcinoCare does not touch them.' }
-    ],
-    colors: { npm: '#d0453f', 'Hugging Face': '#e0a21a', node_modules: '#3f9b4f', Xcode: '#3f86f0', Docker: '#2f8fe0', Homebrew: '#c98a2b', Electron: '#4aa8b8', Playwright: '#3aa65c', Gradle: '#2f8f86' }
+    ]
   }
 };
 for (const f of Object.values(FINDERS)) Object.assign(f, { data: null, scanning: false, selected: new Set() });
@@ -2179,68 +2131,57 @@ async function scanFinder(cr) {
 function renderFinder(cr) {
   const view = $(`#view-${cr.view}`);
   if (!cr.data) {
-    view.innerHTML = `<div class="card empty"><div class="spinner"></div><div style="margin-top:10px">${esc(cr.loading)}</div></div>`;
+    view.innerHTML = `<div class="page"><div class="page-body">${clutterTabs(cr.view)}${pageHead({ ...cr, disc: 0 })}<div class="blank"><div class="spinner"></div><span>${esc(cr.loading)}</span></div></div></div>`;
     scanFinder(cr);
     return;
   }
   const { items } = cr.data;
   const chosen = () => items.filter((i) => cr.selected.has(i.id));
-  const infoHtml = () => {
+  const footText = () => {
     const sel = chosen();
-    return sel.length ? `${sel.length} Selected <span>|</span> ${fmtBytes(sel.reduce((s, i) => s + i.sizeBytes, 0))}` : 'Nothing Selected';
+    return sel.length ? [`${fmtBytes(sel.reduce((s, i) => s + i.sizeBytes, 0))} selected`, `${sel.length} item${sel.length > 1 ? 's' : ''}. ${TRASH_NOTE}`] : ['Nothing selected', 'Tick what you want to remove.'];
   };
   const row = (i) => `
-    <label class="mgr-item">
-      ${i.files.length ? `<input type="checkbox" class="cr-check" data-id="${esc(i.id)}" ${cr.selected.has(i.id) ? 'checked' : ''} />` : '<span class="cr-nocheck"></span>'}
-      ${mgrTile(i.app.replace(/^Adobe /, ''), cr.colors[i.app] || '#8e8e93')}
-      <div class="mi-info">
-        <div class="mi-name">${esc(i.label)} <span class="mm-badge dim" style="margin-left:6px">${esc(i.app)}</span></div>
-        <div class="mi-sub cr-sub">${esc(i.where)}${i.files.length > 1 ? ` · ${i.files.length} items` : ''}<br>${esc(i.note)}</div>
-      </div>
-      <button class="mi-sparkle" data-reveal="${esc(i.reveal)}" title="Show in Finder" aria-label="Show in Finder">${Icons.glyph('folder', 15, 'currentColor')}</button>
-      <div class="mi-size">${fmtBytes(i.sizeBytes)}</div>
+    <label class="list-row item">
+      ${i.files.length ? `<span class="lr-check"><input type="checkbox" class="cr-check" data-id="${esc(i.id)}" aria-label="Select ${esc(i.label)}" ${cr.selected.has(i.id) ? 'checked' : ''} /></span>` : '<span class="lr-check"></span>'}
+      <div class="lr-text"><b>${esc(i.label)} <em>${esc(i.app)}</em></b><span>${esc(i.where)}${i.files.length > 1 ? ` · ${i.files.length} items` : ''}</span><span>${esc(i.note)}</span></div>
+      <button class="mi-sparkle" data-reveal="${esc(i.reveal)}" title="Show in Finder" aria-label="Show in Finder">${Icons.glyph('folder', 16, 'currentColor')}</button>
+      <div class="lr-size">${fmtBytes(i.sizeBytes)}</div>
     </label>`;
   const groups = cr.kinds.map((k) => {
     const list = items.filter((i) => i.kind === k.id);
     return list.length ? `
-      <div class="cr-group">
-        <div class="cr-head"><h3>${k.title}</h3><span>${fmtBytes(list.reduce((s, i) => s + i.sizeBytes, 0))}</span>${k.all ? '<button class="mgr-select" id="cr-all">Select All</button>' : ''}</div>
+      <section class="kind">
+        <div class="kind-head"><h2>${k.title}</h2>${k.all ? '<button class="mgr-select" id="cr-all">Select All</button>' : ''}<b>${fmtBytes(list.reduce((s, i) => s + i.sizeBytes, 0))}</b></div>
         <p>${k.text}</p>
-        ${list.map(row).join('')}
-      </div>` : '';
+        <div class="list-card">${list.map(row).join('')}</div>
+      </section>` : '';
   }).join('');
   const empty = cr.data.ok
-    ? `<div class="mgr-empty"><div class="me-title">Nothing to clean</div><div class="me-sub">${esc(cr.empty)}</div></div>`
-    : '<div class="mgr-empty"><div class="me-title">Could not check</div><div class="me-sub">The search stopped unexpectedly. Try Rescan.</div></div>';
+    ? `<div class="blank">${MODS.tile('shield', 52)}<b>Nothing to clean</b><span>${esc(cr.empty)}</span></div>`
+    : `<div class="blank">${MODS.tile(cr.icon, 52)}<b>Could not check</b><span>The search stopped unexpectedly. Try Rescan.</span></div>`;
   const limits = [
     cr.data.blocked ? 'macOS did not let LcinoCare open some of your folders, so this list may be incomplete.' : '',
     cr.data.complete === false ? 'Your home folder is very large, so only part of it was searched.' : ''
   ].filter(Boolean).join(' ');
+  const total = items.filter((i) => i.files.length).reduce((s, i) => s + i.sizeBytes, 0);
 
   view.innerHTML = `
-    <div class="mgr two">
-      <div class="mgr-side">
-        ${Object.values(FINDERS).map((f) => `<button class="mgr-nav ${f === cr ? 'active' : ''}" data-cr-view="${f.view}">${f.title}</button>`).join('')}
-        <button class="mgr-nav" data-cr-view="files">Large Files</button>
-        <button class="mgr-nav" data-cr-view="duplicates">Duplicates</button>
-      </div>
-      <div class="mgr-items">
-        <div class="mgr-pane-title">${cr.title}</div>
-        <div class="mgr-pane-desc">${esc(cr.desc)}</div>
-        ${limits ? `<div class="mgr-note" style="margin-bottom:14px">${limits}</div>` : ''}
-        <div class="mgr-controls"><button class="mgr-select" id="cr-rescan">↻ Rescan</button></div>
+    <div class="page">
+      <div class="page-body">
+        ${clutterTabs(cr.view)}
+        ${pageHead({ ...cr, big: fmtBytes(total), sub: 'found', disc: sumBytes(chosen()) })}
+        ${limits ? `<p class="footnote">${limits}</p>` : ''}
         ${items.length ? groups : empty}
-        <div class="mgr-bar">
-          <div class="mb-info">${infoHtml()}</div>
-          <div class="mb-spacer"></div>
-          <button class="mgr-done" id="cr-clean" ${chosen().length ? '' : 'disabled'}>Move to Trash</button>
-        </div>
       </div>
+      ${pageFoot(...footText(), `<button class="btn2 big" id="cr-rescan">Rescan</button><button class="mgr-done" id="cr-clean" ${chosen().length ? '' : 'disabled'}>Move to Trash</button>`)}
     </div>`;
 
   const refresh = () => {
-    view.querySelector('.mb-info').innerHTML = infoHtml();
+    const [title, sub] = footText();
+    view.querySelector('.foot-text').innerHTML = `<b>${title}</b><span>${sub}</span>`;
     view.querySelector('#cr-clean').disabled = !chosen().length;
+    LcinoDisc.set(sumBytes(chosen()));
   };
   const boxes = [...view.querySelectorAll('.cr-check')];
   boxes.forEach((cb) => cb.addEventListener('change', () => {
@@ -2257,14 +2198,13 @@ function renderFinder(cr) {
     refresh();
   };
   view.querySelectorAll('[data-reveal]').forEach((b) => b.onclick = (e) => { e.preventDefault(); window.lcino.reveal(b.dataset.reveal); });
-  view.querySelectorAll('[data-cr-view]').forEach((b) => b.onclick = () => showView(b.dataset.crView));
   view.querySelector('#cr-rescan').onclick = () => { cr.data = null; renderFinder(cr); };
   view.querySelector('#cr-clean').onclick = () => confirmClean(chosen().flatMap((i) => i.files));
 }
 
 // ── privacy items tool ───────────────────────────────────────────────────
 
-const pv = { data: null, active: null, selected: new Set(), pane: 'items' };
+const pv = { data: null, active: null, selected: new Set() };
 const PRIVACY_GUIDE = [
   { name: 'Camera', url: 'x-apple.systempreferences:com.apple.preference.security?Privacy_Camera', why: 'See which apps can use your camera.' },
   { name: 'Microphone', url: 'x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone', why: 'See which apps can listen.' },
@@ -2279,23 +2219,17 @@ const BROWSER_APP = {
   arc: 'Arc', safari: 'Safari', firefox: 'Firefox'
 };
 
+const PV_HEAD = { icon: 'protected', title: 'Privacy Items', desc: 'History, cookies and stored data your browsers keep. After cleaning, the browser starts fresh and may ask you to sign in again.' };
+
 async function renderPrivacyTool() {
   const view = $('#view-land-privacy');
-  if (pv.pane === 'permissions') { renderPrivacyPermissions(view); return; }
   if (!pv.data) { await refreshPrivacy(); return; }
   const { browsers } = pv.data;
+  const tabs = pageTabs(PROTECT_TABS, 'privacy-tool', 'data-open-view');
+  const wirePanes = () => view.querySelectorAll('[data-pv-nav]').forEach((btn) => btn.onclick = () => { pv.active = btn.dataset.pvNav; renderPrivacyTool(); });
   if (!browsers.length) {
-    view.innerHTML = `
-      <div class="mgr two">
-        <div class="mgr-side"><button class="mgr-nav active">Privacy</button></div>
-        <div class="mgr-items">
-          <div class="mgr-empty">
-            <svg viewBox="0 0 92 92" fill="none"><path d="M46 10l30 11v22c0 19-12 31-30 38-18-7-30-19-30-38V21z" fill="#efe9f8"/><path d="M33 46l9 9 17-19" stroke="#b9a3e6" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            <div class="me-title">Browsers are tidy</div>
-            <div class="me-sub">No browsing history, cookies, or storage leftovers found<br>in the browsers installed on this Mac.</div>
-          </div>
-        </div>
-      </div>`;
+    view.innerHTML = toolPage({ tabs, head: { ...PV_HEAD, disc: 0 }, body: toolBlank('Browsers are tidy', 'No history, cookies or stored data found in the browsers on this Mac.') + permissionRows() });
+    wirePermissions(view);
     return;
   }
   if (!pv.active || !browsers.some((b) => b.id === pv.active)) pv.active = browsers[0].id;
@@ -2303,48 +2237,36 @@ async function renderPrivacyTool() {
   const cats = b.categories;
   const selectedCats = cats.filter((c) => pv.selected.has(c.id));
   const selItems = selectedCats.flatMap((c) => c.items);
-  const selBytes = selectedCats.reduce((s, c) => s + c.sizeBytes, 0);
+  const infoText = () => { const sel = cats.filter((c) => pv.selected.has(c.id)); return sel.length ? `${fmtBytes(sumBytes(sel))} selected` : 'Nothing selected'; };
 
-  view.innerHTML = `
-    <div class="mgr two">
-      <div class="mgr-side">
-        <button class="mgr-nav ${pv.pane === 'items' ? 'active' : ''}" data-pv-pane="items">Browser Traces</button>
-        <button class="mgr-nav ${pv.pane === 'permissions' ? 'active' : ''}" data-pv-pane="permissions">App Permissions</button>
-        <div style="height:10px"></div>
-        ${browsers.map((x) => `<button class="mgr-nav ${pv.pane === 'items' && x.id === pv.active ? 'active' : ''}" data-pv-nav="${x.id}" style="padding-left:22px;font-size:12.5px">${esc(x.name)}</button>`).join('')}
-      </div>
-      <div class="mgr-items">
-        <div class="mgr-pane-title">${esc(b.name)} Privacy</div>
-        <div class="mgr-pane-desc">Traces ${esc(b.name)} keeps about what you did online. Cleaning sends them to the Trash — the browser simply starts a fresh history. ${esc(b.name)} must quit first; LcinoCare will check.</div>
-        ${b.blocked ? '<div class="mgr-note"><b>macOS is guarding this data.</b> Grant LcinoCare\'s host app Full Disk Access (System Settings → Privacy &amp; Security) to read Safari\'s sizes — cleaning stays blocked until then.</div>' : ''}
-        ${cats.map((c) => `
-          <div class="mgr-item">
-            <input type="checkbox" class="pv-check" data-pv="${esc(c.id)}" ${pv.selected.has(c.id) ? 'checked' : ''} />
-            <div class="mi-info"><div class="mi-name">${esc(c.label)}</div><div class="mi-sub">${c.items.length} file${c.items.length > 1 ? 's' : ''} across profiles</div></div>
-            <div class="mi-size">${fmtBytes(c.sizeBytes)}</div>
-          </div>`).join('')}
-        <div class="mgr-bar">
-          <div class="mb-info">${selItems.length ? `${selItems.length} item${selItems.length > 1 ? 's' : ''} · ${fmtBytes(selBytes)}` : 'Nothing Selected'}</div>
-          <div class="mb-spacer"></div>
-          <button class="mgr-done" id="pv-clean" ${selItems.length && !b.blocked ? '' : 'disabled'}>Clean Selected</button>
-        </div>
-      </div>
-    </div>`;
+  view.innerHTML = toolPage({
+    tabs, head: { ...PV_HEAD, big: fmtBytes(sumBytes(cats)), sub: `in ${b.name}`, disc: sumBytes(selectedCats) },
+    body: `
+      ${browsers.length > 1 ? `<div class="chips">${browsers.map((x) => `<button class="chip-btn" data-pv-nav="${x.id}" aria-pressed="${x.id === pv.active}">${esc(x.name)}</button>`).join('')}</div>` : ''}
+      ${b.blocked ? '<p class="footnote"><b>macOS is guarding this data.</b> Give LcinoCare Full Disk Access in System Settings → Privacy &amp; Security to read and clean it.</p>' : ''}
+      ${listCard(cats.map((c) => `
+        <label class="mgr-item">
+          <input type="checkbox" class="pv-check" data-pv="${esc(c.id)}" aria-label="Select ${esc(c.label)}" ${pv.selected.has(c.id) ? 'checked' : ''} />
+          <div class="mi-info"><div class="mi-name">${esc(c.label)}</div><div class="mi-sub">${c.items.length} file${c.items.length > 1 ? 's' : ''}</div></div>
+          <div class="mi-size">${fmtBytes(c.sizeBytes)}</div>
+        </label>`).join(''))}
+      ${permissionRows()}`,
+    info: infoText(), note: `${esc(b.name)} has to quit first. LcinoCare will ask.`,
+    button: `<button class="mgr-done" id="pv-clean" ${selItems.length && !b.blocked ? '' : 'disabled'}>Move to Trash</button>`
+  });
+  wirePanes();
+  wirePermissions(view);
 
-  view.querySelectorAll('[data-pv-nav]').forEach((btn) => btn.onclick = () => { pv.active = btn.dataset.pvNav; pv.pane = 'items'; renderPrivacyTool(); });
-  view.querySelectorAll('[data-pv-pane]').forEach((btn) => btn.onclick = () => { pv.pane = btn.dataset.pvPane; renderPrivacyTool(); });
   view.querySelectorAll('.pv-check').forEach((cb) => cb.addEventListener('change', () => {
     if (cb.checked) pv.selected.add(cb.dataset.pv);
     else pv.selected.delete(cb.dataset.pv);
-    const s2 = cats.filter((c) => pv.selected.has(c.id));
-    const it2 = s2.flatMap((c) => c.items);
-    view.querySelector('.mb-info').innerHTML = it2.length
-      ? `${it2.length} item${it2.length > 1 ? 's' : ''} · ${fmtBytes(s2.reduce((s, c) => s + c.sizeBytes, 0))}`
-      : 'Nothing Selected';
-    $('#pv-clean').disabled = !it2.length || b.blocked;
+    const picked = cats.filter((c) => pv.selected.has(c.id));
+    view.querySelector('.mb-info').textContent = infoText();
+    LcinoDisc.set(sumBytes(picked));
+    $('#pv-clean').disabled = !picked.length || b.blocked;
   }));
   $('#pv-clean').onclick = async () => {
-    const items = selectedCats.flatMap((c) => c.items.map((i, idx) => ({
+    const items = cats.filter((c) => pv.selected.has(c.id)).flatMap((c) => c.items.map((i, idx) => ({
       id: i.id, path: i.path, sizeBytes: idx === 0 ? c.sizeBytes : 0
     })));
     const appName = BROWSER_APP[b.id] || b.name;
@@ -2376,24 +2298,23 @@ async function renderPrivacyTool() {
   };
 }
 
-function renderPrivacyPermissions(view) {
-  view.innerHTML = `
-    <div class="mgr-pane-title">App Permissions</div>
-    <div class="mgr-pane-desc">The permissions that matter most on macOS, each one managed by the system itself. Open a pane, see which apps have it, revoke what you don't recognize — LcinoCare can't read the private database, and it won't pretend to.</div>
-    ${PRIVACY_GUIDE.map((g) => `
+// Which apps may use the camera, the screen and so on. macOS keeps that list, so
+// these rows open the right page in System Settings.
+const permissionRows = () => `
+  <section class="kind">
+    <div class="kind-head"><h2>App permissions</h2></div>
+    <p>See which apps have each permission, and turn off the ones you do not recognize. This happens in System Settings.</p>
+    ${listCard(PRIVACY_GUIDE.map((g) => `
       <div class="mgr-item">
-        ${mgrTile(g.name, '#ff5fb0')}
+        ${mgrTile(g.name)}
         <div class="mi-info"><div class="mi-name">${esc(g.name)}</div><div class="mi-sub">${esc(g.why)}</div></div>
-        <button class="btn small primary" data-pg-open="${esc(g.url)}">Open</button>
-      </div>`).join('')}
-    <div class="mgr-note">These open <b>System Settings → Privacy &amp; Security</b> directly — revoking happens there, by you.</div>`;
-
-  view.querySelectorAll('[data-pg-open]').forEach((b) => b.onclick = () => window.lcino.openExternal(b.dataset.pgOpen));
-}
+        <button class="btn2" data-pg-open="${esc(g.url)}" aria-label="Open ${esc(g.name)} in System Settings">Open</button>
+      </div>`).join(''))}
+  </section>`;
+const wirePermissions = (view) => view.querySelectorAll('[data-pg-open]').forEach((b) => b.onclick = () => window.lcino.openExternal(b.dataset.pgOpen));
 
 async function refreshPrivacy() {
-  const view = $('#view-land-privacy');
-  view.innerHTML = '<div class="card empty"><div class="spinner"></div></div>';
+  $('#view-land-privacy').innerHTML = toolWait(pageTabs(PROTECT_TABS, 'privacy-tool', 'data-open-view'), { ...PV_HEAD, disc: 0 }, 'Looking through your browsers…');
   pv.data = await window.lcino.privacyScan();
   pv.selected.clear();
   renderPrivacyTool();
@@ -2403,66 +2324,53 @@ async function refreshPrivacy() {
 
 const si = { groups: null, scanned: 0, selected: new Set() };
 
+const SI_HEAD = { icon: 'clutter', title: 'Similar Images', desc: 'Photos in Pictures that look almost the same: bursts, exports and copies.' };
+
 function renderSimilarImages() {
   const view = $('#view-land-similar');
   if (si.groups === null) {
-    view.innerHTML = `
-      <div class="mgr two">
-        <div class="mgr-side"><button class="mgr-nav active">Similar Images</button></div>
-        <div class="mgr-items">
-          <div class="mgr-empty">
-            <svg viewBox="0 0 92 92" fill="none"><rect x="14" y="18" width="46" height="46" rx="9" fill="#e2f4f6" transform="rotate(-6 37 41)"/><rect x="32" y="26" width="46" height="46" rx="9" fill="#cdeaf0" transform="rotate(5 55 49)"/><circle cx="55" cy="49" r="9" fill="#8fd0dc"/></svg>
-            <div class="me-title">Find near-duplicate photos</div>
-            <div class="me-sub">LcinoCare hashes every image in Pictures and groups the ones that<br>look almost identical — bursts, exports, and copies. Trash-only cleanup.</div>
-            <div style="margin-top:16px"><button class="btn primary" id="si-scan">Scan Pictures</button></div>
-          </div>
-        </div>
-      </div>`;
+    view.innerHTML = toolPage({
+      tabs: clutterTabs('similar-images'), head: { ...SI_HEAD, disc: 0 },
+      body: '<p class="footnote">LcinoCare compares every image in your Pictures folder and puts the ones that look alike side by side. You choose which to remove.</p>',
+      info: 'Find similar photos', note: 'A scan only looks. Nothing is removed until you choose it.', button: '<button class="mgr-done" id="si-scan">Scan</button>'
+    });
     $('#si-scan').onclick = () => runSimilarScan();
     return;
   }
 
-  const all = si.groups.flatMap((g) => g.items);
-  const sel = all.filter((i) => si.selected.has(i.path));
-  const selBytes = sel.reduce((s, i) => s + (i.sizeBytes || 0), 0);
-
-  view.innerHTML = `
-    <div class="mgr two">
-      <div class="mgr-side">
-        <button class="mgr-nav active">Similar Images</button>
-        <button class="mgr-nav" id="si-rescan">↻ Rescan</button>
-      </div>
-      <div class="mgr-items">
-        <div class="mgr-pane-title">Similar Images</div>
-        <div class="mgr-pane-desc">${si.groups.length} similar group${si.groups.length === 1 ? '' : 's'} found in Pictures (${si.scanned} images hashed). The newest copy is suggested to keep — click any thumbnail to change what gets removed.</div>
-        ${si.groups.length ? si.groups.map((g) => `
-          <div class="si-group">
-            <div class="si-group-head">
-              <b>${g.items.length} similar</b>
-              <span>${fmtBytes(g.items.reduce((s, i) => s + i.sizeBytes, 0))} total · potential save ${fmtBytes(g.items.slice(1).reduce((s, i) => s + i.sizeBytes, 0))}</span>
-            </div>
-            <div class="si-thumbs">
-              ${g.items.map((i, idx) => `
-                <div class="si-thumb ${idx === 0 ? 'keep' : ''} ${si.selected.has(i.path) ? 'selected' : ''}" data-si-path="${esc(i.path)}" title="${esc(tilt(i.path))}">
-                  ${i.thumb ? `<img src="${i.thumb}" alt="" />` : '<span class="si-noimg">🖼</span>'}
-                  ${idx === 0 ? '<span class="si-keep">Keep</span>' : ''}
-                  ${si.selected.has(i.path) ? '<span class="si-sel">✕</span>' : ''}
-                </div>`).join('')}
-            </div>
-          </div>`).join('')
-        : '<div class="mgr-note">No similar images found — Pictures is tidy.</div>'}
-        <div class="mgr-bar">
-          <div class="mb-info">${sel.length ? `${sel.length} selected <span>|</span> ${fmtBytes(selBytes)}` : 'Nothing Selected'}</div>
-          <div class="mb-spacer"></div>
-          <button class="mgr-done" id="si-clean" ${sel.length ? '' : 'disabled'}>Move to Trash</button>
-        </div>
-      </div>
-    </div>`;
+  const sel = si.groups.flatMap((g) => g.items).filter((i) => si.selected.has(i.path));
+  keepScroll(view, () => {
+    view.innerHTML = toolPage({
+      tabs: clutterTabs('similar-images'),
+      head: { ...SI_HEAD, big: String(si.groups.length), sub: `group${si.groups.length === 1 ? '' : 's'} in ${si.scanned} photos`, disc: sumBytes(sel) },
+      body: si.groups.length ? '<p class="footnote">The newest photo in each group is kept. Click a photo to change that.</p>' + si.groups.map((g) => `
+        <div class="list-card si-group">
+          <div class="si-group-head">
+            <b>${g.items.length} similar</b>
+            <span>${fmtBytes(sumBytes(g.items))} together</span>
+          </div>
+          <div class="si-thumbs">
+            ${g.items.map((i, idx) => `
+              <button class="si-thumb ${idx === 0 ? 'keep' : ''} ${si.selected.has(i.path) ? 'selected' : ''}" data-si-path="${esc(i.path)}" aria-pressed="${si.selected.has(i.path)}" title="${esc(tilt(i.path))}">
+                ${i.thumb ? `<img src="${i.thumb}" alt="" />` : MODS.tile('files', 34)}
+                ${!si.selected.has(i.path) ? '<span class="si-keep">Keep</span>' : '<span class="si-sel">Remove</span>'}
+              </button>`).join('')}
+          </div>
+        </div>`).join('') : toolBlank('No similar images', 'Every photo in Pictures looks different.'),
+      info: sel.length ? `${fmtBytes(sumBytes(sel))} selected` : 'Nothing selected', note: sel.length ? `${sel.length} photo${sel.length > 1 ? 's' : ''}. ${TRASH_NOTE}` : 'Click the photos you want to remove.',
+      button: `<button class="btn2 big" id="si-rescan">New Scan</button><button class="mgr-done" id="si-clean" ${sel.length ? '' : 'disabled'}>Move to Trash</button>`
+    });
+  });
 
   view.querySelectorAll('.si-thumb').forEach((t) => t.onclick = () => {
     const p = t.dataset.siPath;
     if (si.selected.has(p)) si.selected.delete(p);
-    else si.selected.add(p);
+    else {
+      si.selected.add(p);
+      // one photo of each group always stays: picking the kept one keeps another
+      const group = si.groups.find((g) => g.items.some((i) => i.path === p)).items;
+      if (group.every((i) => si.selected.has(i.path))) si.selected.delete(group.find((i) => i.path !== p).path);
+    }
     renderSimilarImages();
   });
   $('#si-rescan').onclick = () => { si.groups = null; si.selected.clear(); renderSimilarImages(); };
@@ -2491,63 +2399,35 @@ async function runSimilarScan() {
 
 // ── security status (honest macOS protection report) ─────────────────────
 
-const PRIVACY_PANES = [
-  { name: 'Camera', url: 'x-apple.systempreferences:com.apple.preference.security?Privacy_Camera', why: 'See which apps can use your camera.' },
-  { name: 'Microphone', url: 'x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone', why: 'See which apps can listen.' },
-  { name: 'Screen Recording', url: 'x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture', why: 'Apps that can capture your screen.' },
-  { name: 'Full Disk Access', url: 'x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles', why: 'The most powerful grant — audit it.' },
-  { name: 'Accessibility', url: 'x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility', why: 'Apps that can control your Mac.' },
-  { name: 'Automation', url: 'x-apple.systempreferences:com.apple.preference.security?Privacy_Automation', why: 'Apps controlling other apps.' }
-];
-
 async function renderSecurityStatus() {
   const view = $('#view-land-secstatus');
-  view.innerHTML = '<div class="card empty"><div class="spinner"></div></div>';
+  const tabs = pageTabs(PROTECT_TABS, 'security-status', 'data-open-view');
+  const head = { icon: 'protection', title: 'Security Status', desc: 'The protection macOS already runs for you. This is a status report, not a virus scan.' };
+  view.innerHTML = toolWait(tabs, head);
   const r = await window.lcino.protectionStatus().catch(() => null);
-  if (!r || !r.ok) { view.innerHTML = '<div class="card empty">Could not read security status.</div>'; return; }
+  if (!r || !r.ok) { view.innerHTML = toolPage({ tabs, head, body: toolBlank('Could not check', 'macOS did not answer. Open this page again to retry.') }); return; }
   const { xprotect: xp, filevault: fv, firewall: fw, gatekeeper: gk } = r;
+  const off = [fv, fw, gk].filter((x) => x.available && x.on === false).length;
 
-  const stat = (on) => on === true ? '<span class="ss-val good">On</span>' : on === false ? '<span class="ss-val warn">Off</span>' : '<span class="ss-val">Unknown</span>';
-
-  view.innerHTML = `
-    <div class="mgr two">
-      <div class="mgr-side">
-        <button class="mgr-nav active">Security Status</button>
-        <button class="mgr-nav" data-ss-view="privacy-tool">Privacy Items</button>
-        <button class="mgr-nav" data-ss-view="protected">Safety Blocklist</button>
-      </div>
-      <div class="mgr-items">
-        <div class="mgr-pane-title">Built-in macOS Protection</div>
-        <div class="mgr-pane-desc">LcinoCare ships no antivirus — instead, here is the real, live state of the protection macOS already runs for you. All of it is managed by the system itself.</div>
-
-        <div class="ss-card ${xp.available ? '' : 'dim'}">
-          <div class="ss-head"><span class="ss-ico" style="background:linear-gradient(145deg,#ff5fb0,#a80b6b)">${MODS.glyph('protected', 18, '#fff')}</span><b>XProtect</b>${xp.signatures ? `<span class="mm-badge dim">v${esc(xp.signatures)}</span>` : ''}</div>
-          <p>Apple's built-in malware signature database — updated silently in the background by macOS.</p>
-          ${xp.lastUpdate ? `<p class="ss-meta">Last signature update: <b>${esc(xp.lastUpdate)}</b></p>` : ''}
-        </div>
-
-        <div class="ss-card ${fv.available ? '' : 'dim'}">
-          <div class="ss-head"><span class="ss-ico" style="background:linear-gradient(145deg,#5b8bff,#2440c8)">${MODS.glyph('protected', 18, '#fff')}</span><b>FileVault</b>${fv.available ? stat(fv.on) : ''}</div>
-          <p>Full-disk encryption for everything on your Mac. If your Mac is lost, your data stays yours.</p>
-          ${fv.available && !fv.on ? '<p class="ss-meta warn">Consider turning it on — System Settings → Privacy & Security → FileVault.</p>' : ''}
-        </div>
-
-        <div class="ss-card ${fw.available ? '' : 'dim'}">
-          <div class="ss-head"><span class="ss-ico" style="background:linear-gradient(145deg,#4ade80,#0a8f8f)">${MODS.glyph('shield', 18, '#fff')}</span><b>Firewall</b>${fw.available ? stat(fw.on) : ''}</div>
-          <p>Blocks unwanted incoming network connections. Recommended: On.</p>
-          ${fw.available && !fw.on ? '<p class="ss-meta warn">System Settings → Network → Firewall → turn it on.</p>' : ''}
-        </div>
-
-        <div class="ss-card ${gk.available ? '' : 'dim'}">
-          <div class="ss-head"><span class="ss-ico" style="background:linear-gradient(145deg,#ffb84f,#d1490f)">${MODS.glyph('applications', 18, '#fff')}</span><b>Gatekeeper</b>${gk.available ? stat(gk.on) : ''}</div>
-          <p>Keeps unverified software from launching without your explicit say-so.</p>
-        </div>
-
-        <div class="mgr-note">Honest note: this is a <b>status report</b>, not a virus scan. macOS already scans for known malware with these very tools — LcinoCare won't pretend to duplicate that.</div>
-      </div>
-    </div>`;
-
-  view.querySelectorAll('[data-ss-view]').forEach((b) => b.onclick = () => showView(b.dataset.ssView));
+  const row = (icon, name, x, text, fix) => {
+    const on = x.available ? x.on : null;
+    const state = on === true ? 'On' : on === false ? 'Off' : 'Unknown';
+    return `
+      <div class="list-row">
+        ${MODS.tile(icon)}
+        <div class="lr-text"><b>${name}</b><span>${text}</span>${on === false ? `<span class="fix">${fix}</span>` : ''}</div>
+        <span class="state ${on === true ? 'good' : on === false ? 'warn' : ''}">${state}</span>
+      </div>`;
+  };
+  view.innerHTML = toolPage({
+    tabs, head: { ...head, big: off ? `${off} off` : 'All on', sub: 'of 3 switches' },
+    body: listCard([
+      row('protection', 'Firewall', fw, 'Blocks incoming connections you did not ask for.', 'Turn it on in System Settings → Network → Firewall.'),
+      row('protected', 'FileVault', fv, 'Encrypts your disk, so a lost Mac does not mean lost data.', 'Turn it on in System Settings → Privacy &amp; Security → FileVault.'),
+      row('applications', 'Gatekeeper', gk, 'Stops apps from unknown developers until you allow them.', 'Turn it on in System Settings → Privacy &amp; Security.'),
+      `<div class="list-row">${MODS.tile('shield')}<div class="lr-text"><b>XProtect</b><span>Apple's list of known malware. macOS updates it by itself.${xp.lastUpdate ? ` Last update: ${esc(xp.lastUpdate)}.` : ''}</span></div>${xp.signatures ? `<span class="state">Version ${esc(xp.signatures)}</span>` : ''}</div>`
+    ].join(''))
+  });
 }
 
 // ── shredder tool ────────────────────────────────────────────────────────
@@ -2556,44 +2436,31 @@ const sh = { picked: null };
 
 function renderShredder() {
   const view = $('#view-land-shredder');
-  const t = MODS.byId('tools').theme;
   const picked = sh.picked || [];
-  const total = picked.reduce((s, p) => s + (p.sizeBytes || 0), 0);
+  const total = sumBytes(picked);
 
-  view.innerHTML = `
-    <div class="tools-wrap" style="--m-from:${t.from};--m-to:${t.to};--m-deep:${t.deep};--m-pill:${t.pill}">
-      <h1 class="ml-title">Shredder</h1>
-      <p class="ml-tagline">Overwrites file contents with random bytes before removal. For documents with secrets — tax files, contracts, keys.</p>
-      <div class="mgr-note" style="max-width:640px">Honest caveat: on modern APFS drives with snapshots, shredding is <b>best-effort</b>, not a guarantee. The safest option for truly sensitive files is full-disk encryption (FileVault) — which LcinoCare can check for you in Security Status.</div>
-      <div class="tools-search">
-        <button class="btn primary" id="sh-pick" style="width:100%">Choose Files to Shred…</button>
-      </div>
-      ${picked.length ? `
-      <div class="mgr-items" style="padding:12px 0 0;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);margin-top:14px">
-        ${picked.map((p) => `
-          <div class="mgr-item">
-            ${mgrTile(p.name, '#ff453a')}
-            <div class="mi-info"><div class="mi-name">${esc(p.name)}</div><div class="mi-sub">${esc(tilt(p.path))}</div></div>
-            <div class="mi-size">${fmtBytes(p.sizeBytes)}</div>
-            <button class="mi-sparkle" data-sh-remove="${esc(p.path)}" title="Remove from list">✕</button>
-          </div>`).join('')}
-        <div class="mgr-bar">
-          <div class="mb-info">${picked.length} file${picked.length > 1 ? 's' : ''} <span>|</span> ${fmtBytes(total)}</div>
-          <div class="mb-spacer"></div>
-          <button class="mgr-done" id="sh-run">Shred Permanently</button>
-        </div>
-      </div>` : ''}
-    </div>`;
+  view.innerHTML = toolPage({
+    head: { icon: 'protected', title: 'Shredder', desc: 'Writes random data over a file before removing it. For papers with secrets: tax files, contracts, keys.', ...(picked.length ? { big: fmtBytes(total), sub: `in ${picked.length} file${picked.length > 1 ? 's' : ''}` } : {}) },
+    body: `
+      ${picked.length ? listCard(picked.map((p) => `
+        <div class="mgr-item">
+          ${mgrTile(p.name)}
+          <div class="mi-info"><div class="mi-name">${esc(p.name)}</div><div class="mi-sub">${esc(tilt(p.path))}</div></div>
+          <div class="mi-size">${fmtBytes(p.sizeBytes)}</div>
+          <button class="mi-sparkle" data-sh-remove="${esc(p.path)}" title="Remove from list" aria-label="Remove ${esc(p.name)} from the list">✕</button>
+        </div>`).join('')) : ''}
+      <p class="footnote">On modern Macs shredding is a best effort, not a guarantee, because macOS may keep older copies in snapshots. FileVault protects secret files better. You can check it in Security Status.</p>`,
+    info: picked.length ? `${picked.length} file${picked.length > 1 ? 's' : ''} ready` : 'No files chosen',
+    note: picked.length ? 'Shredded files cannot be brought back, not even from the Trash.' : 'Nothing is removed until you confirm.',
+    button: picked.length
+      ? '<button class="btn2 big" id="sh-pick">Choose Again</button><button class="mgr-done" id="sh-run">Shred</button>'
+      : '<button class="mgr-done" id="sh-pick">Choose Files</button>'
+  });
 
   $('#sh-pick').onclick = async () => {
-    const paths = await window.lcino.shredderPick();
-    if (!paths || !paths.length) return;
-    const metas = await Promise.all(paths.map(async (p) => {
-      let sizeBytes = 0; let name = p.split('/').pop();
-      try { const st = await (require('fs')).promises.stat(p); sizeBytes = st.size; name = p.split('/').pop(); } catch { /* gone */ }
-      return { path: p, name, sizeBytes };
-    }));
-    sh.picked = metas;
+    const files = await window.lcino.shredderPick();
+    if (!files || !files.length) return;
+    sh.picked = files; // [{ path, name, sizeBytes }]
     renderShredder();
   };
   view.querySelectorAll('[data-sh-remove]').forEach((b) => b.onclick = () => {
@@ -2624,15 +2491,17 @@ function renderShredder() {
 
 const ut = { data: null, busy: null, progress: '' }; // busy: path of the app being updated
 
+const UT_HEAD = { icon: 'applications', title: 'App Updater', desc: 'New versions, read straight from each app developer. LcinoCare can install them for you.' };
+
 function renderUpdates() {
   const view = $('#view-land-updates');
   if (!view) return; // an update can finish after the user left this page
   if (!ut.data) { runUpdatesScan(); return; }
   const { apps, updates, withFeed, noFeed } = ut.data;
 
-  const row = (a, dim = false) => `
-    <div class="mgr-item" style="${dim ? 'opacity:.62' : ''}">
-      ${mgrTile(a.name, a.hasUpdate ? '#ff9f0a' : '#30d158')}
+  const row = (a) => `
+    <div class="mgr-item">
+      ${mgrTile(a.name)}
       <div class="mi-info">
         <div class="mi-name">${esc(a.name)} <span class="app-ver">${esc(a.version)}${a.hasUpdate ? ' → ' + esc(a.latest) : ''}</span></div>
         <div class="mi-sub">${a.hasUpdate ? 'New version from the app\'s own developer' : a.upcoming ? `Version ${esc(a.upcoming)} is listed, but its developer hasn't released it yet` : a.hasFeed ? 'Up to date with its update feed' : 'No public update feed — updates manually'}</div>
@@ -2643,33 +2512,19 @@ function renderUpdates() {
   const outdated = apps.filter((a) => a.hasUpdate);
   const fresh = apps.filter((a) => a.hasFeed && !a.hasUpdate);
 
-  view.innerHTML = `
-    <div class="mgr two">
-      <div class="mgr-side">
-        <button class="mgr-nav active">App Updater</button>
-        <button class="mgr-nav" data-ut-view="apps">Applications</button>
-        <button class="mgr-nav" data-ut-view="downloads-tool">Downloads</button>
-      </div>
-      <div class="mgr-items">
-        <div class="mgr-pane-title">App Updater</div>
-        <div class="mgr-pane-desc">LcinoCare checks the update feed each app publishes about itself (Sparkle). No invented version numbers, no fake alerts — what the developer advertises is what you see.</div>
-        <div class="mgr-controls">
-          <span class="mgr-note" style="margin:0">${withFeed} app${withFeed === 1 ? '' : 's'} with a public feed · ${noFeed} update manually</span>
-          <button class="mgr-select" id="ut-rescan">↻ Rescan</button>
-        </div>
-        ${outdated.length ? `
-          <div class="section-head" style="margin:6px 2px 8px"><h3 style="font-size:14px">Update available (${outdated.length})</h3></div>
-          ${outdated.map((a) => row(a)).join('')}` : `
-          <div class="mgr-note" style="margin-bottom:14px">✓ Everything with a public feed is up to date.</div>`}
-        ${fresh.length ? `
-          <div class="section-head" style="margin:14px 2px 8px"><h3 style="font-size:14px">Up to date (${fresh.length})</h3></div>
-          ${fresh.map((a) => row(a, true)).join('')}` : ''}
-        ${noFeed ? `<div class="mgr-note" style="margin-top:14px">${noFeed} app${noFeed === 1 ? '' : 's'} don't publish a checkable feed — they update themselves or through the App Store. LcinoCare won't guess for them.</div>` : ''}
-      </div>
-    </div>`;
+  const block = (title, list) => (list.length ? `<section class="kind"><div class="kind-head"><h2>${title}</h2></div>${listCard(list.map(row).join(''))}</section>` : '');
+  view.innerHTML = toolPage({
+    tabs: pageTabs(APP_TABS, 'updates-tool', 'data-open-view'),
+    head: { ...UT_HEAD, big: String(outdated.length), sub: outdated.length === 1 ? 'update ready' : 'updates ready' },
+    body: `
+      ${block('Update available', outdated)}
+      ${block('Up to date', fresh)}
+      ${noFeed ? `<p class="footnote">${noFeed} other app${noFeed === 1 ? ' does' : 's do'} not say where to check for updates. ${noFeed === 1 ? 'It updates itself' : 'They update themselves'} or through the App Store.</p>` : ''}`,
+    info: outdated.length ? `${outdated.length} update${outdated.length > 1 ? 's' : ''} available` : 'Everything we could check is up to date', note: `${withFeed} app${withFeed === 1 ? '' : 's'} checked.`,
+    button: '<button class="btn2 big" id="ut-rescan">Check Again</button>'
+  });
 
   view.querySelectorAll('[data-ut-install]').forEach((b) => b.onclick = () => confirmAppUpdate(b.dataset.utInstall));
-  view.querySelectorAll('[data-ut-view]').forEach((b) => b.onclick = () => showView(b.dataset.utView));
   $('#ut-rescan').onclick = () => { if (!ut.busy) runUpdatesScan(); };
 }
 
@@ -2713,8 +2568,7 @@ window.lcino.onAppUpdateProgress?.((e) => {
 });
 
 async function runUpdatesScan() {
-  const view = $('#view-land-updates');
-  view.innerHTML = '<div class="card empty"><div class="spinner"></div></div>';
+  $('#view-land-updates').innerHTML = toolWait(pageTabs(APP_TABS, 'updates-tool', 'data-open-view'), UT_HEAD, 'Asking each app developer…');
   ut.data = await window.lcino.updatesScan();
   renderUpdates();
 }
@@ -2839,16 +2693,14 @@ async function renderClutter() {
     const top = entries.filter((e) => e.sizeBytes > 1024 * 1024).slice(0, 18);
     const box = 620;
     const bubbles = packBubbles(top, box);
-    const hueBase = 272;
     const svg = bubbles.length ? `
       <svg width="${box}" height="${box}" viewBox="0 0 ${box} ${box}">
+        <defs>${[['#ff9ada', '#d42aa4', '#650c6e'], ['#c9b1ff', '#8b5cf6', '#3d1a86'], ['#a98cf5', '#5b2bb8', '#260f58']].map((c, i) => `<radialGradient id="ball${i}" cx=".34" cy=".26" r=".85"><stop offset="0" stop-color="${c[0]}"/><stop offset=".42" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[2]}"/></radialGradient>`).join('')}</defs>
         ${bubbles.map((b) => {
-          const hue = hueBase + (b.rank % 6) * 14;
-          const light = 60 - Math.min(18, b.rank * 1.4);
           const label = b.r > 34 ? `<text x="${b.x}" y="${b.y + (b.r > 48 ? -2 : 4)}" text-anchor="middle" fill="rgba(255,255,255,.95)" font-size="${Math.min(15, Math.max(10, b.r / 4.4))}" font-weight="700" font-family="system-ui">${esc(b.name.length > Math.floor(b.r / 5.2) ? b.name.slice(0, Math.max(3, Math.floor(b.r / 5.2)) - 1) + '…' : b.name)}</text>` : '';
           const sizeLbl = b.r > 52 ? `<text x="${b.x}" y="${b.y + 15}" text-anchor="middle" fill="rgba(255,255,255,.75)" font-size="11" font-weight="600" font-family="system-ui">${fmtBytes(b.sizeBytes)}</text>` : '';
           return `<g class="bubble" data-path="${esc(b.path)}" data-name="${esc(b.name)}" data-size="${b.sizeBytes}">
-            <circle cx="${b.x}" cy="${b.y}" r="${b.r}" fill="hsl(${hue} 72% ${light}%)" opacity="0.92">
+            <circle cx="${b.x}" cy="${b.y}" r="${b.r}" fill="url(#ball${b.rank ? 1 + (b.rank % 2) : 0})">
               <title>${esc(b.name)} — ${fmtBytes(b.sizeBytes)}</title>
             </circle>
             ${label}${sizeLbl}
@@ -2891,10 +2743,10 @@ async function renderClutter() {
       </div>`;
     view.innerHTML = `
       <div class="section-head">
-        <h2>Space Lens — what's eating <span id="clutter-loc-name">${esc(sl.name)}</span></h2>
+        <h2>Folder sizes</h2>
         <div class="actions">
-          <button class="mgr-select" id="clutter-loc" style="border:1px solid var(--card-border);border-radius:9px">📁 <b>${esc(sl.name)}</b> <svg width="10" height="7" viewBox="0 0 10 7" style="color:var(--acc)"><path d="M1 1.5l4 4 4-4" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg></button>
-          <button class="btn small" id="clutter-rescan">↻ Remap</button>
+          <button class="mgr-select" id="clutter-loc"><b>${esc(sl.name)}</b> <svg width="10" height="7" viewBox="0 0 10 7" style="color:var(--acc)"><path d="M1 1.5l4 4 4-4" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg></button>
+          <button class="btn small" id="clutter-rescan">Map Again</button>
         </div>
       </div>
       <div class="clutter-stage" id="clutter-stage">${svg}${progressLine}${emptyNote}${smallNote}</div>
@@ -2933,10 +2785,10 @@ async function renderClutter() {
   clutterPartial = [];
   view.innerHTML = `
     <div class="section-head">
-      <h2>Space Lens — what's eating <span id="clutter-loc-name">${esc(sl.name)}</span></h2>
+      <h2>Folder sizes</h2>
       <div class="actions">
-        <button class="mgr-select" id="clutter-loc" style="border:1px solid var(--card-border);border-radius:9px">📁 <b>${esc(sl.name)}</b> <svg width="10" height="7" viewBox="0 0 10 7" style="color:var(--acc)"><path d="M1 1.5l4 4 4-4" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg></button>
-        <button class="btn small" id="clutter-rescan">↻ Remap</button>
+        <button class="mgr-select" id="clutter-loc"><b>${esc(sl.name)}</b> <svg width="10" height="7" viewBox="0 0 10 7" style="color:var(--acc)"><path d="M1 1.5l4 4 4-4" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg></button>
+        <button class="btn small" id="clutter-rescan">Map Again</button>
       </div>
     </div>
     <div class="clutter-stage" id="clutter-stage">
@@ -3034,26 +2886,34 @@ async function renderStartup() {
 
 // ── duplicates view ───────────────────────────────────────────────────────
 
+const DUP_HEAD = { icon: 'duplicates', title: 'Duplicates', desc: 'Files with exactly the same content in Documents, Desktop, Downloads, Movies and Pictures.' };
+
 async function renderDuplicates() {
   const view = $('#view-duplicates');
   if (!state.dupes) {
     view.innerHTML = `
-      <div class="card">
-        <h3>Find duplicate files</h3>
-        <div class="sub">Exact matches only — verified by checksum, never guesswork. Photos, videos, archives: anything ≥ the size below.</div>
-        <div style="display:flex;gap:10px;align-items:center">
-          <label>Minimum size (MB): <input id="dup-min" type="number" value="10" min="1" style="width:70px;padding:5px 8px;border:1px solid var(--card-border);border-radius:7px;background:var(--input-bg);color:var(--text);font:inherit"></label>
-          <button class="btn primary" id="dup-scan">Scan for Duplicates</button>
+      <div class="page">
+        <div class="page-body">
+          ${clutterTabs('duplicates')}
+          ${pageHead({ ...DUP_HEAD, disc: 0 })}
+          <div class="list-card">
+            <label class="list-row">
+              <span class="lr-text"><b>Smallest file to compare</b><span>Smaller files are skipped. A lower number takes longer.</span></span>
+              <span class="num-field"><input id="dup-min" type="number" value="10" min="1"> MB</span>
+            </label>
+          </div>
+          <p class="footnote">Copies that apps keep for themselves are listed under Cleanup, in Duplicate Copies.</p>
         </div>
-        <div class="m-note" style="margin-top:10px">Runtime copies kept by apps (the identical-folder kind) live in <b>Smart Clean → Duplicate Copies</b>.</div>
+        ${pageFoot('Find duplicate files', 'A scan only looks. Nothing is removed until you choose it.', '<button class="mgr-done" id="dup-scan">Scan</button>')}
       </div>`;
     $('#dup-scan').onclick = async () => {
       const minSizeMB = Math.max(1, parseInt($('#dup-min').value, 10) || 10);
+      $('#dup-scan').disabled = true;
       showWorkingPill('Collecting files…');
       const result = await window.lcino.findDuplicates({ minSizeMB });
       hideWorkingPill();
       state.dupes = result;
-      renderDuplicates();
+      if (currentView === 'duplicates') renderDuplicates();
     };
     return;
   }
@@ -3067,45 +2927,45 @@ async function renderDuplicates() {
     return items;
   };
 
+  const footText = () => {
+    const items = selectedItems();
+    return items.length ? [`${fmtBytes(items.reduce((s, i) => s + i.sizeBytes, 0))} selected`, `${items.length} cop${items.length > 1 ? 'ies' : 'y'}. The file marked Keep is never touched.`] : ['Nothing selected', 'Tick the copies you want to remove.'];
+  };
   view.innerHTML = `
-    <div class="section-head">
-      <h2>Duplicate files — ${groups.length} groups · ${fmtBytes(wastedBytes)} wasted</h2>
-      <div class="actions"><button class="btn small" id="dup-rescan">↻ New Scan</button></div>
-    </div>
-    ${groups.length ? `
-      <div id="dup-list">
-        ${groups.map((g, gi) => `
-          <div class="dup-group">
-            <div class="dup-head">📌 ${esc(baseName(g.keep))} <span class="size">${fmtBytes(g.sizeBytes)} × ${g.duplicates.length + 1}${g.confirmed ? '' : ' · likely (too large to checksum)'}</span></div>
-            <div class="dup-keep">✓ Keeping (newest) <span class="path" title="${esc(tilt(g.keep))}">${esc(shortPath(g.keep))}</span></div>
+    <div class="page">
+      <div class="page-body">
+        ${clutterTabs('duplicates')}
+        ${pageHead({ ...DUP_HEAD, big: fmtBytes(wastedBytes), sub: `in extra copies of ${groups.length} file${groups.length === 1 ? '' : 's'}`, disc: sumBytes(selectedItems()) })}
+        ${groups.length ? groups.map((g) => `
+          <div class="list-card dup">
+            <div class="list-row item">
+              <span class="lr-keep">Keep</span>
+              <div class="lr-text"><b>${esc(baseName(g.keep))}</b><span class="one" title="${esc(tilt(g.keep))}">${esc(shortPath(g.keep))}</span></div>
+              <div class="lr-size">${fmtBytes(g.sizeBytes)} each${g.confirmed ? '' : '<small>Likely the same; too large to compare fully</small>'}</div>
+            </div>
             ${g.duplicates.map((p) => `
-              <div class="row" style="padding:6px 14px">
-                <input type="checkbox" class="dup-check" data-path="${esc(p)}" data-size="${g.sizeBytes}" ${state.selectedDupes.has(p) ? 'checked' : ''}>
-                <div class="info"><div class="path" title="${esc(tilt(p))}">${esc(shortPath(p))}</div></div>
-                <button class="btn small" data-reveal="${esc(p)}">Show</button>
-              </div>`).join('')}
-          </div>`).join('')}
+              <label class="list-row item">
+                <span class="lr-check"><input type="checkbox" class="dup-check" data-path="${esc(p)}" aria-label="Select ${esc(baseName(p))}" ${state.selectedDupes.has(p) ? 'checked' : ''}></span>
+                <span class="lr-text"><b>${esc(baseName(p))}</b><span class="one" title="${esc(tilt(p))}">${esc(shortPath(p))}</span></span>
+                <button class="mi-sparkle" data-reveal="${esc(p)}" title="Show in Finder" aria-label="Show in Finder">${Icons.glyph('folder', 16, 'currentColor')}</button>
+              </label>`).join('')}
+          </div>`).join('') : `<div class="blank">${MODS.tile('shield', 52)}<b>No duplicates found</b><span>Every file in your Documents, Desktop, Downloads, Movies and Pictures is unique.</span></div>`}
       </div>
-      <div class="action-bar">
-        <div class="ab-info"><span id="dup-count">0</span> selected · <span id="dup-size">0 B</span>
-          <small>Duplicates go to Trash — the kept original is never touched.</small></div>
-        <button class="btn primary" id="dup-clean">Move Duplicates to Trash</button>
-      </div>` : `
-      <div class="card empty"><div class="e-icon">✨</div>
-        <div class="e-title">No duplicates found</div>Every file in your Documents, Desktop, Downloads, Movies and Pictures is unique.</div>`}
-  `;
+      ${pageFoot(...footText(), `<button class="btn2 big" id="dup-rescan">New Scan</button>${groups.length ? `<button class="mgr-done" id="dup-clean" ${selectedItems().length ? '' : 'disabled'}>Move to Trash</button>` : ''}`)}
+    </div>`;
 
   $('#dup-rescan') && ($('#dup-rescan').onclick = () => { state.dupes = null; renderDuplicates(); });
   view.querySelectorAll('.dup-check').forEach((cb) => {
     cb.addEventListener('change', () => {
       if (cb.checked) state.selectedDupes.add(cb.dataset.path);
       else state.selectedDupes.delete(cb.dataset.path);
-      const items = selectedItems();
-      $('#dup-count').textContent = `${items.length}`;
-      $('#dup-size').textContent = fmtBytes(items.reduce((s, i) => s + i.sizeBytes, 0));
+      const [title, sub] = footText();
+      view.querySelector('.foot-text').innerHTML = `<b>${title}</b><span>${sub}</span>`;
+      $('#dup-clean').disabled = !selectedItems().length;
+      LcinoDisc.set(sumBytes(selectedItems()));
     });
   });
-  view.querySelectorAll('[data-reveal]').forEach((b) => b.onclick = () => window.lcino.reveal(b.dataset.reveal));
+  view.querySelectorAll('[data-reveal]').forEach((b) => b.onclick = (e) => { e.preventDefault(); window.lcino.reveal(b.dataset.reveal); });
   const dupCleanBtn = $('#dup-clean');
   if (dupCleanBtn) dupCleanBtn.onclick = () => {
     const items = selectedItems();
@@ -3118,49 +2978,46 @@ async function renderDuplicates() {
 
 async function renderFiles() {
   const view = $('#view-files');
-  if (!state.scan) { view.innerHTML = emptyScan(); bindScanButton(view); return; }
+  const head = { icon: 'files', title: 'Large Files', desc: 'The biggest files in your home folder, largest first. Check a file in Finder before you remove it.' };
+  if (!state.scan) {
+    view.innerHTML = `<div class="page"><div class="page-body">${clutterTabs('files')}${pageHead({ ...head, disc: 0 })}</div>${pageFoot('No scan yet', 'A scan only looks. Nothing is removed until you choose it.', '<button class="mgr-done" id="empty-scan-btn">Scan</button>')}</div>`;
+    bindScanButton(view);
+    return;
+  }
   const threshold = state.filesThresholdMB;
   const files = state.scan.largeFiles.filter((f) => f.sizeBytes >= threshold * 1048576);
+  const chosen = () => files.filter((f) => state.selectedFiles.has(f.path));
+  const footText = () => {
+    const sel = chosen();
+    return sel.length ? [`${fmtBytes(sel.reduce((s, f) => s + f.sizeBytes, 0))} selected`, `${sel.length} file${sel.length > 1 ? 's' : ''}. ${TRASH_NOTE}`] : ['Nothing selected', 'Tick the files you no longer need.'];
+  };
 
-  view.innerHTML = `
-    <div class="section-head">
-      <h2>Large files ≥ ${threshold} MB</h2>
-      <div class="actions">
-        <label style="font-size:12px;color:var(--text-2)">Min size (MB)
-          <input id="files-threshold" type="number" value="${threshold}" min="1" style="width:64px;padding:4px 8px;border:1px solid var(--card-border);border-radius:7px;background:var(--input-bg);color:var(--text);font:inherit;margin-left:6px">
-        </label>
-      </div>
-    </div>
-    <div class="card">
-      ${files.length ? `
-      <table class="tbl">
-        <thead><tr><th style="width:30px"></th><th>File</th><th>Type</th><th>Size</th><th>Modified</th><th></th></tr></thead>
-        <tbody>
-          ${files.map((f) => `
-            <tr>
-              <td><input type="checkbox" class="file-check" data-path="${esc(f.path)}" data-size="${f.sizeBytes}" ${state.selectedFiles.has(f.path) ? 'checked' : ''}></td>
-              <td style="font-weight:500">${esc(baseName(f.path))}<div class="path" style="color:var(--text-3);font-size:11px" title="${esc(tilt(f.path))}">${esc(shortPath(f.path, 70))}</div></td>
-              <td>${f.kind}</td>
-              <td>${fmtBytes(f.sizeBytes)}</td>
-              <td>${fmtDate(f.mtimeMs)}</td>
-              <td><button class="btn small" data-reveal="${esc(f.path)}">Show</button></td>
-            </tr>`).join('')}
-        </tbody>
-      </table>` : `<div class="empty"><div class="e-icon">📦</div><div class="e-title">Nothing over ${threshold} MB</div></div>`}
-    </div>
-    <div class="action-bar">
-      <div class="ab-info"><span id="files-count">0</span> selected · <span id="files-size">0 B</span>
-        <small>Check the file in Finder (Show) before deleting — LcinoCare only moves to Trash.</small></div>
-      <button class="btn primary" id="files-clean">Move to Trash</button>
-    </div>
-  `;
+  keepScroll(view, () => {
+    view.innerHTML = `
+      <div class="page">
+        <div class="page-body">
+          ${clutterTabs('files')}
+          ${pageHead({ ...head, big: fmtBytes(files.reduce((s, f) => s + f.sizeBytes, 0)), sub: `in ${files.length} file${files.length === 1 ? '' : 's'}`, disc: sumBytes(chosen()) })}
+          <div class="kind-head"><h2>Files over ${threshold} MB</h2><label class="num-field">At least <input id="files-threshold" type="number" value="${threshold}" min="1"> MB</label></div>
+          ${files.length ? `<div class="list-card">${files.map((f) => `
+            <label class="list-row item">
+              <span class="lr-check"><input type="checkbox" class="file-check" data-path="${esc(f.path)}" aria-label="Select ${esc(baseName(f.path))}" ${state.selectedFiles.has(f.path) ? 'checked' : ''}></span>
+              <span class="lr-text"><b class="one">${esc(baseName(f.path))}</b><span class="one" title="${esc(tilt(f.path))}">${esc(shortPath(f.path, 70))}</span></span>
+              <span class="lr-date">${fmtDate(f.mtimeMs)}</span>
+              <button class="mi-sparkle" data-reveal="${esc(f.path)}" title="Show in Finder" aria-label="Show in Finder">${Icons.glyph('folder', 16, 'currentColor')}</button>
+              <span class="lr-size">${fmtBytes(f.sizeBytes)}</span>
+            </label>`).join('')}</div>` : `<div class="blank">${MODS.tile('shield', 52)}<b>Nothing over ${threshold} MB</b><span>Try a lower number to see smaller files.</span></div>`}
+        </div>
+        ${pageFoot(...footText(), `<button class="mgr-done" id="files-clean" ${chosen().length ? '' : 'disabled'}>Move to Trash</button>`)}
+      </div>`;
+  });
 
   const refresh = () => {
-    const sel = files.filter((f) => state.selectedFiles.has(f.path));
-    $('#files-count').textContent = `${sel.length}`;
-    $('#files-size').textContent = fmtBytes(sel.reduce((s, f) => s + f.sizeBytes, 0));
+    const [title, sub] = footText();
+    view.querySelector('.foot-text').innerHTML = `<b>${title}</b><span>${sub}</span>`;
+    $('#files-clean').disabled = !chosen().length;
+    LcinoDisc.set(sumBytes(chosen()));
   };
-  refresh();
   view.querySelectorAll('.file-check').forEach((cb) => {
     cb.addEventListener('change', () => {
       if (cb.checked) state.selectedFiles.add(cb.dataset.path);
@@ -3168,7 +3025,7 @@ async function renderFiles() {
       refresh();
     });
   });
-  view.querySelectorAll('[data-reveal]').forEach((b) => b.onclick = () => window.lcino.reveal(b.dataset.reveal));
+  view.querySelectorAll('[data-reveal]').forEach((b) => b.onclick = (e) => { e.preventDefault(); window.lcino.reveal(b.dataset.reveal); });
   $('#files-threshold').addEventListener('change', (e) => {
     state.filesThresholdMB = Math.max(1, parseInt(e.target.value, 10) || 10);
     renderFiles();
@@ -3479,7 +3336,7 @@ async function renderSpeed() {
             <h3 style="margin-bottom:2px">Auto-refresh</h3>
             <div class="sub" style="margin:0">Live every 3 seconds while this view is open.</div>
           </div>
-          <button class="btn small" id="speed-refresh">↻ Refresh now</button>
+          <button class="btn small" id="speed-refresh">Refresh</button>
         </div>
       </div>
       <div class="speed-cols">
@@ -3620,12 +3477,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   // inject brand + build the module sidebar from the registry
   $('#brand-logo-holder').innerHTML = Icons.brandLogo(30);
   const nav = $('#nav');
-  nav.innerHTML = MODS.MODULES.map((m) => `
+  nav.innerHTML = '<i id="nav-pill"></i>' + MODS.MODULES.map((m) => `
     <button class="nav-item" data-view="${m.id}" title="${esc(m.nav || m.title)}">
       <span class="nav-ico"></span><span class="nav-label">${esc(m.nav || m.title)}</span>
     </button>`).join('');
   $$('#nav .nav-item').forEach((b) => {
-    b.querySelector('.nav-ico').innerHTML = MODS.navTile(MODS.byId(b.dataset.view), 28);
+    b.querySelector('.nav-ico').innerHTML = MODS.glyph(b.dataset.view, 18, 'currentColor');
     b.addEventListener('click', () => showView(b.dataset.view));
   });
 
@@ -3646,23 +3503,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!$('#search-wrap').contains(e.target)) $('#search-results').classList.add('hidden');
   });
 
-  // Overhang window: the panel stops short of the window bottom so the round
-  // action button can hang half outside it. The button is position:fixed and
-  // centred over the content area, which starts after the sidebar — whose
-  // width changes between full and rail modes — so keep --sidebar-w current.
-  if (window.lcino.overhangWindow) {
-    document.body.classList.add('overhang');
-    const sidebar = $('#sidebar');
-    const syncSidebar = () => document.documentElement.style.setProperty('--sidebar-w', `${sidebar.getBoundingClientRect().width}px`);
-    new ResizeObserver(syncSidebar).observe(sidebar);
-    syncSidebar();
-    window.lcino.onFullscreen((on) => document.body.classList.toggle('fullscreen', on));
-  }
-
   const info = await window.lcino.appInfo();
   $('#sidebar-version').innerHTML = `LcinoCare v${esc(info.version)}<br>${esc(info.slogan)}`;
 
   showView('smart');
+  window.lcino.health().then((h) => window.LcinoDisc.setDisk(h.disk)).catch(() => { /* the disc keeps its neutral shape */ });
   // No automatic scan on launch — Smart Care's landing invites the first Scan.
   if (window.LcinoOnboarding && window.LcinoOnboarding.shouldShow()) {
     window.LcinoOnboarding.show(() => { /* landing awaits the first Scan */ });

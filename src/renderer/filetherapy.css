@@ -1,23 +1,6 @@
-/* LcinoCare — File Therapy. Builds on the .mgr manager layout. */
+/* LcinoCare — File Therapy. Colors come from theme.css. */
 
-body[data-view="filetherapy"] {
-  --acc: #c97a0a; --acc-deep: #8a4a05; --acc-soft: rgba(201, 122, 10, 0.14); --acc-glow: rgba(217, 138, 18, 0.4);
-}
-/* The landing sets data-theme too, so only the manager page gets this frame. */
-body[data-view="filetherapy"]:not(.landing-mode) #content {
-  display: flex; flex-direction: column; padding: 4px 24px 20px;
-}
-
-/* .mgr repeated so these win over the forced light/dark rules in smartcare.css */
-.mgr.mgr.ft { color-scheme: light dark; --mgr-accent: #b5650a; --mgr-pill: #fcebcb; --mgr-done-dim: #e6cfa8; }
-@media (prefers-color-scheme: dark) {
-  .mgr.mgr.ft { --mgr-accent: #ffb84d; --mgr-pill: rgba(255, 184, 77, 0.2); --mgr-done-dim: #5a4526; }
-}
-.ft .mgr-done {
-  background: linear-gradient(180deg, #bd6b0c, #8a4a05);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 5px 14px rgba(181, 101, 10, 0.35);
-}
-.ft .mgr-done:disabled { background: var(--mgr-done-dim); box-shadow: none; }
+.mgr.ft { color-scheme: light dark; }
 .ft .mgr-items { padding-bottom: 92px; }
 .ft-bar-main { left: 232px; }
 @media (max-width: 1060px) { .ft-bar-main { left: 200px; } }
@@ -154,10 +137,3 @@ label.ft-folder-head { cursor: pointer; }
 /* shrink images, video to MP3 */
 .ft-sizes { flex-shrink: 0; font-size: 12.5px; color: var(--mgr-text-2); font-variant-numeric: tabular-nums; }
 .ft-sizes b { color: var(--mgr-text); }
-
-/* six rows on the landing: two columns when the page is stacked and short */
-.module-landing[data-mod="filetherapy"] .ml-rows { gap: 11px; }
-@media (max-width: 1060px) {
-  .module-landing[data-mod="filetherapy"] .ml-panel { max-width: none; }
-  .module-landing[data-mod="filetherapy"] .ml-rows { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 24px; }
-}

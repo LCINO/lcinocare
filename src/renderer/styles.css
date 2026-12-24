@@ -65,32 +65,6 @@
   }
 }
 
-/* ── per-module themes ─────────────────────────────────────────────────── */
-
-#content[data-theme="dashboard"] { --acc: #0aa88f; --acc-deep: #077d6b; --acc-soft: rgba(10,168,143,.13); --acc-glow: rgba(10,168,143,.4); }
-#content[data-theme="clean"]     { --acc: #34c759; --acc-deep: #248a3d; --acc-soft: rgba(52,199,89,.14);  --acc-glow: rgba(52,199,89,.4); }
-#content[data-theme="duplicates"]{ --acc: #22b8cf; --acc-deep: #14919f; --acc-soft: rgba(34,184,207,.14); --acc-glow: rgba(34,184,207,.4); }
-#content[data-theme="files"]     { --acc: #8b5cf6; --acc-deep: #6d28d9; --acc-soft: rgba(139,92,246,.14); --acc-glow: rgba(139,92,246,.4); }
-#content[data-theme="clutter"]   { --acc: #a855f7; --acc-deep: #7e22ce; --acc-soft: rgba(168,85,247,.14); --acc-glow: rgba(168,85,247,.4); }
-#content[data-theme="apps"]      { --acc: #5b7cfa; --acc-deep: #3b56d9; --acc-soft: rgba(91,124,250,.14); --acc-glow: rgba(91,124,250,.4); }
-#content[data-theme="speed"]     { --acc: #ff6b35; --acc-deep: #d94e1f; --acc-soft: rgba(255,107,53,.14); --acc-glow: rgba(255,107,53,.4); }
-#content[data-theme="startup"]   { --acc: #ff9f0a; --acc-deep: #d97e06; --acc-soft: rgba(255,159,10,.15); --acc-glow: rgba(255,159,10,.4); }
-#content[data-theme="protected"] { --acc: #ff2d92; --acc-deep: #d11770; --acc-soft: rgba(255,45,146,.13); --acc-glow: rgba(255,45,146,.4); }
-#content[data-theme="history"]   { --acc: #8e8e93; --acc-deep: #636366; --acc-soft: rgba(142,142,147,.16); --acc-glow: rgba(142,142,147,.35); }
-
-@media (prefers-color-scheme: dark) {
-  #content[data-theme="dashboard"] { --acc: #2dd4bf; --acc-deep: #14b8a6; }
-  #content[data-theme="clean"]     { --acc: #30d158; --acc-deep: #248a3d; }
-  #content[data-theme="duplicates"]{ --acc: #3dd6e8; --acc-deep: #14919f; }
-  #content[data-theme="files"]     { --acc: #a78bfa; --acc-deep: #7c3aed; }
-  #content[data-theme="clutter"]   { --acc: #c084fc; --acc-deep: #9333ea; }
-  #content[data-theme="apps"]      { --acc: #7d9bff; --acc-deep: #4c6ef5; }
-  #content[data-theme="speed"]     { --acc: #ff7f50; --acc-deep: #e8590c; }
-  #content[data-theme="startup"]   { --acc: #ffd60a; --acc-deep: #e6a700; }
-  #content[data-theme="protected"] { --acc: #ff5ca8; --acc-deep: #e6338a; }
-  #content[data-theme="history"]   { --acc: #a1a1a6; --acc-deep: #7c7c81; }
-}
-
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
 html, body { height: 100%; }
@@ -124,48 +98,6 @@ body {
   z-index: 0;
 }
 button, input, select, textarea, a, [contenteditable="true"], .nav-item { -webkit-app-region: no-drag; }
-
-/* ── Overhang window (real app only — see OVERHANG in main.js) ──────────────
-   The window is transparent and 96px taller than the panel we draw, leaving
-   an empty strip at the bottom for the round action button to hang into
-   (48px for the lower half of the 96px button, 48px more for its progress
-   ring and glow — anything past the window edge is cut off in a hard, flat
-   line). In full screen there is no strip and the panel fills the screen. */
-body.overhang { --overhang: 96px; background: transparent; }
-body.overhang.fullscreen { --overhang: 0px; }
-body.overhang #app {
-  height: calc(100vh - var(--overhang));
-  border-radius: 12px;
-  overflow: hidden;
-  background: var(--bg);
-}
-body.overhang.fullscreen #app { border-radius: 0; }
-/* The window has no macOS shadow (see hasShadow in main.js); this thin line
-   keeps the panel's edge clear on dark wallpapers. */
-body.overhang:not(.fullscreen) #app::after {
-  content: '';
-  position: fixed;
-  inset: 0 0 var(--overhang);
-  border-radius: 12px;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
-  /* fades out before the bottom edge, or it would cross the round button */
-  -webkit-mask: linear-gradient(#000 calc(100% - 120px), transparent calc(100% - 60px));
-          mask: linear-gradient(#000 calc(100% - 120px), transparent calc(100% - 60px));
-  pointer-events: none;
-  z-index: 4;
-}
-/* Overlays dim only the panel, never the empty strip below it. */
-body.overhang #modal-backdrop,
-body.overhang #scan-overlay,
-body.overhang #onboarding { bottom: var(--overhang); border-radius: 12px; }
-body.overhang.fullscreen #modal-backdrop,
-body.overhang.fullscreen #scan-overlay,
-body.overhang.fullscreen #onboarding { border-radius: 0; }
-/* Toasts clear the round button and its ring (58px above the panel's edge; in
-   full screen the button sits higher, and the working pill just above it). */
-body.overhang #toast-holder { bottom: calc(74px + var(--overhang)); }
-body.overhang.fullscreen #toast-holder { bottom: 172px; }
-body.overhang #working-pill { bottom: calc(120px + var(--overhang)); }
 
 /* ── Sidebar ─────────────────────────────────────────────────────────── */
 
@@ -445,22 +377,6 @@ body.overhang #working-pill { bottom: calc(120px + var(--overhang)); }
 .btn.small { padding: 4px 10px; font-size: 12px; font-weight: 600; border-radius: 8px; }
 .btn.ghost { background: transparent; }
 .btn:disabled { opacity: .45; cursor: default; transform: none !important; box-shadow: none !important; }
-
-/* Big round scan button (CleanMyMac-style) */
-.btn-round {
-  width: 74px; height: 74px;
-  border-radius: 50%;
-  border: none;
-  background: linear-gradient(180deg, var(--acc), var(--acc-deep));
-  color: #fff;
-  font: inherit; font-size: 13px; font-weight: 700;
-  cursor: pointer;
-  box-shadow: inset 0 2px 2px rgba(255,255,255,.35), inset 0 -3px 6px rgba(0,0,0,.18), 0 10px 26px var(--acc-glow);
-  animation: pulseGlow 2.6s ease-in-out infinite;
-  transition: transform .2s cubic-bezier(.34,1.56,.64,1);
-}
-.btn-round:hover { transform: scale(1.06); }
-.btn-round:active { transform: scale(.96); }
 
 /* ── Badges ──────────────────────────────────────────────────────────── */
 

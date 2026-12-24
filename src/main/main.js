@@ -77,27 +77,17 @@ function offer(result, into = offeredPaths, depth = 0) {
 // the Shredder will ever accept.
 const pickedForShred = new Set();
 
-// The window is transparent and OVERHANG px taller than the visible panel, so
-// the round Scan / Stop / Run button can sit half on the panel's bottom edge
-// and half below it. The renderer draws the panel (rounded corners, background)
-// and leaves that strip empty. Must match --overhang in styles.css.
-const OVERHANG = 96; // half the 96px button + 48px for its ring and glow, which the window edge would otherwise cut flat
-
 function createWindow() {
   win = new BrowserWindow({
     width: 1220,
-    height: 800 + OVERHANG,
+    height: 800,
     minWidth: 1000,
-    minHeight: 640 + OVERHANG,
+    minHeight: 640,
     title: 'LcinoCare',
     titleBarStyle: 'hiddenInset',
     trafficLightPosition: { x: 16, y: 16 },
-    transparent: true,
-    backgroundColor: '#00000000',
-    // macOS draws a transparent window's shadow around every painted pixel, so
-    // the round button and its progress ring got a second, stale outline.
-    // styles.css gives the panel a thin edge line instead.
-    hasShadow: false,
+    // shown until the page paints; the same colors as theme.css
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#130B22' : '#F6F5FA',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -105,10 +95,6 @@ function createWindow() {
     }
   });
   win.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
-  // Full screen has no room for an overhang: tell the panel to fill the screen.
-  const sendFullscreen = (on) => win && win.webContents.send('lcino:fullscreen', on);
-  win.on('enter-full-screen', () => sendFullscreen(true));
-  win.on('leave-full-screen', () => sendFullscreen(false));
   win.on('closed', () => (win = null));
 }
 
@@ -446,7 +432,7 @@ function wireIpc() {
     });
     if (r.canceled) return null;
     r.filePaths.forEach((p) => pickedForShred.add(p));
-    return r.filePaths;
+    return Promise.all(r.filePaths.map(async (p) => ({ path: p, name: path.basename(p), sizeBytes: (await require('fs').promises.stat(p).catch(() => null))?.size || 0 })));
   });
   ipcMain.handle('schedule:get', () => schedule.status());
   ipcMain.handle('schedule:set', async (_e, cfg) => {

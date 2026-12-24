@@ -18,13 +18,13 @@ const FT_KINDS = {
 
 // Colours and glyphs per file type, shared by the folders and file badges.
 const FT_TYPES = {
-  images: { c: ['#4fd8ea', '#128fa8'], g: '<rect x="4" y="5" width="16" height="14" rx="2.4"/><circle cx="9" cy="10" r="1.5"/><path d="M5 17l4.6-4.4 3 2.8 2.8-2.6L19.4 16"/>' },
+  images: { c: ['#ee6cc4', '#a8157f'], g: '<rect x="4" y="5" width="16" height="14" rx="2.4"/><circle cx="9" cy="10" r="1.5"/><path d="M5 17l4.6-4.4 3 2.8 2.8-2.6L19.4 16"/>' },
   videos: { c: ['#b79bff', '#6d28d9'], g: '<rect x="4" y="5.5" width="16" height="13" rx="2.6"/><path d="M10.4 9.4v5.2l4.4-2.6z" fill="#fff"/>' },
-  audio: { c: ['#ff8fc0', '#c2185b'], g: '<path d="M9.5 17V6.8l8.5-1.6v10.2"/><circle cx="7.4" cy="17" r="2.1"/><circle cx="15.9" cy="15.4" r="2.1"/>' },
-  pdfs: { c: ['#ff8a7a', '#c62828'], g: '<path d="M13.4 4H8a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8.6z"/><path d="M13.4 4v4.6H18M9 13h6M9 16h4"/>' },
-  text: { c: ['#a9b4c0', '#5b6672'], g: '<path d="M5.5 7h13M5.5 11h13M5.5 15h8"/>' },
-  documents: { c: ['#7fa3ff', '#2440c8'], g: '<rect x="5" y="4.5" width="14" height="15" rx="2.2"/><path d="M5 9.5h14M5 14.5h14M11 9.5v10"/>' },
-  archives: { c: ['#ffc95c', '#c77700'], g: '<path d="M5 8.5l7-3.8 7 3.8v7l-7 3.8-7-3.8zM5 8.5l7 3.8 7-3.8M12 12.3v7"/>' }
+  audio: { c: ['#d59bf5', '#8a35b8'], g: '<path d="M9.5 17V6.8l8.5-1.6v10.2"/><circle cx="7.4" cy="17" r="2.1"/><circle cx="15.9" cy="15.4" r="2.1"/>' },
+  pdfs: { c: ['#d2559f', '#7c1160'], g: '<path d="M13.4 4H8a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8.6z"/><path d="M13.4 4v4.6H18M9 13h6M9 16h4"/>' },
+  text: { c: ['#a99fc4', '#5d5180'], g: '<path d="M5.5 7h13M5.5 11h13M5.5 15h8"/>' },
+  documents: { c: ['#8f86f7', '#3f34b0'], g: '<rect x="5" y="4.5" width="14" height="15" rx="2.2"/><path d="M5 9.5h14M5 14.5h14M11 9.5v10"/>' },
+  archives: { c: ['#9a86c9', '#4a3585'], g: '<path d="M5 8.5l7-3.8 7 3.8v7l-7 3.8-7-3.8zM5 8.5l7 3.8 7-3.8M12 12.3v7"/>' }
 };
 const FT_WHY = {
   downloading: 'Still downloading or just saved',
@@ -101,22 +101,14 @@ function renderFileTherapyLanding() {
 async function ftLandingScan() {
   if (ft.working) { openView('filetherapy-tool'); return; }
   const view = $('#view-land-filetherapy');
-  const stage = view.querySelector('.module-landing');
-  const btn = view.querySelector('[data-ml-scan]');
-  stage.classList.add('scanning');
-  stage.insertAdjacentHTML('beforeend', '<div class="ml-scanstate"><div class="ml-scan-heading">Reading your folders…</div><div class="ml-ticker">Looking at loose files</div></div>');
-  sfx('start');
-  btn.textContent = 'Stop';
-  btn.classList.add('running');
-  btn.style.setProperty('--p', 8);
   let stopped = false;
-  btn.onclick = () => { stopped = true; sfx('stop'); window.lcino.tidyCancel(); };
+  const live = startLandingScan(view, 'Reading your folders…', 'Looking at loose files', () => { stopped = true; sfx('stop'); window.lcino.tidyCancel(); });
+  live.pct(8);
   ft.working = {
     pane: 'landing',
     onProgress: (e) => {
-      btn.style.setProperty('--p', 15 + 84 * (e.total ? e.done / e.total : 1));
-      const t = view.querySelector('.ml-ticker');
-      if (t && e.name) t.textContent = `Comparing ${e.name}`;
+      live.pct(15 + 84 * (e.total ? e.done / e.total : 1));
+      if (e.name) live.text(`Comparing ${e.name}`);
     }
   };
   const settle = new Promise((r) => setTimeout(r, 900)); // long enough to read the heading
@@ -194,21 +186,18 @@ function renderFileTherapy() {
     duplicates: ft.dups && ft.dups.ok ? ft.dups.groups.reduce((s, g) => s + g.files.length - 1, 0) : 0
   };
   const nav = (id, label) => `
-    <button class="mgr-nav ft-nav ${ft.pane === id ? 'active' : ''}" data-ft-pane="${id}">
-      <span>${label}</span>${count[id] ? `<span class="ft-count">${count[id].toLocaleString()}</span>` : ''}
-    </button>`;
+    <button class="tab" data-ft-pane="${id}" aria-pressed="${ft.pane === id}">${label}${count[id] ? ` <span class="ft-count">${count[id].toLocaleString()}</span>` : ''}</button>`;
   view.innerHTML = `
-    <div class="mgr two ft">
-      <div class="mgr-side">
+    <div class="page ft">
+      <div class="ft-tabs"><div class="tabs">
         ${nav('organize', 'Organize')}
         ${nav('rename', 'Smart Rename')}
         ${nav('duplicates', 'Duplicates')}
         ${nav('shrink', 'Shrink Images')}
         ${nav('mp3', 'Video to MP3')}
-        ${nav('history', 'History & Undo')}
-        <div class="ft-promise">Nothing is overwritten or erased for good. Your own folders are left alone, and nothing is uploaded.</div>
-      </div>
-      <div class="mgr-items" id="ft-main"></div>
+        ${nav('history', 'History')}
+      </div></div>
+      <div class="ft-main" id="ft-main"></div>
     </div>`;
   view.querySelectorAll('[data-ft-pane]').forEach((b) => b.onclick = () => {
     ft.pane = b.dataset.ftPane;
@@ -226,7 +215,7 @@ function ftRenderWorking(main) {
   main.innerHTML = `
     <div class="mgr-empty" id="ft-progress" role="status">
       <div class="ft-fly" aria-hidden="true">
-        <i style="background:linear-gradient(145deg,#4fd8ea,#128fa8)"></i><i style="background:linear-gradient(145deg,#ff8a7a,#c62828)"></i><i style="background:linear-gradient(145deg,#b79bff,#6d28d9)"></i>
+        <i style="background:linear-gradient(145deg,#ee6cc4,#a8157f)"></i><i style="background:linear-gradient(145deg,#8f86f7,#3f34b0)"></i><i style="background:linear-gradient(145deg,#b79bff,#6d28d9)"></i>
         ${ftFolder()}
       </div>
       <div class="me-title">${esc(w.title)}</div>
@@ -241,8 +230,8 @@ function ftRenderWorking(main) {
 
 const ftFolder = () => `
   <svg viewBox="0 0 120 92" width="120" height="92" aria-hidden="true">
-    <defs><linearGradient id="ftFold" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffd977"/><stop offset="1" stop-color="#d98a12"/></linearGradient></defs>
-    <path d="M10 16a9 9 0 0 1 9-9h25l12 12h45a9 9 0 0 1 9 9v46a9 9 0 0 1-9 9H19a9 9 0 0 1-9-9z" fill="#b5650a"/>
+    <defs><linearGradient id="ftFold" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#a98bf5"/><stop offset="1" stop-color="#5b2bb8"/></linearGradient></defs>
+    <path d="M10 16a9 9 0 0 1 9-9h25l12 12h45a9 9 0 0 1 9 9v46a9 9 0 0 1-9 9H19a9 9 0 0 1-9-9z" fill="#3f1d86"/>
     <path d="M10 36a8 8 0 0 1 8-8h84a8 8 0 0 1 8 8v38a9 9 0 0 1-9 9H19a9 9 0 0 1-9-9z" fill="url(#ftFold)"/>
     <path d="M16 33h88" stroke="#fff" stroke-opacity=".5" stroke-width="2" stroke-linecap="round"/>
   </svg>`;
@@ -719,7 +708,7 @@ async function ftRenderHistory(main) {
     <div class="ft-head"><div><div class="mgr-pane-title">History &amp; Undo</div><div class="mgr-pane-desc">Undo puts files back in the folder they came from, with the name they had.</div></div></div>
     ${ft.hist.map((b) => `
       <div class="mgr-item ft-hist">
-        <span class="ft-ico" style="width:38px;height:38px;background:${b.kind === 'organize' ? 'linear-gradient(145deg,#ffcf5c,#c97a0a)' : b.kind === 'rename' ? 'linear-gradient(145deg,#b79bff,#6d28d9)' : b.kind === 'mp3' ? 'linear-gradient(145deg,#ff8fc0,#c2185b)' : b.kind === 'shrink' ? 'linear-gradient(145deg,#5ee07a,#1e9e46)' : 'linear-gradient(145deg,#4fd8ea,#128fa8)'}">${MODS.glyph({ organize: 'filetherapy', rename: 'rename', shrink: 'shrink', mp3: 'mp3' }[b.kind] || 'duplicates', 22)}</span>
+        <span class="ft-ico" style="width:38px;height:38px;background:${b.kind === 'organize' ? 'linear-gradient(145deg,#ee6cc4,#a8157f)' : b.kind === 'rename' ? 'linear-gradient(145deg,#b79bff,#6d28d9)' : b.kind === 'mp3' ? 'linear-gradient(145deg,#ff8fc0,#c2185b)' : b.kind === 'shrink' ? 'linear-gradient(145deg,#5ee07a,#1e9e46)' : 'linear-gradient(145deg,#ee6cc4,#a8157f)'}">${MODS.glyph({ organize: 'filetherapy', rename: 'rename', shrink: 'shrink', mp3: 'mp3' }[b.kind] || 'duplicates', 22)}</span>
         <span class="mi-info">
           <span class="mi-name">${b.kind === 'duplicates' ? `Removed ${b.count} extra ${b.count === 1 ? 'copy' : 'copies'}` : FT_KINDS[b.kind].text(b.count)}</span>
           <span class="mi-sub">${new Date(b.at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })} · ${esc(b.sample.join(', '))}${b.count > b.sample.length ? ` and ${b.count - b.sample.length} more` : ''}</span>
