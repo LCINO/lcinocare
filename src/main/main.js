@@ -89,6 +89,10 @@ function createWindow() {
     trafficLightPosition: { x: 16, y: 16 },
     transparent: true,
     backgroundColor: '#00000000',
+    // macOS draws a transparent window's shadow around every painted pixel, so
+    // the round button and its progress ring got a second, stale outline.
+    // styles.css gives the panel a thin edge line instead.
+    hasShadow: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -96,13 +100,10 @@ function createWindow() {
     }
   });
   win.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
-  // macOS draws a transparent window's shadow from its painted pixels; refresh
-  // it once the panel is on screen so the shadow follows the panel's shape.
-  win.webContents.on('did-finish-load', () => setTimeout(() => win && win.invalidateShadow(), 300));
   // Full screen has no room for an overhang: tell the panel to fill the screen.
   const sendFullscreen = (on) => win && win.webContents.send('lcino:fullscreen', on);
   win.on('enter-full-screen', () => sendFullscreen(true));
-  win.on('leave-full-screen', () => { sendFullscreen(false); setTimeout(() => win && win.invalidateShadow(), 300); });
+  win.on('leave-full-screen', () => sendFullscreen(false));
   win.on('closed', () => (win = null));
 }
 

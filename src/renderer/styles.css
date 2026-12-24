@@ -140,6 +140,17 @@ body.overhang #app {
   background: var(--bg);
 }
 body.overhang.fullscreen #app { border-radius: 0; }
+/* The window has no macOS shadow (see hasShadow in main.js); this thin line
+   keeps the panel's edge clear on dark wallpapers. */
+body.overhang:not(.fullscreen) #app::after {
+  content: '';
+  position: fixed;
+  inset: 0 0 var(--overhang);
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  pointer-events: none;
+  z-index: 4;
+}
 /* Overlays dim only the panel, never the empty strip below it. */
 body.overhang #modal-backdrop,
 body.overhang #scan-overlay,
