@@ -161,7 +161,10 @@ body.overhang #onboarding { bottom: var(--overhang); border-radius: 12px; }
 body.overhang.fullscreen #modal-backdrop,
 body.overhang.fullscreen #scan-overlay,
 body.overhang.fullscreen #onboarding { border-radius: 0; }
-body.overhang #toast-holder { bottom: calc(18px + var(--overhang)); }
+/* Toasts clear the round button and its ring (58px above the panel's edge; in
+   full screen the button sits higher, and the working pill just above it). */
+body.overhang #toast-holder { bottom: calc(74px + var(--overhang)); }
+body.overhang.fullscreen #toast-holder { bottom: 172px; }
 body.overhang #working-pill { bottom: calc(120px + var(--overhang)); }
 
 /* ── Sidebar ─────────────────────────────────────────────────────────── */
