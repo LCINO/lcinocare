@@ -185,6 +185,7 @@
 
   function renderStep() {
     const root = rootEl();
+    if (!root) return; // Light/Dark changed while the welcome screens are not open
     const step = STEPS[stepIndex];
     const dark = isDark();
     root.classList.toggle('ob-dark', dark);

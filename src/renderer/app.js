@@ -1215,6 +1215,9 @@ function renderLanding(id) {
 
 // ── my tools ──────────────────────────────────────────────────────────────
 
+// What My Tools is searched by: the English and the Bengali.
+const toolWords = (tool) => [tool.label, tool.desc, window.LcinoI18n.bengali(tool.desc)].join(' ').toLowerCase();
+
 function renderTools() {
   const view = $('#view-land-tools');
   let favs = [];
@@ -1234,7 +1237,7 @@ function renderTools() {
       <div class="tools-grid" id="tools-grid">
         ${ordered.map((tool) => {
           const isFav = favs.includes(tool.label);
-          const hay = (tool.label + ' ' + tool.desc).toLowerCase();
+          const hay = toolWords(tool);
           const hidden = query && !hay.includes(query);
           return `
           <div class="tool-card ${isFav ? 'fav' : ''}" data-tool="${esc(tool.label)}" style="${hidden ? 'display:none' : ''}" role="button" tabindex="0">
@@ -1284,7 +1287,7 @@ function renderTools() {
     let any = false;
     cards.forEach((card) => {
       const tool = MODS.TOOLS.find((x) => x.label === card.dataset.tool);
-      const hay = (tool.label + ' ' + tool.desc).toLowerCase();
+      const hay = toolWords(tool);
       const show = !q || hay.includes(q);
       card.style.display = show ? '' : 'none';
       any = any || show;
@@ -4181,20 +4184,33 @@ document.addEventListener('DOMContentLoaded', async () => {
     look.dataset.on = mode;
     looks.forEach((b) => { b.setAttribute('aria-checked', b.dataset.look === mode); b.tabIndex = b.dataset.look === mode ? 0 : -1; });
   };
-  const pickLook = (b) => { showLook(b.dataset.look); window.lcino.appearanceSet(b.dataset.look).then(showLook, () => toast('The appearance could not be changed.', 'err')); };
-  looks.forEach((b, i) => {
-    b.onclick = () => pickLook(b);
+  // Arrow keys move inside a group of buttons where one is always on.
+  const arrows = (buttons, pick) => buttons.forEach((b, i) => {
+    b.onclick = () => pick(b);
     b.onkeydown = (e) => {
       const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
       if (!step) return;
       e.preventDefault();
-      const next = looks[(i + step + looks.length) % looks.length];
+      const next = buttons[(i + step + buttons.length) % buttons.length];
       next.focus();
-      pickLook(next);
+      pick(next);
     };
   });
+  const pickLook = (b) => { showLook(b.dataset.look); window.lcino.appearanceSet(b.dataset.look).then(showLook, () => toast('The appearance could not be changed.', 'err')); };
+  arrows(looks, pickLook);
   showLook(await window.lcino.appearanceGet().catch(() => 'system'));
   window.lcino.onAppearance(showLook);
+
+  // English or Bengali
+  const lang = $('#lang');
+  const langs = [...lang.querySelectorAll('[data-lang]')];
+  const showLang = (id) => {
+    lang.dataset.on = id;
+    langs.forEach((b) => { b.setAttribute('aria-checked', b.dataset.lang === id); b.tabIndex = b.dataset.lang === id ? 0 : -1; });
+  };
+  arrows(langs, (b) => { showLang(b.dataset.lang); window.lcino.languageSet(b.dataset.lang).then(showLang, () => toast('The language could not be changed.', 'err')); });
+  showLang(window.lcino.lang);
+  window.lcino.onLanguage(showLang);
 
   const info = await window.lcino.appInfo();
   $('#sidebar-version').innerHTML = `LcinoCare v${esc(info.version)}<br>${esc(info.slogan)}`;

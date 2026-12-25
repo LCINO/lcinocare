@@ -312,6 +312,9 @@ window.lcino = {
     { at: new Date(Date.now() - 86400000).toISOString(), kind: 'trash', count: 0, freedBytes: null, paths: [] }
   ]),
   reveal: () => {},
+  lang: new URLSearchParams(location.search).get('lang') || 'en',
+  languageSet: (lang) => { window.LcinoI18n.set(lang); return Promise.resolve(lang); },
+  onLanguage: () => {},
   appearanceGet: () => Promise.resolve('system'),
   appearanceSet: (mode) => Promise.resolve(mode),
   onAppearance: () => {},

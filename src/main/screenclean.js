@@ -70,7 +70,7 @@ function start({ limit = LIMIT, onEnd = () => {} } = {}) {
     w.webContents.on('before-input-event', (_e, input) => hold.key(input));
     w.webContents.on('render-process-gone', end);
     w.on('closed', end);
-    w.loadFile(path.join(__dirname, '..', 'renderer', 'screenclean.html'));
+    w.loadFile(path.join(__dirname, '..', 'renderer', 'screenclean.html'), { query: { lang: require('./language').get() } });
     w.once('ready-to-show', () => {
       if (over) return;
       if (i) {

@@ -45,6 +45,8 @@ const around = require('./around');
 const screenClean = require('./screenclean');
 const schedule = require('./schedule');
 const appearance = require('./appearance');
+const language = require('./language');
+const { t } = language;
 const { cmpVersion } = require('./updates');
 
 app.setName('LcinoCare');
@@ -111,6 +113,19 @@ function setAppearance(mode) {
   return mode;
 }
 
+// English or Bengali, for all windows, menus and notifications at once.
+function setLanguage(lang) {
+  if (language.set(app.getPath('userData'), lang)) {
+    menu();
+    for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send('lcino:language', lang);
+  }
+  return language.get();
+}
+
+const openDialog = ({ message, buttonLabel, ...rest }) => dialog.showOpenDialog(win, {
+  ...rest, ...(message && { message: t(message) }), ...(buttonLabel && { buttonLabel: t(buttonLabel) })
+});
+
 function createWindow() {
   win = new BrowserWindow({
     width: 1220,
@@ -137,8 +152,8 @@ function menu() {
     {
       label: 'LcinoCare',
       submenu: [
-        { label: 'About LcinoCare', role: 'about' },
-        { label: 'Check for Updates…', click: () => {
+        { label: t('About LcinoCare'), role: 'about' },
+        { label: t('Check for Updates…'), click: () => {
             const w = BrowserWindow.getAllWindows()[0];
             if (w && !w.isDestroyed()) w.webContents.send('lcino:check-updates');
           } },
@@ -157,8 +172,10 @@ function menu() {
     {
       label: 'View',
       submenu: [
-        { label: 'Appearance', submenu: [['light', 'Light'], ['dark', 'Dark'], ['system', 'Same as macOS']].map(([mode, label]) => (
-          { label, type: 'radio', checked: nativeTheme.themeSource === mode, click: () => setAppearance(mode) })) },
+        { label: t('Appearance'), submenu: [['light', 'Light'], ['dark', 'Dark'], ['system', 'Same as macOS']].map(([mode, label]) => (
+          { label: t(label), type: 'radio', checked: nativeTheme.themeSource === mode, click: () => setAppearance(mode) })) },
+        { label: t('Language'), submenu: [['en', 'English'], ['bn', 'বাংলা']].map(([lang, label]) => (
+          { label, type: 'radio', checked: language.get() === lang, click: () => setLanguage(lang) })) },
         { type: 'separator' },
         { role: 'reload' }, { role: 'toggleDevTools' }, { type: 'separator' },
         { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }
@@ -262,10 +279,10 @@ let scanNote = null; // kept, or the notification and its click handler can be g
 
 // Resolves 'shown', 'blocked' (macOS refused), or 'waiting' when macOS has not
 // answered yet, as while its own "allow notifications?" question is open.
-function notify(options, onClick) {
+function notify({ title, body }, onClick) {
   return new Promise((resolve) => {
     try {
-      scanNote = new Notification(options);
+      scanNote = new Notification({ title: t(title), body: t(body) });
       scanNote.on('click', onClick);
       scanNote.on('show', () => resolve('shown'));
       scanNote.on('failed', (_e, error) => { console.warn('[scheduled scan] notification failed:', error); resolve('blocked'); });
@@ -315,7 +332,7 @@ async function saveCheckupPdf() {
   if (picked.canceled || !picked.filePath) return { ok: false, canceled: true };
   const page = new BrowserWindow({ show: false, webPreferences: { javascript: false, sandbox: true } });
   try {
-    await page.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(checkup.reportHtml(report, app.getVersion())));
+    await page.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(checkup.reportHtml(report, app.getVersion(), language.get() === 'bn' ? t : undefined)));
     const pdf = await page.webContents.printToPDF({ pageSize: 'A4', printBackground: true, margins: { top: 0.5, bottom: 0.5, left: 0.55, right: 0.55 } });
     await require('fs').promises.writeFile(picked.filePath, pdf);
     return { ok: true, path: picked.filePath };
@@ -453,7 +470,7 @@ function wireIpc() {
   ipcMain.handle('cloud:list', () => cloud.list());
   ipcMain.handle('volumes:list', () => scanner.listLocations());
   ipcMain.handle('dialog:choose-folder', async () => {
-    const r = await dialog.showOpenDialog(win, { properties: ['openDirectory'] });
+    const r = await openDialog({ properties: ['openDirectory'] });
     return r.canceled ? null : r.filePaths[0];
   });
   ipcMain.handle('checkup:run', async () => {
@@ -473,7 +490,7 @@ function wireIpc() {
     }
   });
   ipcMain.handle('dialog:choose-files', async () => {
-    const r = await dialog.showOpenDialog(win, {
+    const r = await openDialog({
       properties: ['openFile', 'multiSelections'],
       buttonLabel: 'Shred These'
     });
@@ -514,7 +531,7 @@ function wireIpc() {
   ipcMain.handle('dmg:set', (_e, change) => dmg.set(change));
   ipcMain.handle('dmg:move', async (_e, paths) => dmgLog(await dmg.move(Array.isArray(paths) ? paths.map(String) : [])));
   ipcMain.handle('dmg:choose', async () => {
-    const r = await dialog.showOpenDialog(win, { message: 'Pick a folder on another drive', defaultPath: '/Volumes', properties: ['openDirectory', 'createDirectory'], buttonLabel: 'Choose' });
+    const r = await openDialog({ message: 'Pick a folder on another drive', defaultPath: '/Volumes', properties: ['openDirectory', 'createDirectory'], buttonLabel: 'Choose' });
     return r.canceled ? { ok: false, canceled: true } : dmg.setDest(r.filePaths[0]);
   });
   dmg.start((r) => {
@@ -654,7 +671,7 @@ function wireIpc() {
   ipcMain.handle('ignore:list', () => ignore.list());
   ipcMain.handle('ignore:add', (_e, { paths, label } = {}) => ignoreResult(ignore.add(paths, label)));
   ipcMain.handle('ignore:choose', async () => {
-    const r = await dialog.showOpenDialog(win, { buttonLabel: 'Ignore', properties: ['openFile', 'openDirectory', 'multiSelections'] });
+    const r = await openDialog({ buttonLabel: 'Ignore', properties: ['openFile', 'openDirectory', 'multiSelections'] });
     if (r.canceled) return { ok: true, canceled: true, items: ignore.list() };
     let last;
     for (const p of r.filePaths) { last = ignore.add(p); if (!last.ok) break; }
@@ -741,7 +758,7 @@ function wireIpc() {
     return loc ? tidy.setDest(loc.path) : { ok: false, reason: 'That drive is not connected.' };
   });
   ipcMain.handle('tidy:choose-dest', async () => {
-    const r = await dialog.showOpenDialog(win, { properties: ['openDirectory', 'createDirectory'], buttonLabel: 'Choose' });
+    const r = await openDialog({ properties: ['openDirectory', 'createDirectory'], buttonLabel: 'Choose' });
     return r.canceled ? { ok: false, canceled: true } : tidy.setDest(r.filePaths[0]);
   });
   ipcMain.handle('tidy:preview', () => tidy.preview());
@@ -764,6 +781,8 @@ function wireIpc() {
     try { return (await nativeImage.createThumbnailFromPath(p, { width: 80, height: 80 })).toDataURL(); } catch { return null; }
   });
 
+  ipcMain.on('language:get', (e) => { e.returnValue = language.get(); }); // asked before the page draws
+  ipcMain.handle('language:set', (_e, lang) => setLanguage(lang));
   ipcMain.handle('appearance:get', () => nativeTheme.themeSource);
   ipcMain.handle('appearance:set', (_e, mode) => setAppearance(mode));
 
@@ -824,6 +843,7 @@ app.whenReady().then(() => {
       .catch(() => { /* keep Electron's icon in dev */ });
   }
   nativeTheme.themeSource = appearance.read(app.getPath('userData'));
+  language.init(app.getPath('userData'), app.getPreferredSystemLanguages());
   nativeTheme.on('updated', () => { if (win && !win.isDestroyed()) win.setBackgroundColor(pageColor()); });
   autoUpdaterRef = setupAutoUpdater();
 

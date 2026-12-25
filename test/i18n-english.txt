@@ -1,0 +1,604 @@
+(prefers-color-scheme: dark)
+(prefers-reduced-motion: reduce)
+({}).call(this)
+<{}[^>]*>\s*(?:<!\[CDATA\[)?([^<\]]+)
+=anchor apple generic and certificate leaf[subject.OU] = "{}"
+AC Power
+AVURLAsset
+Accessibility
+Active
+Admin
+Adobe
+Adobe After Effects
+Adobe After Effects*
+Adobe Audition*
+Adobe Character Animator*
+Adobe Media Encoder*
+Adobe Prelude*
+Adobe Premiere Pro
+Adobe Premiere*
+Adobe/After Effects
+All
+All known
+All on
+Amperage
+Android Studio*
+Anonymous pages
+Anthropic
+Antigravity
+App Containers
+App Quit Checks
+App Store
+App Uninstaller
+App Updater
+AppKit
+Apple
+Apple Mac OS Application Signing
+AppleMobileBackup
+AppleRawMaxCapacity
+AppleSmartBattery
+Application Support
+Application Support/Adobe/CEP/extensions
+Application Support/Adobe/Common/Plug-ins/7.0/MediaCore
+Application Support/Avid/Audio/Plug-Ins
+Application Support/Thunderbird/Profiles
+Applications
+Arc
+Arc/User Data
+Archive
+Archives & Installers
+Audio
+Audio Unit
+AutoClaw
+Automation
+Backup
+Backups.backupdb
+Battery Health
+Battery Power
+Battery Therapy
+BatteryInstalled
+Bluetooth
+Box
+Brave
+Brave Browser
+Brave-Browser
+BraveSoftware
+Browser Care
+Bun
+Bundle ID
+Buzz
+CFBundleDisplayName
+CFBundleExecutable
+CFBundleIconFile
+CFBundleIconName
+CFBundleIdentifier
+CFBundleName
+CFBundleShortVersionString
+CFBundleVersion
+CPU
+Cache
+CacheStorage
+CachedData
+CachedExtensionVSIXs
+CapCut
+CapCut*
+Care
+Care Schedule
+Cargo.toml
+ChatGPT
+Checkup Report
+Chrome
+Chromium
+Claude
+Claude Code
+Claude Desktop VM Bundles
+Cleanup
+Cloud Cleanup
+CloudStorage
+CocoaPods
+Code
+Code Cache
+Codex
+Containers
+Containers/com.apple.mail/Data/Library/Mail Downloads
+Contents
+Contextual Menu Items
+Cookies
+Cookies.binarycookies
+CoreMedia
+Creator Cleanup
+Cursor
+CycleCount
+DMG
+DMG Mover
+DOMContentLoaded
+DaVinci Resolve
+DaVinci Resolve*
+Dark
+Dashboard
+Data
+DawnCache
+DawnGraphiteCache
+DawnWebGPUCache
+Default
+DerivedData
+DesignCapacity
+DesignCycleCount9C
+Desktop
+Developer Cleanup
+Device Backups
+Device Name
+Display Name
+Docker
+Document
+Documents
+Downloads
+Dropbox
+Duplicate Finder
+Duplicates
+EACCES
+EEXIST
+ENOENT
+EPERM
+Edit
+Electron
+Email Cleanup
+Enough
+Enter
+Envelope Index
+Escape
+Excellent
+Extensions
+ExternalConnected
+Failing
+Fair
+File Leftovers
+File Therapy
+File Therapy Manager
+File-backed pages
+FileVault
+Final Cut Pro
+Final Cut Pro*
+Firefox
+Firefox#{}
+Flush DNS Cache
+For your information
+Foundation
+Free Up RAM
+Free Up Space
+Full Disk Access
+Full speed
+GPUCache
+GPUPersistentCache
+Gatekeeper
+Gemini
+GitHub
+Go
+Good
+Google
+Google Chrome
+Google Chrome Beta
+Google Chrome Canary
+Google Drive
+Google/Chrome Beta
+Google/Chrome Canary
+GrShaderCache
+Gradle
+GraphiteDawnCache
+Group Containers/UBF8T346G9.Office/Outlook
+HEAD
+HTTPStorages
+Health Score
+Health Timeline
+Healthy
+Heat Check
+High Quality Media
+History
+History & Undo
+History.db
+Home
+Homebrew
+Hour
+Hugging Face
+Icon
+Images
+Info
+Info.plist
+Input Methods
+Inspect
+InstantAmperage
+IntelliJ
+IntelliJ IDEA*
+Internet Plug-Ins
+IsCharging
+JavaScript
+JetBrains
+Junk Cleanup
+Keychains
+Kiro
+LEI16@44100
+LM Studio
+Label
+Large & Old Files
+Large Folders Overview
+Last Backup Date
+LaunchAgents
+Lcino
+LcinoCare
+LcinoCare Checkup {}.pdf
+LcinoCare Menu
+LcinoCare v{}
+LcinoCare {}
+LcinoCare — Therapy for Your Mac
+Library
+Library/Application Support/AddressBook
+Library/Application Support/CloudDocs
+Library/Application Support/MobileSync
+Library/Application Support/SyncServices
+Library/Group Containers
+Light
+Local State
+Local Storage
+Logs
+Low Power Mode
+MB
+MP3
+MRT.app
+Mac
+MacOS
+Macintosh HD
+Magic Keyboard
+Magic Mouse
+Mail
+Mail Data
+Mail Downloads
+MailData
+Maintenance
+Maintenance Tasks
+Maven
+Maven Repository
+Menu
+Microsoft
+Microsoft Edge
+Minute
+Mobile Documents
+MobileSync
+Movies
+Mozilla
+My Activity
+My Clutter
+My Tools
+NFC
+Needs Care
+Needs action
+Needs service
+Network Persistent State
+New
+No battery
+No fan
+Node.js
+NominalChargeCapacity
+None
+Normal
+Not checked
+Not connected
+Not reported
+Not safe
+Not scanned yet
+Not set up
+Note
+Off
+Ollama
+On
+OneDrive
+Opera
+OptGuideOnDeviceModel
+Organize
+Originals
+Outlook
+PDF
+PDFs
+Package.swift
+Pages occupied by compressor
+Pages purgeable
+Pages wired down
+Parent Bundle
+Parent Name
+Performance
+Photo
+Pictures
+Playwright
+Plug-ins & Extensions
+Pods
+PreferencePanes
+Preferences
+Privacy Items
+Privacy Notice
+Product Name
+Product Version
+Profiles
+ProgramArguments
+Projects
+Protected
+Protected Items
+Protection
+Proxy Media
+Puppeteer / Cypress
+PyTorch
+Quartz
+Quick Action
+Quick Clean
+QuickLook
+Reindex Spotlight
+Remove Download
+Resources
+Run Maintenance Scripts
+Rust
+SIGKILL
+SIGTERM
+SPAirPortDataType
+SPBluetoothDataType
+SPHardwareDataType
+SPPowerDataType
+SPUSBDataType
+SPUSBHostDataType
+SSD Health
+SUPublicEDKey
+Safari
+Safe
+Safety Blocklist
+Same as macOS
+Saved Application State
+Saved Application State/{}.savedState
+Screen Cleaning
+Screen Cleaning Mode
+Screen Savers
+Secure Preferences
+Security Check
+Security Status
+Service Worker
+Service Worker/ScriptCache
+Service recommended
+Services
+Session Storage
+ShaderCache
+Short Name
+Shredder
+Similar Images
+Simulator
+Slightly slowed
+Slowed by heat
+Smart Care
+Smart Rename
+Space Lens
+Space Lens Map
+Speed & Memory
+Speed Up Mail
+Spotify
+Spotlight
+StartCalendarInterval
+Startup Guard
+Swap Files
+System
+System Databases (/private/var/db)
+System Junk
+System Tune-up
+Tab
+Telegram
+Temp Folders (/private/var/folders)
+Terms of Use
+Text
+Therapy for Your Mac
+Thunderbird
+Tight
+Time Machine Snapshots
+TimeRemaining
+Title
+Trae
+Trash
+Trash Bins
+Trash-Only Deletion
+Turned off
+TypeScript
+USB
+Uninstaller
+Unused Apps
+User Applications
+User Data
+VS Code
+VS Code Insiders
+Verified
+Verify Startup Disk
+Very low
+Video
+Video to MP3
+Videos
+View
+Vision
+Visual Storage Map
+Visual Studio Code
+Visual Studio Code - Insiders
+Vivaldi
+Voltage
+Volumes
+WAVE
+WPA
+WPA2
+WPA3
+Weak
+WebKit
+Weekday
+WhatsApp
+Whisper
+Wi-Fi
+Window
+Windsurf
+Within a day
+Worth a look
+XProtect
+XProtect.app
+XProtect.bundle
+Xcode
+Xcode Derived Data
+Xcode Device Support
+Yarn
+[data-added="{}"]
+[data-ft-pick="{}"]
+[data-picked="{}"]
+[data-size="{}"]
+[data-ver="{}"]
+^(img|dsc[nf]?|mvi|vid|pxl|gopr|photo|image|video|audio|ptt|aud|fb_img|received|screen ?shot|screen ?recording|cleanshot|whatsapp (image|video|audio|ptt)|telegram|signal|scan|rec|recording|voice)[ _.-]*\d([\d\s_.,:~()-]|at|am|pm|wa|mp|x)*$
+^(untitled|unnamed|unknown|no ?name|download(ed)?( file)?|downloads|files?|images?|img|photos?|pictures?|pic|videos?|movie|audio|sound|(new )?recording|(new )?document|doc|(new )?text( document)?|scan(ned)?( document)?|attachment|export|temp|tmp|asset|unsaved|videoplayback|maxresdefault|hqdefault)([ _.-]*\d+)*$
+_MASReceipt
+acTL
+animal mammal ungulates bird plant food dessert herb seasonings sky vehicle furniture building water grass tree foliage computer celestial_body sport sports_equipment music
+app {} uninstall remove
+brand{}
+btn2 big
+button, select
+com~apple~CloudDocs
+createDirectory
+cubic-bezier(.2,.8,.2,1)
+currentColor
+data-ft-type="{}" data-ft-thumb
+data-scan data-bytes
+data:image/jpeg;base64,{}
+data:image/png;base64,{}
+data:text/html;charset=utf-8,
+dl-{}
+do shell script {} with administrator privileges
+doc docx xls xlsx csv ppt pptx pages numbers key odt ods odp epub
+dot is-{}
+download.{}
+dup-{}
+dup_{}_{}_{}
+en-GB
+en-US
+en_US
+end run
+end timeout
+file-{}
+fill="{}"
+firefox#{}#{}
+firefox-{}-{}
+formatOptions
+gl{}
+grad{}
+hasAlpha
+hiddenInset
+iCloud Drive
+iMovie
+iOS {} ·
+info:{}
+item_{}_{}
+jpg jpeg png gif heic heif webp tif tiff bmp svg avif psd ai raw cr2 cr3 nef arw dng
+kMDItemContentType == 'com.apple.application-bundle'
+kMDItemDateAdded
+kMDItemLastUsedDate
+keyDown
+keyUp
+killall -HUP mDNSResponder
+large file {} {}
+lcinocare-ico-{}-{}.png
+leftover-{}-{}
+library/containers/com.apple.mail/data/library/mail downloads/
+linear-gradient(145deg,#5ee07a,#1e9e46)
+linear-gradient(145deg,#b79bff,#6d28d9)
+linear-gradient(145deg,#ee6cc4,#a8157f)
+linear-gradient(145deg,#ff8fc0,#c2185b)
+loc:{}
+login:{}
+macOS
+macOS System
+macOS {}
+mdutil -E /
+mgr-menu hidden
+microsoft edge
+mp3 m4a wav aac flac ogg opus aiff aif wma
+mp4 mov m4v mkv avi webm mpg mpeg wmv flv 3gp
+multiSelections
+newSize
+node_modules npm dependencies project javascript
+node_modules — {}
+on run argv
+opacity .3s
+openDirectory
+openFile
+outdoor indoor structure material textile adult child baby teen person people crowd document printed_page screenshot handwriting illustrations art light liquid conveyance consumer_electronics machine wood_processed container decoration housewares recreation land interior_room raw_glass raw_metal clothing polka_dots diagram
+pid,power
+pid=,comm=
+pid=,uid=,comm=
+pixelHeight
+pixelWidth
+pubDate
+resetZoom
+s do
+s have
+s open
+safari#{}
+selectAll
+sg-{}
+si-{}
+si-{}-{}
+sizeBytes
+sparkle:edSignature
+sparkle:minimumSystemVersion
+sparkle:minimumUpdateVersion
+sparkle:shortVersionString
+stroke="{}"
+tell application "Finder" to delete (POSIX file (item 1 of argv) as alias)
+tell application "Finder" to empty trash
+tell application "System Events" to get the name of every login item
+title="May contain user data"
+toast{}
+toggleDevTools
+translate({}px, {}px)
+translateY({}px)
+trayTemplate.png
+txt md rtf log srt vtt
+uid=,pid=,pcpu=,pmem=,rss=,comm=
+up-{}
+use strict
+userData
+vacuum;
+vendor:{}
+verifyVolume
+vol:{}
+with timeout of 600 seconds
+zip rar 7z tar gz tgz bz2 xz dmg pkg iso
+zoomIn
+zoomOut
+{} / File Therapy
+{} GB
+{} KB
+{} MB
+{} TB
+{} daily weekly monthly
+{} off
+{} other app{} not say where to check for updates. {} or through the App Store.
+{} rpm
+{}#cache
+{}#model
+{}#offline
+{}#store
+{}% left
+{}% life left
+{}% of new
+{}-cache
+{}-caches
+{}-logs
+{}.app/
+{}.icns
+{}.jpg
+{}.jsonl
+{}.mp3
+{}.plist
+{}.savedState
+{}.tmp
+{}/Audio
+{}/File Therapy
+{}/Library
+{}?FileVault
+{}deg
+{}px
+· proc

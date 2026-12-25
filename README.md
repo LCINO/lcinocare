@@ -11,6 +11,7 @@ privately, honestly, and safe by design.
 - **Cleanup**: caches, logs, old installers and AI tool leftovers, each explained in plain English
 - **Large & Old Files**: big files, and the ones you have not used for 6 months or more
 - **Device Backups**: iPhone and iPad backups by name and date, older ones apart
+- **Bengali**: use the app in Bengali or English, and switch at any time in the sidebar
 - **DMG Mover**: DMGs you build move to another drive by themselves, one folder per project
 - **Ignore List**: things you never want to see in a scan
 - **Space Lens**: your folders as a bubble map

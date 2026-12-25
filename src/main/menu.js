@@ -8,6 +8,7 @@
 
 const { Tray, Menu, BrowserWindow, nativeImage, screen } = require('electron');
 const path = require('path');
+const { t } = require('./language');
 
 let tray = null;
 let pop = null;
@@ -89,10 +90,10 @@ function createMenu(ctx) {
   tray.on('click', () => togglePopover());
   tray.on('right-click', () => {
     tray.popUpContextMenu(Menu.buildFromTemplate([
-      { label: 'Open LcinoCare', click: () => ctx.showMain() },
-      { label: 'Clean the Screen', click: () => ctx.cleanScreen() },
+      { label: t('Open LcinoCare'), click: () => ctx.showMain() },
+      { label: t('Clean the Screen'), click: () => ctx.cleanScreen() },
       { type: 'separator' },
-      { label: 'Quit LcinoCare', click: () => ctx.quit() }
+      { label: t('Quit LcinoCare'), click: () => ctx.quit() }
     ]));
   });
 }

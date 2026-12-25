@@ -498,6 +498,17 @@ label.mgr-item { cursor: pointer; }
 .look-pill { position: absolute; top: 3px; left: 3px; width: calc((100% - 6px) / 3); height: 28px; border-radius: 8px; background: var(--pill); box-shadow: var(--shadow-pill); transition: transform .35s var(--ease); }
 .look[data-on="dark"] .look-pill { transform: translateX(100%); }
 .look[data-on="system"] .look-pill { transform: translateX(200%); }
-@media (max-height: 700px) { .sidebar-footer { padding: 6px 10px 0; } .look { margin-bottom: 6px; } #nav .nav-item { min-height: 37px; } #nav-pill { height: 37px; } }
+/* ── English or Bengali ── */
+.lang { position: relative; display: flex; padding: 3px; margin: 0 0 10px; border-radius: 11px; background: var(--track); box-shadow: inset 0 1px 3px rgba(45, 20, 90, .14); }
+.lang button { position: relative; flex: 1; height: 26px; padding: 0; border: none; border-radius: 8px; background: none; font: inherit; font-size: 12px; font-weight: 600; color: var(--text-2); cursor: pointer; transition: color .2s; }
+.lang button:hover { color: var(--text); }
+.lang button[aria-checked="true"] { color: var(--accent); }
+.lang .look-pill { width: calc((100% - 6px) / 2); height: 26px; }
+.lang[data-on="bn"] .look-pill { transform: translateX(100%); }
+@media (prefers-color-scheme: dark) { .lang { background: rgba(200, 175, 255, .09); } }
+/* Spaced-out letters pull Bengali conjuncts apart. */
+html[lang="bn"] body, html[lang="bn"] body * { letter-spacing: 0 !important; }
+html[lang="bn"] .bt-act { width: 86px; } html[lang="bn"] .bt-act button { white-space: nowrap; }
+@media (max-height: 700px) { .sidebar-footer { padding: 6px 10px 0; } .lang { margin-bottom: 6px; } .look { margin-bottom: 6px; } #nav .nav-item { min-height: 37px; } #nav-pill { height: 37px; } }
 @media (prefers-reduced-motion: reduce) { .look-pill { transition: none; } }
 @media (prefers-color-scheme: dark) { .look { background: rgba(200, 175, 255, .09); } }

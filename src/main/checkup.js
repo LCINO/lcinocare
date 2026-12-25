@@ -216,10 +216,12 @@ function evaluate(r) {
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const STATUS_TEXT = { good: 'Good', look: 'Worth a look', act: 'Needs action', unknown: 'Not checked', info: 'Info' };
 
-function reportHtml(rep, appVersion) {
+// t turns a text into the language of the app.
+function reportHtml(rep, appVersion, t = (s) => s) {
+  const tx = (s) => esc(t(String(s)));
   const when = new Date(rep.at).toLocaleString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   const mac = [rep.mac.model, rep.mac.chip, rep.mac.os && `macOS ${rep.mac.os}`].filter(Boolean).join(' · ');
-  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>LcinoCare Checkup Report</title><style>
+  return `<!DOCTYPE html><html lang="${t('Info') === 'Info' ? 'en' : 'bn'}"><head><meta charset="utf-8"><title>LcinoCare Checkup Report</title><style>
   * { box-sizing: border-box; margin: 0; }
   body { font: 11px/1.45 -apple-system, system-ui, sans-serif; color: #1d1d1f; -webkit-print-color-adjust: exact; }
   header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #c81d8a; padding-bottom: 10px; }
@@ -233,10 +235,10 @@ function reportHtml(rep, appVersion) {
   .row b { display: block; } .row span { color: #55555a; }
   footer { margin-top: 16px; color: #8e8e93; font-size: 9.5px; }
 </style></head><body>
-<header><div class="brand">Lcino<i>Care</i></div><div class="meta">Checkup Report<br>${esc(when)}<br>${esc(mac)}</div></header>
-<h1>${esc(rep.headline)}</h1><p class="sum">${esc(rep.summary)}</p>
-${rep.sections.map((s) => `<section><h2>${esc(s.title)}</h2>${s.items.map((i) => `<div class="row"><div class="st ${i.status}">${STATUS_TEXT[i.status]}</div><div><b>${esc(i.title)}</b><span>${esc(i.value)}</span></div><span>${esc(i.detail)}</span></div>`).join('')}</section>`).join('\n')}
-<footer>Made on this Mac by LcinoCare ${esc(appVersion)}. It shows the state at the time above; nothing was changed or sent anywhere.</footer>
+<header><div class="brand">Lcino<i>Care</i></div><div class="meta">${tx('Checkup Report')}<br>${tx(when)}<br>${esc(mac)}</div></header>
+<h1>${tx(rep.headline)}</h1><p class="sum">${tx(rep.summary)}</p>
+${rep.sections.map((s) => `<section><h2>${tx(s.title)}</h2>${s.items.map((i) => `<div class="row"><div class="st ${i.status}">${tx(STATUS_TEXT[i.status])}</div><div><b>${tx(i.title)}</b><span>${tx(i.value)}</span></div><span>${tx(i.detail)}</span></div>`).join('')}</section>`).join('\n')}
+<footer>${tx(`Made on this Mac by LcinoCare ${appVersion}. It shows the state at the time above; nothing was changed or sent anywhere.`)}</footer>
 </body></html>`;
 }
 

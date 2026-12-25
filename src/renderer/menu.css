@@ -106,3 +106,6 @@ button:focus-visible { outline: 2px solid #ff9adb; outline-offset: 2px; }
 .upd-chip:hover { background: linear-gradient(180deg, rgba(242, 47, 192, 0.4), rgba(141, 6, 112, 0.4)); }
 .uc-dot { width: 8px; height: 8px; border-radius: 4px; background: #f22fc0; box-shadow: 0 0 8px rgba(242, 47, 192, 0.9); flex-shrink: 0; }
 .uc-arrow { margin-left: auto; color: #ffb8ea; font-size: 11px; }
+
+/* Spaced-out letters pull Bengali conjuncts apart. */
+html[lang="bn"] body, html[lang="bn"] body * { letter-spacing: 0 !important; }
