@@ -7,6 +7,7 @@ const { spawn, execFile } = require('child_process');
 const os = require('os');
 const fs = require('fs');
 const path = require('path');
+const { disk, size, memSize } = require('./space');
 
 const HOME = os.homedir();
 
@@ -76,27 +77,6 @@ async function memory() {
   return { usedPct, totalBytes: total, usedBytes: used, freeBytes: total - used, cachedBytes: vm ? vm.cachedBytes : 0, swapBytes };
 }
 
-function disk() {
-  return new Promise((resolve) => {
-    const child = spawn('/bin/df', ['-k', '/System/Volumes/Data']);
-    let out = '';
-    child.stdout.on('data', (d) => (out += d));
-    child.on('error', () => resolve({ usedPct: 0, totalBytes: 0, freeBytes: 0 }));
-    child.on('close', () => {
-      const cols = out.trim().split('\n').pop().split(/\s+/);
-      const totalBytes = parseInt(cols[1], 10) * 1024;
-      const freeBytes = parseInt(cols[3], 10) * 1024;
-      resolve({
-        totalBytes,
-        freeBytes,
-        usedBytes: Math.max(0, totalBytes - freeBytes),
-        usedPct: totalBytes ? Math.round(((totalBytes - freeBytes) / totalBytes) * 100) : 0,
-        freePct: totalBytes ? freeBytes / totalBytes : 0
-      });
-    });
-  });
-}
-
 let batteryCache = { at: 0, data: null };
 
 function pmsetBatt() {
@@ -160,7 +140,7 @@ function healthScore({ disk: d, memory: m, battery: b, safeJunkBytes }) {
     label: 'Disk space',
     earned: diskPts,
     max: 40,
-    note: `${(d.freeBytes / 1073741824).toFixed(1)} GB free (${Math.round(freePct * 100)}%). macOS stays healthy above 20%.`
+    note: `${size(d.freeBytes)} free (${Math.round(freePct * 100)}%). macOS stays healthy above 20%.`
   });
 
   let memPts = 4;
@@ -171,7 +151,7 @@ function healthScore({ disk: d, memory: m, battery: b, safeJunkBytes }) {
     label: 'Memory pressure',
     earned: memPts,
     max: 30,
-    note: `${m.usedPct}% of RAM in use${m.swapBytes > 0 ? `, ${formatGB(m.swapBytes)} swapped to disk` : ''}.`
+    note: `${m.usedPct}% of RAM in use${m.swapBytes > 0 ? `, ${memSize(m.swapBytes)} swapped to disk` : ''}.`
   });
 
   let battPts = 15;
@@ -183,7 +163,7 @@ function healthScore({ disk: d, memory: m, battery: b, safeJunkBytes }) {
   }
   factors.push({ label: 'Battery health', earned: battPts, max: 15, note: battNote });
 
-  const gb = safeJunkBytes / 1073741824;
+  const gb = safeJunkBytes / 1e9;
   let junkPts = 15;
   if (gb >= 30) junkPts = 0;
   else if (gb >= 15) junkPts = 3;
@@ -193,17 +173,11 @@ function healthScore({ disk: d, memory: m, battery: b, safeJunkBytes }) {
     label: 'Junk load',
     earned: junkPts,
     max: 15,
-    note: gb >= 0.5 ? `${formatGB(safeJunkBytes)} of caches and leftovers found.` : 'No significant junk found.'
+    note: gb >= 0.5 ? `${size(safeJunkBytes)} of caches and leftovers found.` : 'No significant junk found.'
   });
 
   const score = factors.reduce((s, f) => s + f.earned, 0);
   return { score, factors };
-}
-
-function formatGB(bytes) {
-  if (bytes >= 1073741824) return `${(bytes / 1073741824).toFixed(1)} GB`;
-  if (bytes >= 1048576) return `${(bytes / 1048576).toFixed(0)} MB`;
-  return `${(bytes / 1024).toFixed(0)} KB`;
 }
 
 async function snapshot(safeJunkBytes = 0) {

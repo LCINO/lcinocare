@@ -71,7 +71,7 @@ function fullHash(p) {
 // Returns groups of confirmed duplicates. The newest file is suggested as the
 // one to keep; the rest are flagged for the user.
 async function findDuplicates({ minSizeMB = 10, roots = null, onProgress = () => {} } = {}) {
-  const minBytes = minSizeMB * 1024 * 1024;
+  const minBytes = minSizeMB * 1e6;
   const scanRoots = roots || ['Desktop', 'Downloads', 'Documents', 'Movies', 'Pictures'].map((d) => path.join(HOME, d));
 
   onProgress({ stage: 'collect', detail: 'Collecting files…' });

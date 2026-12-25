@@ -27,6 +27,7 @@ const path = require('path');
 const { isProtected, isProtectedLocation } = require('./cleaner');
 const media = require('./media');
 const namer = require('./namer');
+const { disk } = require('./space');
 
 const FOLDER = 'File Therapy';
 const ORIGINALS = 'Originals'; // inside FOLDER; never scanned
@@ -145,6 +146,13 @@ function create({ dataDir, trash, home = os.homedir(), volumesDir = '/Volumes', 
     }
   }
 
+  // What we show counts like System Settings; the checks before a copy use only
+  // what is empty right now.
+  async function shownFree(p) {
+    const plain = await freeBytes(p);
+    return plain === null ? null : (await disk(p)).freeBytes || plain;
+  }
+
   // Places offered in the "Move to" menu.
   async function locations() {
     const out = [{ id: 'documents', label: 'Documents', path: path.join(home, 'Documents') }];
@@ -157,7 +165,7 @@ function create({ dataDir, trash, home = os.homedir(), volumesDir = '/Volumes', 
       try { fs.accessSync(p, fs.constants.W_OK); } catch { continue; }
       out.push({ id: `vol:${n}`, label: n, path: p, external: true });
     }
-    for (const l of out) l.freeBytes = await freeBytes(l.path);
+    for (const l of out) l.freeBytes = await shownFree(l.path);
     return out;
   }
 

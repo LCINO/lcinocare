@@ -41,14 +41,17 @@ function onNextFrame(fn) {
 let gradSeq = 0;
 const nextGradId = () => `grad${++gradSeq}`;
 
-function fmtBytes(b) {
+// Files and disks count in steps of 1000, as Finder and System Settings do.
+// Memory counts in steps of 1024, as Activity Monitor does (fmtMem).
+function fmtBytes(b, k = 1000) {
   if (b == null || isNaN(b)) return '—';
-  if (b >= 1099511627776) return `${(b / 1099511627776).toFixed(1)} TB`;
-  if (b >= 1073741824) return `${(b / 1073741824).toFixed(1)} GB`;
-  if (b >= 1048576) return `${(b / 1048576).toFixed(0)} MB`;
-  if (b >= 1024) return `${(b / 1024).toFixed(0)} KB`;
+  if (b >= k ** 4) return `${(b / k ** 4).toFixed(1)} TB`;
+  if (b >= k ** 3) return `${(b / k ** 3).toFixed(1)} GB`;
+  if (b >= k ** 2) return `${(b / k ** 2).toFixed(0)} MB`;
+  if (b >= k) return `${(b / k).toFixed(0)} KB`;
   return `${b} B`;
 }
+const fmtMem = (b) => fmtBytes(b, 1024);
 function fmtDate(ms) {
   return new Date(ms).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
 }
@@ -379,7 +382,7 @@ async function renderDashboard() {
         <div class="m-label">Memory</div>
         <div class="m-value">${m.usedPct}<small>% used</small></div>
         <div class="m-bar"><div style="width:${m.usedPct}%"></div></div>
-        <div class="m-note">${fmtBytes(m.usedBytes)} of ${fmtBytes(m.totalBytes)} in use${m.cachedBytes > 0 ? ` · ${fmtBytes(m.cachedBytes)} cached files, freed when apps need it` : ''}${m.swapBytes > 0 ? ` · ${fmtBytes(m.swapBytes)} swap` : ''}.</div>
+        <div class="m-note">${fmtMem(m.usedBytes)} of ${fmtMem(m.totalBytes)} in use${m.cachedBytes > 0 ? ` · ${fmtMem(m.cachedBytes)} cached files, freed when apps need it` : ''}${m.swapBytes > 0 ? ` · ${fmtMem(m.swapBytes)} swap` : ''}.</div>
       </div>
       <div class="card metric">
         <div class="m-label">Disk</div>
@@ -457,7 +460,7 @@ async function renderDashboard() {
     onNextFrame(() => donutFill.setAttribute('stroke-dashoffset', `${2 * Math.PI * 62 * (1 - (d.usedBytes / (d.totalBytes || 1)))}`));
   }
   const fhSafe = $('#fh-safe');
-  if (fhSafe) countUp(fhSafe, state.scan.safeBytes / 1073741824, (v) => fmtBytes(v * 1073741824), 1100);
+  if (fhSafe) countUp(fhSafe, state.scan.safeBytes / 1e9, (v) => fmtBytes(v * 1e9), 1100);
 
   state.healthTimer = setInterval(async () => {
     if (currentView !== 'dashboard') return;
@@ -2753,7 +2756,7 @@ async function renderClutter() {
   const view = $('#view-clutter');
 
   const drawMap = (entries, { partial = false, detail = '' } = {}) => {
-    const top = entries.filter((e) => e.sizeBytes > 1024 * 1024).slice(0, 18);
+    const top = entries.filter((e) => e.sizeBytes > 1e6).slice(0, 18);
     const box = 620;
     const bubbles = packBubbles(top, box);
     const svg = bubbles.length ? `
@@ -3048,7 +3051,7 @@ async function renderFiles() {
     return;
   }
   const threshold = state.filesThresholdMB;
-  const files = state.scan.largeFiles.filter((f) => f.sizeBytes >= threshold * 1048576);
+  const files = state.scan.largeFiles.filter((f) => f.sizeBytes >= threshold * 1e6);
   const chosen = () => files.filter((f) => state.selectedFiles.has(f.path));
   const footText = () => {
     const sel = chosen();
@@ -3382,7 +3385,7 @@ async function renderSpeed() {
       <div class="proc-row">
         <div class="p-bg" style="width:${pct}%"></div>
         <div class="p-name" title="${esc(p.name)}">${esc(p.name)}${p.type === 'app' ? '' : ' · proc'}</div>
-        <div class="p-val">${metric === 'cpu' ? p.cpu.toFixed(1) + '%' : fmtBytes(p.rssBytes)}</div>
+        <div class="p-val">${metric === 'cpu' ? p.cpu.toFixed(1) + '%' : fmtMem(p.rssBytes)}</div>
         <button class="btn small" data-quit-pids="${esc(p.pids.join(','))}" data-name="${esc(p.name)}">Quit</button>
       </div>`;
     };
@@ -3814,7 +3817,7 @@ function drawTimeline() {
   const wornBy = wear.length > 1 ? worn.usedPct - wear[0].usedPct : 0;
 
   const cards = [
-    ['Free space', fmtBytes(last.free), change === null ? `of ${fmtBytes(last.total)}` : Math.abs(change) < 104857600 ? 'About the same as before' : `${signed(change)} since ${dayText(days[0].day)}`],
+    ['Free space', fmtBytes(last.free), change === null ? `of ${fmtBytes(last.total)}` : Math.abs(change) < 1e8 ? 'About the same as before' : `${signed(change)} since ${dayText(days[0].day)}`],
     ['Cleaned', cleaned ? fmtBytes(cleaned) : 'Nothing yet', 'moved to the Trash by LcinoCare'],
     ['Hottest', peak ? `${Math.round(peak.hot)}°C` : 'Not noted yet', peak ? `on ${dayText(peak.day)}${slow ? `. Slowed by heat on ${slow} day${slow === 1 ? '' : 's'}` : ''}` : 'comes in while LcinoCare runs'],
     worn ? ['SSD wear', `${worn.usedPct}% used`, wornBy > 0 ? `${wornBy} point${wornBy === 1 ? '' : 's'} more than on ${dayText(wear[0].day)}` : wear.length > 1 ? `No change since ${dayText(wear[0].day)}` : `First noted on ${dayText(worn.day)}`] : null
@@ -3823,14 +3826,14 @@ function drawTimeline() {
   // too short to draw: say it once instead of under every heading
   let charts = `<section class="kind"><div class="kind-head"><h2>Lines over time</h2></div><p>LcinoCare notes your free space, heat and SSD wear once a day. It started on ${dayText(d.days[0].day)}, so the first lines appear tomorrow.</p></section>`;
   if (days.length > 1) {
-    const G = 1073741824;
+    const G = 1e9;
     const top = Math.max(...days.map((x) => x.free)) / G;
     const step = [5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000].find((s) => s * 2 >= top * 1.05) || Math.ceil(top);
     const from = dayMs(days[0].day), to = dayMs(last.day);
     const at = (x) => dayMs(x.day);
     const when = (ms) => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
     const gap = 4 * 86400000;
-    const cleanups = events.filter((e) => e.bytes >= 104857600 && e.at >= from && e.at < to + 86400000);
+    const cleanups = events.filter((e) => e.bytes >= 1e8 && e.at >= from && e.at < to + 86400000);
     const full = d.daysToFull !== null
       ? `<b class="tl-warn">At this pace the disk is full in about ${inDays(d.daysToFull)}.</b> `
       : '';

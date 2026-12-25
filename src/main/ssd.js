@@ -13,7 +13,7 @@ const { listProcesses } = require('./battery');
 const FILE = 'ssd-history.json';
 const UNIT = 512000; // the drive counts in thousands of 512-byte blocks
 const DAY = 86400000;
-const GB = 1073741824;
+const GB = 1e9;
 
 function parseLog(out) {
   let r;
@@ -110,7 +110,7 @@ function writesByApp(out, procs) {
     g.bytes += +bytes;
     groups.set(name, g);
   }
-  return [...groups.values()].filter((g) => g.bytes >= 50 * 1048576).sort((a, b) => b.bytes - a.bytes).slice(0, 8);
+  return [...groups.values()].filter((g) => g.bytes >= 50 * 1e6).sort((a, b) => b.bytes - a.bytes).slice(0, 8);
 }
 
 async function writes() {

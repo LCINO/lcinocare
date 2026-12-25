@@ -12,8 +12,9 @@ window.addEventListener('unhandledrejection', (e) => {
   window.__errs.push(`REJ: ${String(e.reason && e.reason.stack ? e.reason.stack : e.reason)}`);
 });
 
-const GB = 1024 * 1024 * 1024;
-const MB = 1024 * 1024;
+const GB = 1e9;
+const GIB = 1024 ** 3; // memory
+const MB = 1e6;
 
 const MOCK_SCAN = {
   at: new Date().toISOString(),
@@ -99,7 +100,7 @@ const MOCK_SCAN = {
 
 const MOCK_HEALTH = {
   cpu: 8,
-  memory: { usedPct: 71, totalBytes: 16 * GB, usedBytes: 11.4 * GB, freeBytes: 4.6 * GB, cachedBytes: 3.9 * GB, swapBytes: 3 * GB },
+  memory: { usedPct: 71, totalBytes: 16 * GIB, usedBytes: 11.4 * GIB, freeBytes: 4.6 * GIB, cachedBytes: 3.9 * GIB, swapBytes: 3 * GIB },
   disk: { totalBytes: 263.2e9, usedBytes: 242.7e9, freeBytes: 20.5e9, usedPct: 92, freePct: 0.078 },
   battery: { hasBattery: true, percent: 82, charging: true, cycleCount: 87, condition: 'Normal', maxCapacityPct: 100 },
   score: {
@@ -127,14 +128,14 @@ const MOCK_APPS = [
 
 const MOCK_PROCESSES = {
   byCpu: [
-    { name: 'Google Chrome', type: 'app', cpu: 23.4, rssBytes: 1.2 * GB, pids: [401] },
-    { name: 'node', type: 'process', cpu: 12.1, rssBytes: 320 * MB, pids: [502] },
-    { name: 'Claude', type: 'app', cpu: 6.8, rssBytes: 890 * MB, pids: [603] }
+    { name: 'Google Chrome', type: 'app', cpu: 23.4, rssBytes: 1.2 * GIB, pids: [401] },
+    { name: 'node', type: 'process', cpu: 12.1, rssBytes: 320 * GIB / 1024, pids: [502] },
+    { name: 'Claude', type: 'app', cpu: 6.8, rssBytes: 890 * GIB / 1024, pids: [603] }
   ],
   byMem: [
-    { name: 'Google Chrome', type: 'app', cpu: 23.4, rssBytes: 2.1 * GB, pids: [401] },
-    { name: 'Claude', type: 'app', cpu: 6.8, rssBytes: 890 * MB, pids: [603] },
-    { name: 'ZCode', type: 'app', cpu: 3.1, rssBytes: 720 * MB, pids: [704] }
+    { name: 'Google Chrome', type: 'app', cpu: 23.4, rssBytes: 2.1 * GIB, pids: [401] },
+    { name: 'Claude', type: 'app', cpu: 6.8, rssBytes: 890 * GIB / 1024, pids: [603] },
+    { name: 'ZCode', type: 'app', cpu: 3.1, rssBytes: 720 * GIB / 1024, pids: [704] }
   ]
 };
 

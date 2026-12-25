@@ -5,9 +5,9 @@
 
 const $ = (s) => document.querySelector(s);
 const fmt = (b) => {
-  if (b >= 1073741824) return `${(b / 1073741824).toFixed(1)} GB`;
-  if (b >= 1048576) return `${(b / 1048576).toFixed(0)} MB`;
-  return `${(b / 1024).toFixed(0)} KB`;
+  if (b >= 1e9) return `${(b / 1e9).toFixed(1)} GB`; // 1000 steps, like macOS
+  if (b >= 1e6) return `${(b / 1e6).toFixed(0)} MB`;
+  return `${(b / 1000).toFixed(0)} KB`;
 };
 const setStatus = (html) => { $('#status').innerHTML = html; };
 // Not named `lcino`: the preload bridge owns that global, and declaring it again

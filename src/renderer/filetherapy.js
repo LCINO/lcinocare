@@ -565,7 +565,7 @@ const ftTime = (s) => {
   const [h, m, x] = [Math.floor(t / 3600), Math.floor(t / 60) % 60, String(t % 60).padStart(2, '0')];
   return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`;
 };
-const ftMb = (b) => (b >= 1048576 && b < 104857600 ? `${(b / 1048576).toFixed(1)} MB` : fmtBytes(b));
+const ftMb = (b) => (b >= 1e6 && b < 1e8 ? `${(b / 1e6).toFixed(1)} MB` : fmtBytes(b));
 
 // Both tools are a list of files with "now → after" sizes and one button.
 async function ftRenderConvert(main, t) {

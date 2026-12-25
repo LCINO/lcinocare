@@ -10,7 +10,9 @@ const health = require('./health');
 const protection = require('./protection');
 const ssd = require('./ssd');
 
-const GB = 1073741824;
+const { memSize } = require('./space');
+
+const GB = 1e9;
 
 function run(cmd, args, timeout = 10000) {
   return new Promise((resolve) => {
@@ -92,7 +94,7 @@ async function collect(junkBytes = null) {
 
 // ── judging ───────────────────────────────────────────────────────────────
 
-const size = (b) => (b >= 100 * GB ? `${Math.round(b / GB)} GB` : b >= GB ? `${(b / GB).toFixed(1)} GB` : `${Math.round(b / 1048576)} MB`);
+const size = (b) => (b >= 100 * GB ? `${Math.round(b / GB)} GB` : b >= GB ? `${(b / GB).toFixed(1)} GB` : `${Math.round(b / 1e6)} MB`);
 const days = (n) => `${n} day${n === 1 ? '' : 's'}`;
 const settings = (pane) => ({ label: 'Open Settings', url: `x-apple.systempreferences:${pane}` });
 const PRIVACY = 'com.apple.settings.PrivacySecurity.extension';
@@ -153,7 +155,7 @@ function evaluate(r) {
 
   const memory = [];
   const m = r.memory;
-  const inUse = m ? `${size(m.usedBytes)} of ${size(m.totalBytes)} is in use${m.swapBytes ? `, with ${size(m.swapBytes)} moved to the disk` : ''}.` : '';
+  const inUse = m ? `${memSize(m.usedBytes)} of ${memSize(m.totalBytes)} is in use${m.swapBytes ? `, with ${memSize(m.swapBytes)} moved to the disk` : ''}.` : '';
   const speed = { label: 'See What Uses It', view: 'speed' };
   if (r.pressure === 1) memory.push(item('memory', 'Memory', 'good', 'Enough', `Your apps have the memory they need. ${inUse}`.trim()));
   else if (r.pressure === 2) memory.push(item('memory', 'Memory', 'look', 'Tight', `Apps are asking for more memory than is free right now, which can slow things down. ${inUse}`.trim(), speed));

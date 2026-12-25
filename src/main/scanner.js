@@ -6,6 +6,7 @@
 // from `du -sk` (fast native code) instead of a JS walk.
 
 const { spawn } = require('child_process');
+const { disk: diskUsage, size: formatGB } = require('./space');
 const crypto = require('crypto');
 const fs = require('fs');
 const fsp = require('fs/promises');
@@ -295,23 +296,6 @@ async function findDuplicateBundles(bigChildren, emit, { minBytes = 100 * 1024 *
 
 // ── main scan ─────────────────────────────────────────────────────────────
 
-async function diskUsage() {
-  const out = await new Promise((resolve) => {
-    const child = spawn('/bin/df', ['-k', '/System/Volumes/Data']);
-    let s = '';
-    child.stdout.on('data', (d) => (s += d));
-    child.on('error', () => resolve(null));
-    child.on('close', () => resolve(s));
-  });
-  if (!out) return { totalBytes: 0, usedBytes: 0, freeBytes: 0, freePct: 0 };
-  const lines = out.trim().split('\n');
-  const cols = lines[lines.length - 1].split(/\s+/);
-  const totalBytes = parseInt(cols[1], 10) * 1024;
-  const freeBytes = parseInt(cols[3], 10) * 1024;
-  const usedBytes = Math.max(0, totalBytes - freeBytes);
-  return { totalBytes, usedBytes, freeBytes, freePct: totalBytes ? freeBytes / totalBytes : 0 };
-}
-
 // Browser data folders: they hold passwords, bookmarks and logins, not bloat.
 // Browser caches have their own rules and Privacy Items covers the rest.
 const BROWSER_PROFILES = new Set(['google', 'chromium', 'microsoft edge', 'bravesoftware', 'arc',
@@ -429,7 +413,7 @@ async function measureAndAssemble(expanded, disk, emit, t0) {
         safety: 'review',
         requiresAppQuit: false,
         processNames: [name],
-        whatItIs: `${name} keeps ${(big.sizeBytes / 1073741824).toFixed(1)} GB of data here. This may include projects, profiles or documents the app owns — not just cache.`,
+        whatItIs: `${name} keeps ${formatGB(big.sizeBytes)} of data here. This may include projects, profiles or documents the app owns — not just cache.`,
         appImpact: 'Open the folder before deleting. If you no longer use this app, removing the folder is usually fine; otherwise leave it alone.'
       });
     }
@@ -481,7 +465,7 @@ async function measureAndAssemble(expanded, disk, emit, t0) {
   // 5) Large files.
   emit({ stage: 'largefiles', detail: 'Finding large files…' });
   const largeThresholdMB = 10;
-  const largeFiles = await findLargeFiles(largeThresholdMB * 1024 * 1024, () => {});
+  const largeFiles = await findLargeFiles(largeThresholdMB * 1e6, () => {});
 
   if (cancelled()) { return assembleResult(byGroup, nodeModules, largeFiles, null, disk, emit, t0, true); }
 
@@ -539,11 +523,6 @@ function byGroupDefaultAdd(map, groupId, item) {
 
 // ── formatting helpers (shared with CLI output) ───────────────────────────
 
-function formatGB(bytes) {
-  if (bytes >= 1073741824) return `${(bytes / 1073741824).toFixed(1)} GB`;
-  if (bytes >= 1048576) return `${(bytes / 1048576).toFixed(0)} MB`;
-  return `${(bytes / 1024).toFixed(0)} KB`;
-}
 function shortHash(p) {
   return path.basename(p).slice(0, 8);
 }

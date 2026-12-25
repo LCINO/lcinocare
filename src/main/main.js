@@ -271,12 +271,12 @@ function runBackgroundScan() {
   };
   try {
     scanner.scan(() => {}).then((result) => {
-      const gb = result.safeBytes / 1073741824;
+      const gb = result.safeBytes / 1e9;
       finish({
         title: 'LcinoCare — scheduled scan done',
         body: gb >= 0.5
           ? `${gb.toFixed(1)} GB of junk found. Click to review and clean it up.`
-          : `All tidy — only ${(result.safeBytes / 1048576).toFixed(0)} MB of safely cleanable junk.`
+          : `All tidy — only ${(result.safeBytes / 1e6).toFixed(0)} MB of safely cleanable junk.`
       });
     }).catch((e) => finish({ title: 'LcinoCare — scan failed', body: String(e).slice(0, 120) }));
   } catch (e) {
