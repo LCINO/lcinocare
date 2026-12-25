@@ -281,7 +281,7 @@ window.lcino = {
     }
     const features = [
       { view: 'dashboard', title: 'Dashboard', keywords: 'health score cpu memory ram disk battery' },
-      { view: 'clean', title: 'Smart Clean', keywords: 'clean junk cache trash' },
+      { view: 'cleanup-manager', title: 'Cleanup', keywords: 'smart clean junk cache trash' },
       { view: 'duplicates', title: 'Duplicates', keywords: 'duplicate same copy clone photo video' },
       { view: 'backups-tool', title: 'Device Backups', keywords: 'iphone ipad ios backup mobilesync phone' },
       { view: 'browsers-tool', title: 'Browser Care', keywords: 'browser chrome safari firefox cache extension' },
@@ -384,7 +384,6 @@ window.lcino = {
   guardSetOff: () => Promise.resolve({ ok: true, live: true }),
   onGuardChanged: () => {},
   onOpenPage: () => {},
-  startupSetDisabled: () => Promise.resolve({ ok: true }),
   snapshotsList: () => Promise.resolve({
     ok: true,
     snapshots: [

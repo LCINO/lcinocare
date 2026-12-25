@@ -405,8 +405,6 @@ button, input, select, textarea, a, [contenteditable="true"], .nav-item { -webki
 .row .info { flex: 1; min-width: 0; }
 .row .name { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row .path { color: var(--text-3); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.row .path.path-link { cursor: pointer; }
-.row .path.path-link:hover { color: var(--acc); text-decoration: underline; }
 .row .icon-btn { width: 26px; height: 26px; align-items: center; justify-content: center; }
 .row .size { font-variant-numeric: tabular-nums; color: var(--text-2); font-weight: 600; flex-shrink: 0; min-width: 64px; text-align: right; }
 .row .icon-btn { border: none; background: transparent; color: var(--text-3); cursor: pointer; padding: 4px; border-radius: 6px; display: flex; }
@@ -425,8 +423,6 @@ button, input, select, textarea, a, [contenteditable="true"], .nav-item { -webki
 .item-detail b { color: var(--text); }
 .item-detail .warn-line { color: var(--warn); font-weight: 600; margin-top: 4px; }
 
-.detail-toggle { border: none; background: transparent; color: var(--text-3); font-size: 11px; cursor: pointer; padding: 2px 4px; }
-.detail-toggle:hover { color: var(--acc); }
 
 /* ── Metric cards ────────────────────────────────────────────────────── */
 
@@ -483,21 +479,6 @@ button, input, select, textarea, a, [contenteditable="true"], .nav-item { -webki
 
 /* ── Action bar ──────────────────────────────────────────────────────── */
 
-.action-bar {
-  position: sticky; bottom: 0;
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 12px 16px;
-  background: var(--card);
-  backdrop-filter: blur(14px);
-  border: 1px solid var(--card-border);
-  border-radius: 13px;
-  box-shadow: var(--shadow-lift);
-  margin: 8px 0 16px;
-  z-index: 5;
-}
-.action-bar .ab-info { font-weight: 600; }
-.action-bar .ab-info small { display: block; font-weight: 400; color: var(--text-2); }
-.action-bar .ab-info .ab-num { color: var(--acc); }
 
 /* ── Section headers ─────────────────────────────────────────────────── */
 
@@ -508,8 +489,6 @@ button, input, select, textarea, a, [contenteditable="true"], .nav-item { -webki
 /* ── Empty state ─────────────────────────────────────────────────────── */
 
 .empty { text-align: center; padding: 46px 20px; color: var(--text-2); }
-.empty .e-icon { font-size: 36px; margin-bottom: 10px; animation: floaty 3.2s ease-in-out infinite; display: inline-block; }
-.empty .e-title { font-weight: 700; color: var(--text); margin-bottom: 4px; }
 
 /* ── Banner ──────────────────────────────────────────────────────────── */
 
@@ -743,11 +722,6 @@ table.tbl tbody tr:hover { background: var(--row-hover); }
 
 /* ── Startup items ───────────────────────────────────────────────────── */
 
-.startup-row { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 10px; transition: background .15s; }
-.startup-row:hover { background: var(--row-hover); }
-.startup-row .s-name { font-weight: 600; }
-.startup-row .s-path { color: var(--text-3); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.startup-row .badge.system { background: var(--chip); color: var(--text-2); }
 
 /* ── self-update banner ─────────────────────────────────────────────────── */
 

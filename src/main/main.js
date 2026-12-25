@@ -503,7 +503,6 @@ function wireIpc() {
   }, () => { showMain(); openPage(page === 'guard' ? 'guard' : 'activity'); }));
 
   ipcMain.handle('startup:list', () => startup.listStartup());
-  ipcMain.handle('startup:disable', (_e, { path: p, disabled }) => guard.setOff(app.getPath('userData'), p, disabled, { live: false }));
   ipcMain.handle('guard:status', () => guard.status(app.getPath('userData')));
   ipcMain.handle('guard:keep', (_e, key) => guard.keep(app.getPath('userData'), String(key)));
   ipcMain.handle('guard:set-on', (_e, on) => guard.setOn(app.getPath('userData'), on));

@@ -122,10 +122,10 @@ const state = {
 const MODS = window.LcinoModules;
 const MODULE_PARENT = {
   smart: 'smart',
-  cleanup: 'cleanup', 'cleanup-manager': 'cleanup', 'email-tool': 'cleanup', clean: 'cleanup',
+  cleanup: 'cleanup', 'cleanup-manager': 'cleanup', 'email-tool': 'cleanup',
   protection: 'protection', protected: 'protection', 'ignore-list': 'protection', 'privacy-tool': 'protection', 'browsers-tool': 'protection', 'security-status': 'protection',
   tools: 'tools', 'shredder-tool': 'tools',
-  performance: 'performance', speed: 'performance', battery: 'performance', ssd: 'performance', heat: 'performance', guard: 'performance', startup: 'performance', 'perf-manager': 'performance',
+  performance: 'performance', speed: 'performance', battery: 'performance', ssd: 'performance', heat: 'performance', guard: 'performance', 'perf-manager': 'performance',
   applications: 'applications', apps: 'applications', 'plugins-tool': 'applications', 'leftovers-tool': 'applications', 'updates-tool': 'applications',
   clutter: 'clutter', files: 'clutter', duplicates: 'clutter', 'similar-images': 'clutter', 'creator-tool': 'clutter', 'developer-tool': 'clutter', 'backups-tool': 'clutter',
   filetherapy: 'filetherapy', 'filetherapy-tool': 'filetherapy',
@@ -155,9 +155,8 @@ const VIEWS = {
   checkup: { title: 'Checkup Report', render: renderCheckup, head: { icon: 'activity', desc: 'Storage, battery, memory, security and backup on one page.' } },
   timeline: { title: 'Health Timeline', render: renderTimeline, paged: true },
   dashboard: { title: 'Dashboard', render: renderDashboard, head: { icon: 'speed', desc: 'How your Mac is doing right now.' } },
-  clean: { title: 'Smart Clean', render: renderClean, head: { icon: 'cleanup', desc: 'Everything the last scan found, in one list.' } },
   'cleanup-manager': { title: 'Cleanup', render: renderCleanupManager, paged: true },
-  'perf-manager': { title: 'Performance', render: renderPerfManager, paged: true },
+  'perf-manager': { title: 'Maintenance', render: renderMaintenance, paged: true },
   'downloads-tool': { title: 'Downloads', render: renderDownloads, section: 'view-land-downloads', paged: true },
   'privacy-tool': { title: 'Privacy Items', render: renderPrivacyTool, section: 'view-land-privacy', paged: true },
   'security-status': { title: 'Security Status', render: renderSecurityStatus, section: 'view-land-secstatus', paged: true },
@@ -181,7 +180,6 @@ const VIEWS = {
   ssd: { title: 'SSD Health', render: renderSsd, paged: true },
   guard: { title: 'Startup Guard', render: renderGuard, paged: true },
   heat: { title: 'Heat Check', render: renderHeat, paged: true },
-  startup: { title: 'Startup', render: renderStartup, head: { icon: 'login', desc: 'What starts on its own when you sign in.' } },
   protected: { title: 'Safety Blocklist', render: renderProtected, head: { icon: 'protected', desc: 'Places LcinoCare will never touch.' }, tabs: PROTECT_TABS },
   history: { title: 'History', render: renderHistory, head: { icon: 'tm', desc: 'Everything LcinoCare has done on this Mac.' } }
 };
@@ -189,7 +187,6 @@ const VIEWS = {
 // Open a view, optionally deep-linking into a manager pane.
 function openView(name, pane) {
   if (name === 'cleanup-manager' && pane) cm.pane = pane;
-  if (name === 'perf-manager' && pane) pm.pane = pane;
   if (name === 'apps' && pane) state.appFilter = pane;
   if (name === 'filetherapy-tool' && pane) ft.pane = pane;
   showView(name);
@@ -290,6 +287,7 @@ async function runScan2() {
   if (state.scanning) return { ok: false, cancelled: false, reason: 'busy' };
   state.scanning = true;
   state.selectedClean.clear();
+  tickedFor = null; // also when the scan is stopped and the old one stays
   dl.selected.clear();
   showWorkingPill('Scanning…');
   const { ok, reason } = await window.lcino.scan().then((r) => {
@@ -305,7 +303,7 @@ async function runScan2() {
   state.dupes = null;
   lo.items = null; // cleaning may have moved some
   for (const f of Object.values(FINDERS)) f.data = null;
-  if (Object.values(FINDERS).some((f) => f.view === currentView) || ['leftovers-tool', 'dashboard', 'clean', 'duplicates', 'files', 'smart', 'cleanup-manager', 'perf-manager', 'downloads-tool'].includes(currentView)) showView(currentView);
+  if (Object.values(FINDERS).some((f) => f.view === currentView) || ['leftovers-tool', 'dashboard', 'duplicates', 'files', 'smart', 'cleanup-manager', 'perf-manager', 'downloads-tool'].includes(currentView)) showView(currentView);
   toast(`Scan complete in ${(state.scan.durationMs / 1000).toFixed(0)}s — ${fmtBytes(state.scan.safeBytes)} safely cleanable`);
   return { ok: true, cancelled };
 }
@@ -437,7 +435,7 @@ async function renderDashboard() {
             <div class="fh-text">You can safely free <span class="fh-num" id="fh-safe">${fmtBytes(0)}</span>
               <small>Plus ${fmtBytes(state.scan.reviewBytes)} more after a quick review.</small>
             </div>
-            <button class="btn primary" id="hero-smart-clean">Smart Clean</button>
+            <button class="btn primary" id="hero-smart-clean">Review and Clean</button>
           </div>` : `
           <div class="free-hero">
             <div class="fh-text">Run a scan to see what can be freed.</div>
@@ -498,7 +496,7 @@ function storageSegments() {
   return { segments };
 }
 
-// ── smart clean ───────────────────────────────────────────────────────────
+// ── what is ticked in Cleanup ───────────────────────────────────────────────────────────
 
 function allSafeItems() {
   if (!state.scan) return [];
@@ -506,9 +504,17 @@ function allSafeItems() {
 }
 
 function smartClean() {
-  const items = allSafeItems();
-  state.selectedClean = new Set(items.map((i) => i.path));
-  showView('clean');
+  state.selectedClean = new Set(allSafeItems().map((i) => i.path));
+  tickedFor = state.scan;
+  openView('cleanup-manager', 'system');
+}
+
+// Safe items are ticked once after each scan. Unticking everything stays that way.
+let tickedFor = null;
+function tickSafeOnce() {
+  if (tickedFor === state.scan) return;
+  tickedFor = state.scan;
+  allSafeItems().forEach((i) => state.selectedClean.add(i.path));
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -661,126 +667,6 @@ async function confirmClean(items) {
   showTrashConfirm(items);
 }
 
-// ── clean view ────────────────────────────────────────────────────────────
-
-async function renderClean() {
-  const view = $('#view-clean');
-  if (!state.scan) {
-    view.innerHTML = emptyScan();
-    bindScanButton(view);
-    return;
-  }
-
-  const selectedItems = () => state.scan.groups.flatMap((g) => g.items).filter((i) => state.selectedClean.has(i.path));
-
-  const groupHtml = state.scan.groups.map((g) => {
-    const total = g.items.reduce((s, i) => s + i.sizeBytes, 0);
-    const rows = g.items.sort((a, b) => b.sizeBytes - a.sizeBytes).map((item, idx) => `
-      <div class="row" data-path="${esc(item.path)}">
-        <input type="checkbox" class="item-check" data-path="${esc(item.path)}" data-size="${item.sizeBytes}"
-          ${state.selectedClean.has(item.path) ? 'checked' : ''} />
-        <div class="info">
-          <div class="name">${esc(item.label)} <button class="detail-toggle" data-detail="d-${g.id}-${idx}">why is this safe?</button></div>
-          <div class="path path-link" data-reveal="${esc(item.path)}" title="Click to open in Finder">${esc(shortPath(item.path))}</div>
-        </div>
-        <span class="badge ${item.safety === 'safe' ? 'safe' : 'review'}">${item.safety === 'safe' ? '✓ Safe' : '⚠ Review'}</span>
-        <div class="size">${fmtBytes(item.sizeBytes)}</div>
-        <button class="icon-btn" data-reveal="${esc(item.path)}" title="Show in Finder">${Icons.glyph('folder', 15, 'currentColor')}</button>
-      </div>
-      <div class="item-detail hidden" id="d-${g.id}-${idx}">
-        <b>What is this?</b> ${esc(item.whatItIs)}<br>
-        <b>If deleted:</b> ${esc(item.appImpact)}
-        ${item.requiresAppQuit ? `<div class="warn-line">Quit ${esc(item.appDisplayName || item.processNames.join(', '))} before deleting — LcinoCare will check this for you.</div>` : ''}
-      </div>`).join('');
-    return `
-      <div class="card">
-        <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
-          <h3 style="margin:0">${esc(g.label)}</h3>
-          <span class="badge ${'safe'}" style="margin-left:auto">${fmtBytes(total)}</span>
-          <button class="btn small group-select" data-group="${g.id}">Select all</button>
-        </div>
-        ${rows}
-      </div>`;
-  }).join('');
-
-  const trashCard = `
-    <div class="card">
-      <div style="display:flex;align-items:center;gap:10px">
-        <h3 style="margin:0">Trash</h3>
-        <div class="info" style="flex:1">
-          <div class="name">${fmtBytes(state.scan.trash.sizeBytes)} sitting in the Trash</div>
-          <div class="path">Trash still occupies disk space. Emptying it frees the space permanently — this runs through Finder, same as Finder → Empty Trash.</div>
-        </div>
-        <button class="btn small" id="empty-trash">Empty Trash</button>
-      </div>
-    </div>`;
-
-  view.innerHTML = `
-    <div class="section-head">
-      <h2>Cleanable items</h2>
-      <div class="actions">
-        <button class="btn small" id="select-safe">Select all Safe</button>
-        <button class="btn small" id="clear-sel">Clear</button>
-        <button class="btn small" id="clean-rescan">Rescan</button>
-      </div>
-    </div>
-    ${fdaBanner()}
-    ${groupHtml || '<div class="card empty">Nothing found — this Mac is already clean.</div>'}
-    ${trashCard}
-    <div class="action-bar">
-      <div class="ab-info"><span id="ab-count">0 items</span> · <span id="ab-size">0 B</span> selected
-        <small>Moved to Trash — recoverable until the Trash is emptied.</small></div>
-      <button class="btn primary" id="ab-clean">Move to Trash</button>
-    </div>
-  `;
-
-  const refreshBar = () => {
-    const items = selectedItems();
-    $('#ab-count').textContent = `${items.length} item${items.length === 1 ? '' : 's'}`;
-    $('#ab-size').textContent = fmtBytes(items.reduce((s, i) => s + (i.sizeBytes || 0), 0));
-  };
-  refreshBar();
-
-  view.querySelectorAll('.item-check').forEach((cb) => {
-    cb.addEventListener('change', () => {
-      if (cb.checked) state.selectedClean.add(cb.dataset.path);
-      else state.selectedClean.delete(cb.dataset.path);
-      refreshBar();
-    });
-  });
-  view.querySelectorAll('.detail-toggle').forEach((b) => {
-    b.addEventListener('click', () => $(`#${b.dataset.detail}`).classList.toggle('hidden'));
-  });
-  view.querySelectorAll('[data-reveal]').forEach((b) => {
-    b.addEventListener('click', (ev) => {
-      ev.stopPropagation();
-      window.lcino.reveal(b.dataset.reveal);
-    });
-  });
-  view.querySelectorAll('.group-select').forEach((b) => {
-    b.addEventListener('click', () => {
-      const group = state.scan.groups.find((g) => g.id === b.dataset.group);
-      group.items.forEach((i) => state.selectedClean.add(i.path));
-      renderClean();
-    });
-  });
-  $('#select-safe').onclick = () => { smartClean(); };
-  $('#clear-sel').onclick = () => { state.selectedClean.clear(); renderClean(); };
-  $('#clean-rescan').onclick = () => runScan2();
-  $('#ab-clean').onclick = () => confirmClean(selectedItems());
-
-  $('#empty-trash').onclick = () => showEmptyTrash(state.scan.trash.sizeBytes, true);
-}
-
-function emptyScan() {
-  return `
-    <div class="card empty">
-      <div class="e-icon">🔍</div>
-      <div class="e-title">No scan yet</div>
-      Run a scan first — LcinoCare will measure every cache and leftover on this Mac.
-      <div style="margin-top:14px"><button class="btn primary" id="empty-scan-btn">Scan Now</button></div>
-    </div>`;
-}
 function bindScanButton(view) {
   const b = $('#empty-scan-btn');
   if (b) b.onclick = () => runScan2();
@@ -973,6 +859,7 @@ async function runSmartScanFlow() {
   smartScan.headline = 'Scanning your Mac…';
   state.scanning = true;
   state.selectedClean.clear();
+  tickedFor = null; // also when the scan is stopped and the old one stays
   dl.selected.clear();
   sfx('start');
 
@@ -1081,7 +968,7 @@ async function renderSmart() {
 
   const scan = state.scan;
   const safe = allSafeItems();
-  if (!state.selectedClean.size) safe.forEach((i) => state.selectedClean.add(i.path));
+  tickSafeOnce();
   const picked = () => safe.filter((i) => state.selectedClean.has(i.path));
   const selBytes = picked().reduce((s, i) => s + (i.sizeBytes || 0), 0);
 
@@ -1090,15 +977,16 @@ async function renderSmart() {
     window.lcino.startupList().catch(() => null),
     window.lcino.listApps().catch(() => null)
   ]);
-  const logins = Array.isArray(startup?.loginItems) ? startup.loginItems.length : 0;
-  const agents = startup?.agents?.length || 0;
+  // Counted the way Startup Guard lists them: without LcinoCare, and only what is on.
+  const logins = (startup?.loginItems || []).filter((n) => n !== 'LcinoCare').length;
+  const agents = (startup?.agents || []).filter((a) => !a.disabled && a.file !== 'com.lcino.lcinocare-scan.plist').length;
   const largeBytes = (scan.largeFiles || []).reduce((s, f) => s + f.sizeBytes, 0);
   const upd = state.updatesApps && state.updatesApps.some((x) => x.hasUpdate);
 
   const rows = [
     ['cleanup', 'cleanup-manager', scan.safeBytes ? `${fmtBytes(scan.safeBytes)} of caches and leftovers` : 'No junk found', scan.safeBytes ? 'Apps make these again if they need them' : 'Nothing to clean right now'],
     ['protection', 'security-status', ...protectionText(prot)],
-    ['performance', 'perf-manager', logins ? `${logins} app${logins > 1 ? 's open' : ' opens'} when you sign in` : `${agents} background item${agents === 1 ? '' : 's'}`, logins ? `And ${agents} background item${agents === 1 ? '' : 's'}` : 'Small helpers that apps start on their own'],
+    ['performance', 'guard', logins ? `${logins} app${logins > 1 ? 's open' : ' opens'} when you sign in` : `${agents} background item${agents === 1 ? '' : 's'}`, logins ? `And ${agents} background item${agents === 1 ? '' : 's'}` : 'Small helpers that apps start on their own'],
     ['applications', upd ? 'updates-tool' : 'apps', ...(upd ? updatesText(state.updatesApps) : [apps ? `${apps.length} apps installed` : 'Applications', 'Remove the ones you no longer use'])],
     ['clutter', 'files', largeFilesText(scan), largeBytes ? `${fmtBytes(largeBytes)} together` : 'Nothing big was found']
   ];
@@ -1729,7 +1617,7 @@ async function renderCleanupManager() {
   const scan = state.scan;
   const sysGroups = scan.groups;
 
-  if (!state.selectedClean.size) allSafeItems().forEach((i) => state.selectedClean.add(i.path));
+  tickSafeOnce();
   if (cm.moduleId !== 'none' && !sysGroups.some((g) => g.id === cm.moduleId)) cm.moduleId = (sysGroups[0] || {}).id;
 
   const activeGroup = cm.pane === 'trash' ? null : sysGroups.find((g) => g.id === cm.moduleId);
@@ -1809,7 +1697,7 @@ async function renderCleanupManager() {
   };
   const foot = cm.pane === 'trash'
     ? (hasTrash ? pageFoot('Empty the Trash', 'This cannot be undone.', '<button class="mgr-done" id="cm-empty-trash">Empty Trash</button>') : '')
-    : pageFoot(...footText(), `<button class="mgr-done" id="cm-done" ${selectedCleanItems().length ? '' : 'disabled'}>Move to Trash</button>`);
+    : pageFoot(...footText(), `<button class="btn2 big" id="cm-rescan">Rescan</button><button class="mgr-done" id="cm-done" ${selectedCleanItems().length ? '' : 'disabled'}>Move to Trash</button>`);
 
   keepScroll(view, () => {
     view.innerHTML = `
@@ -1860,6 +1748,7 @@ async function renderCleanupManager() {
   const emptyBtn = $('#cm-empty-trash');
   if (emptyBtn) emptyBtn.onclick = () => showEmptyTrash(scan.trash.sizeBytes, true);
 
+  if ($('#cm-rescan')) $('#cm-rescan').onclick = () => runScan2();
   if ($('#cm-done')) $('#cm-done').onclick = () => confirmClean(selectedCleanItems());
 
   function refreshCmBar() {
@@ -1878,109 +1767,14 @@ function cmEmptyState(title) {
   return `<div class="blank">${MODS.tile('shield', 52)}<b>${esc(title)}</b><span>Everything is in order here.</span></div>`;
 }
 
-// ── performance manager (Login Items / Background Items) ──────────────────
+// ── maintenance (real macOS tasks) ───────────────────────────────────────
 
-const pm = { pane: 'login', selected: new Set(), maint: new Set() };
+const pm = { maint: new Set() };
+const PM_HEAD = { icon: 'speed', title: 'Maintenance', desc: 'Housekeeping tasks built into macOS. Tasks marked Admin ask for your password once.' };
 
-const pmTabs = () => pageTabs([['login', 'Login Items'], ['background', 'Background Items'], ['maintenance', 'Maintenance']], pm.pane, 'data-pmpane');
-const PM_HEAD = {
-  login: { icon: 'login', title: 'Login Items', desc: 'Apps that open every time you sign in. Keep the list short and your Mac is ready sooner.' },
-  background: { icon: 'tools', title: 'Background Items', desc: 'Small helpers that apps start on their own. You can turn one off and turn it on again later.' },
-  maintenance: { icon: 'speed', title: 'Maintenance', desc: 'Housekeeping tasks built into macOS. Tasks marked Admin ask for your password once.' }
-};
-
-async function renderPerfManager() {
+async function renderMaintenance() {
   const view = $('#view-perf-manager');
-  if (!view.querySelector('.page')) view.innerHTML = toolWait(pmTabs(), PM_HEAD[pm.pane]);
-
-  if (pm.pane === 'maintenance') { await renderMaintenancePane(view); return; }
-
-  const data = await window.lcino.startupList();
-  const loginItems = data.loginItems;
-  const agents = data.agents || [];
-
-  let body = '';
-  if (pm.pane === 'login') {
-    body = loginItems === null
-      ? '<p class="footnote"><b>One-time permission needed.</b> macOS asks before LcinoCare can read this list. Allow it when asked, or open System Settings → General → Login Items.</p>'
-      : loginItems.length
-        ? listCard(loginItems.map((n) => `<div class="mgr-item">${mgrTile(n)}<div class="mi-info"><div class="mi-name">${esc(n)}</div></div></div>`).join(''))
-          + '<p class="footnote">macOS lets only you change this list. To remove an app, open System Settings → General → Login Items.</p>'
-        : toolBlank('No login items', 'Nothing extra opens when you sign in.');
-  } else {
-    const rows = agents.map((a) => {
-      const selectable = a.scope === 'user' && !a.disabled;
-      return `
-        <label class="mgr-item">
-          ${selectable ? `<input type="checkbox" class="pm-check" data-path="${esc(a.path)}" aria-label="Select ${esc(a.name)}" ${pm.selected.has(a.path) ? 'checked' : ''} />` : '<span class="no-check"></span>'}
-          ${mgrTile(a.name)}
-          <div class="mi-info">
-            <div class="mi-name">${esc(a.name)} ${a.disabled ? '<span class="mm-badge dim">Off</span>' : ''}</div>
-            <div class="mi-sub" title="${esc(a.path)}">${esc(shortPath(a.path, 64))}</div>
-          </div>
-          ${a.scope !== 'user' ? '<span class="mm-badge dim">System</span>' : ''}
-          <button class="mi-sparkle" data-reveal="${esc(a.path)}" title="Show in Finder" aria-label="Show in Finder">${Icons.glyph('folder', 16, 'currentColor')}</button>
-        </label>`;
-    }).join('');
-    body = rows ? `
-      <div class="mgr-controls">
-        <div class="menu-wrap">
-          <button class="mgr-select" id="pm-select">Select: <b>${pm.selected.size ? 'Selected' : 'None'}</b> ${CARET}</button>
-          <div class="mgr-menu hidden" id="pm-select-menu">
-            <button data-pmopt="none">None</button>
-            <button data-pmopt="all">All that can be turned off</button>
-          </div>
-        </div>
-      </div>${listCard(rows)}` : toolBlank('No background items', 'No app has added a helper.');
-  }
-
-  const infoText = () => (pm.selected.size ? `${pm.selected.size} item${pm.selected.size > 1 ? 's' : ''} selected` : 'Nothing selected');
-  keepScroll(view, () => {
-    view.innerHTML = toolPage({
-      tabs: pmTabs(), head: PM_HEAD[pm.pane], body, info: infoText(), note: 'Turned-off items stay off after the next sign-in.',
-      button: pm.pane === 'background' ? `<button class="mgr-done" id="pm-done" ${pm.selected.size ? '' : 'disabled'}>Turn Off</button>` : ''
-    });
-  });
-
-  view.querySelectorAll('[data-pmpane]').forEach((b) => b.onclick = () => { pm.pane = b.dataset.pmpane; renderPerfManager(); });
-  view.querySelectorAll('.pm-check').forEach((cb) => cb.addEventListener('change', () => {
-    if (cb.checked) pm.selected.add(cb.dataset.path);
-    else pm.selected.delete(cb.dataset.path);
-    view.querySelector('.mb-info').textContent = infoText();
-    $('#pm-done').disabled = !pm.selected.size;
-  }));
-  view.querySelectorAll('[data-reveal]').forEach((b) => b.onclick = (ev) => { ev.preventDefault(); window.lcino.reveal(b.dataset.reveal); });
-  const selBtn = $('#pm-select');
-  if (selBtn) {
-    const menu = $('#pm-select-menu');
-    selBtn.onclick = (e) => { e.stopPropagation(); menu.classList.toggle('hidden'); };
-    menu.querySelectorAll('[data-pmopt]').forEach((o) => o.onclick = () => {
-      pm.selected.clear();
-      if (o.dataset.pmopt === 'all') {
-        agents.filter((a) => a.scope === 'user' && !a.disabled).forEach((a) => pm.selected.add(a.path));
-      }
-      renderPerfManager();
-    });
-  }
-  if ($('#pm-done')) $('#pm-done').onclick = async () => {
-    const paths = [...pm.selected];
-    showWorkingPill('Disabling background items…');
-    let okCount = 0;
-    for (const p of paths) {
-      const r = await window.lcino.startupSetDisabled({ path: p, disabled: true });
-      if (r && r.ok) okCount += 1;
-    }
-    hideWorkingPill();
-    pm.selected.clear();
-    if (okCount === paths.length) toast(`${okCount} background item${okCount > 1 ? 's' : ''} turned off. It takes effect at the next sign-in.`);
-    else toast(`Disabled ${okCount} of ${paths.length} — the rest need manual attention`, 'err');
-    renderPerfManager();
-  };
-}
-
-// ── maintenance pane (real macOS tasks) ──────────────────────────────────
-
-async function renderMaintenancePane(view) {
+  if (!view.querySelector('.page')) view.innerHTML = toolWait('', PM_HEAD);
   const tasks = await window.lcino.maintenanceList();
   const rows = tasks.map((t) => `
     <label class="mgr-item maint-item">
@@ -1996,7 +1790,7 @@ async function renderMaintenancePane(view) {
 
   const infoText = () => (pm.maint.size ? `${pm.maint.size} task${pm.maint.size > 1 ? 's' : ''} selected` : 'Nothing selected');
   view.innerHTML = toolPage({
-    tabs: pmTabs(), head: PM_HEAD.maintenance, body: listCard(rows), info: infoText(), note: 'Only the tasks you tick will run.',
+    head: PM_HEAD, body: listCard(rows), info: infoText(), note: 'Only the tasks you tick will run.',
     button: `<button class="mgr-done" id="mt-run" ${pm.maint.size ? '' : 'disabled'}>Run Tasks</button>`
   });
 
@@ -2006,7 +1800,6 @@ async function renderMaintenancePane(view) {
     view.querySelector('.mb-info').textContent = infoText();
     $('#mt-run').disabled = !pm.maint.size;
   }));
-  view.querySelectorAll('[data-pmpane]').forEach((b) => b.onclick = () => { pm.pane = b.dataset.pmpane; renderPerfManager(); });
   $('#mt-run').onclick = () => runMaintenance([...pm.maint]);
 }
 
@@ -2026,7 +1819,7 @@ async function runMaintenance(ids) {
       bodyHtml: `${ok.map((r) => `<div class="mt-line ok">✓ <b>${esc(r.label)}</b> — ${esc(r.detail || 'Completed.')}</div>`).join('')}
         ${failed.map((r) => `<div class="mt-line err">✕ <b>${esc(r.label)}</b> — ${esc(r.reason)}</div>`).join('')}`,
       confirmText: 'Done',
-      onConfirm: async () => { pm.maint.clear(); renderPerfManager(); }
+      onConfirm: async () => { pm.maint.clear(); renderMaintenance(); }
     });
   };
   if (quitApps.length) {
@@ -3023,69 +2816,6 @@ async function renderClutter() {
   off();
   if (!sl.root) clutterCache = entries; else clutterCache = null; // cache only the home map
   if (currentView === 'bubble') drawMap(entries);
-}
-
-// ── startup items ─────────────────────────────────────────────────────────
-
-async function renderStartup() {
-  const view = $('#view-startup');
-  view.innerHTML = '<div class="card empty"><div class="spinner"></div></div>';
-  const data = await window.lcino.startupList();
-
-  const loginHtml = data.loginItems === null ? `
-    <div class="banner"><b>One-time permission needed.</b> To read your Login Items, macOS asks for Automation permission (System Events). Grant it when prompted, or manage these in System Settings → General → Login Items.</div>`
-    : `
-    <div style="display:flex;flex-wrap:wrap;gap:8px">
-      ${data.loginItems.length ? data.loginItems.map((n) => `
-        <span class="badge acc" style="font-size:12px;padding:6px 12px">${esc(n)}</span>`).join('')
-        : '<div class="m-note">No login items — nothing extra launches when you sign in.</div>'}
-    </div>
-    <div class="m-note" style="margin-top:10px">Add or remove these in System Settings → General → Login Items (macOS keeps this list read-only for cleaner apps, and that is a good thing).</div>`;
-
-  const scopeBadge = (s) => s === 'user' ? '<span class="badge safe">User</span>'
-    : s === 'daemon' ? '<span class="badge locked">System Daemon</span>'
-    : '<span class="badge locked">System</span>';
-
-  const agentsHtml = data.agents.length ? data.agents.map((a) => `
-    <div class="startup-row">
-      ${Icons.icon(a.scope === 'user' ? 'startup' : 'protected', 26)}
-      <div class="info">
-        <div class="s-name">${esc(a.name)} ${a.disabled ? '<span class="badge review">Disabled</span>' : ''}</div>
-        <div class="s-path" title="${esc(a.path)}">${esc(shortPath(a.path))}</div>
-      </div>
-      ${scopeBadge(a.scope)}
-      ${a.scope === 'user' ? `<button class="btn small" data-toggle="${esc(a.path)}" data-disabled="${a.disabled ? '1' : ''}">${a.disabled ? 'Enable' : 'Disable'}</button>` : ''}
-      <button class="btn small" data-reveal="${esc(a.path)}">Show</button>
-    </div>`).join('')
-    : '<div class="m-note">No launch agents or daemons found.</div>';
-
-  view.innerHTML = `
-    <div class="card">
-      <h3>Login Items</h3>
-      <div class="sub">Apps that open automatically when you sign in.</div>
-      ${loginHtml}
-    </div>
-    <div class="card">
-      <h3>Launch Agents &amp; Daemons</h3>
-      <div class="sub">Background helpers registered with launchd. Disabling a user agent moves its plist into a folder macOS never loads — fully reversible.</div>
-      ${agentsHtml}
-    </div>`;
-
-  view.querySelectorAll('[data-reveal]').forEach((b) => b.onclick = () => window.lcino.reveal(b.dataset.reveal));
-  view.querySelectorAll('[data-toggle]').forEach((b) => {
-    b.onclick = async () => {
-      const wantDisabled = !b.dataset.disabled;
-      b.disabled = true;
-      const r = await window.lcino.startupSetDisabled({ path: b.dataset.toggle, disabled: wantDisabled });
-      if (r.ok) {
-        toast(wantDisabled ? 'Disabled — takes effect on next sign-in' : 'Enabled — takes effect on next sign-in');
-        renderStartup();
-      } else {
-        toast(r.reason, 'err');
-        b.disabled = false;
-      }
-    };
-  });
 }
 
 // ── duplicates view ───────────────────────────────────────────────────────
@@ -4152,6 +3882,7 @@ function guardRow(i, isNew) {
       ${mgrTile(i.app || i.name.replace(/^(com|org|net|io)\.[^.]+\./, ''))}
       <div class="lr-text"><b>${esc(i.name)}${i.scope === 'system' || i.scope === 'daemon' ? '<em>For all users</em>' : i.off ? '<em>Off</em>' : ''}</b>
         <span>${isNew ? `Added ${agoText(i.newAt)}. ` : ''}${esc(who)}</span>${i.runs ? `<span class="one" title="${esc(i.runs)}">${esc(shortPath(i.runs, 74))}</span>` : ''}</div>
+      ${i.kind === 'helper' ? `<button class="mi-sparkle" data-reveal="${esc(i.key)}" title="Show in Finder" aria-label="Show ${esc(i.name)} in Finder">${Icons.glyph('folder', 16, 'currentColor')}</button>` : ''}
       ${isNew ? `<button class="btn small ghost" data-sg-keep="${esc(i.key)}">Keep</button>` : ''}
       ${i.canToggle ? `<button class="btn small" data-sg-off="${esc(i.key)}" data-to="${i.off ? '' : '1'}" aria-label="Turn ${i.off ? 'on' : 'off'} ${esc(i.name)}">Turn ${i.off ? 'On' : 'Off'}</button>`
         : i.off ? '' : `<button class="btn small" data-sg-settings aria-label="Open Settings for ${esc(i.name)}">Open Settings</button>`}
@@ -4184,7 +3915,7 @@ async function renderGuard(quiet = false) {
     <p class="footnote">Some apps keep their helper inside the app itself. macOS announces those on its own, and lists them in System Settings → General → Login Items.</p>`;
   keepScroll(view, () => {
     view.innerHTML = toolPage({
-      head: { ...SG_HEAD, desc: s.on ? 'Tells you as soon as an app makes itself start with your Mac.' : 'Paused. You are not told when an app adds itself.', big: String(active.length), sub: active.length === 1 ? 'item starts by itself' : 'items start by themselves' },
+      head: { ...SG_HEAD, desc: s.on ? 'Everything that starts with your Mac. You are told as soon as an app adds itself.' : 'Everything that starts with your Mac. Paused: you are not told when an app adds itself.', big: String(active.length), sub: active.length === 1 ? 'item starts by itself' : 'items start by themselves' },
       body, info: s.on ? 'Startup Guard is on' : 'Startup Guard is off', note: 'It works while LcinoCare is open or in the menu bar.',
       button: `<button class="${s.on ? 'btn' : 'mgr-done'}" id="sg-on">${s.on ? 'Turn Guard Off' : 'Turn Guard On'}</button>`
     });
@@ -4199,6 +3930,7 @@ async function renderGuard(quiet = false) {
   };
   if (s.on) wireNotifyTest(view, 'guard');
   $('#sg-on').onclick = async () => { await window.lcino.guardSetOn(!s.on); renderGuard(true); };
+  view.querySelectorAll('[data-reveal]').forEach((b) => b.onclick = () => window.lcino.reveal(b.dataset.reveal));
   view.querySelectorAll('[data-sg-settings]').forEach((b) => b.onclick = () => window.lcino.openExternal(SG_SETTINGS));
   view.querySelectorAll('[data-sg-automation]').forEach((b) => b.onclick = () => window.lcino.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_Automation'));
   view.querySelectorAll('[data-sg-keep]').forEach((b) => b.onclick = async () => { b.disabled = true; await window.lcino.guardKeep(b.dataset.sgKeep); renderGuard(true); });
@@ -4260,7 +3992,7 @@ async function renderHistory() {
           ${entries.map((e) => `
             <tr>
               <td>${new Date(e.at).toLocaleString()}</td>
-              <td>${e.kind === 'clean' ? 'Smart Clean' : e.kind === 'trash' ? 'Emptied Trash' : FT_KINDS[e.kind] ? FT_KINDS[e.kind].name : 'App uninstalled'}</td>
+              <td>${e.kind === 'clean' ? 'Cleanup' : e.kind === 'trash' ? 'Emptied Trash' : FT_KINDS[e.kind] ? FT_KINDS[e.kind].name : 'App uninstalled'}</td>
               <td>${e.count}</td>
               <td>${e.freedBytes == null ? '—' : fmtBytes(e.freedBytes)}</td>
             </tr>`).join('')}
@@ -4312,11 +4044,16 @@ async function onSearchInput() {
       $('#search-input').value = '';
       const viewName = item.dataset.searchView;
       const path = item.dataset.searchPath;
-      if (viewName) { showView(viewName); return; }
+      if (viewName) { openView(viewName, viewName === 'cleanup-manager' ? 'system' : undefined); return; }
       if (path) {
-        if (state.scan && state.scan.groups.some((g) => g.items.some((i) => i.path === path))) {
+        const group = state.scan && state.scan.groups.find((g) => g.items.some((i) => i.path === path));
+        if (group) {
+          tickSafeOnce();
           state.selectedClean.add(path);
-          showView('clean');
+          cm.moduleId = group.id; // open the card it is in
+          openView('cleanup-manager', 'system');
+          const row = document.querySelector(`#view-cleanup-manager .item[data-path="${CSS.escape(path)}"]`);
+          if (row) row.scrollIntoView({ block: 'center' });
         } else {
           window.lcino.reveal(path);
         }

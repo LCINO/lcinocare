@@ -128,7 +128,7 @@
       body: () => `
         Here's what LcinoCare will take care of, starting right now:`,
       features: [
-        { tile: 'magenta', glyph: GLYPH_CLEAN, t: 'Smart Clean', s: 'Finds the junk hiding in caches, logs, and app leftovers.' },
+        { tile: 'magenta', glyph: GLYPH_CLEAN, t: 'Cleanup', s: 'Finds the junk hiding in caches, logs, and app leftovers.' },
         { tile: '', glyph: GLYPH_HEART, t: 'Health Score', s: 'A live 0–100 read on CPU, memory, disk, and battery.' },
         { tile: 'violet', glyph: GLYPH_BOLT, t: 'One-Click Care', s: 'Review the scan, tick the safe items, and free space in seconds.' }
       ]

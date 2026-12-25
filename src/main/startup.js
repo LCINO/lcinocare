@@ -9,7 +9,7 @@
 // Disabling works ONLY for user Launch Agents: the plist is moved into a
 // sibling folder launchd never loads — fully reversible.
 
-const { spawn } = require('child_process');
+const { spawn, execFile } = require('child_process');
 const fsp = require('fs/promises');
 const os = require('os');
 const path = require('path');
@@ -68,14 +68,25 @@ function loginItems() {
   });
 }
 
+// Helpers of this user that were switched off in macOS itself, by label.
+function offInMacos() {
+  return new Promise((resolve) => {
+    execFile('/bin/launchctl', ['print-disabled', `gui/${process.getuid()}`], { timeout: 8000 }, (_err, out) => {
+      resolve(new Set([...String(out || '').matchAll(/"([^"]+)" => (?:disabled|true)/g)].map((m) => m[1])));
+    });
+  });
+}
+
 async function listStartup() {
-  const [user, systemAgents, daemons, disabled, login] = await Promise.all([
+  const [user, systemAgents, daemons, disabled, login, off] = await Promise.all([
     listPlists(USER_AGENTS, 'user'),
     listPlists('/Library/LaunchAgents', 'system'),
     listPlists('/Library/LaunchDaemons', 'daemon'),
     listDisabled(),
-    loginItems()
+    loginItems(),
+    offInMacos()
   ]);
+  for (const a of [...user, ...systemAgents]) a.disabled = off.has(a.name);
   return {
     loginItems: login, // null = permission not granted yet; [] = none
     agents: [...user, ...disabled, ...systemAgents, ...daemons]
@@ -104,4 +115,4 @@ async function setAgentDisabled(p, disabled) {
   }
 }
 
-module.exports = { listStartup, setAgentDisabled, loginItems, USER_AGENTS, DISABLED_DIR };
+module.exports = { listStartup, setAgentDisabled, loginItems, offInMacos, USER_AGENTS, DISABLED_DIR };

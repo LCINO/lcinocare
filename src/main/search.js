@@ -7,7 +7,7 @@
 
 const features = [
   { view: 'dashboard', title: 'Dashboard', keywords: 'health score cpu memory ram disk battery storage overview status monitor' },
-  { view: 'clean', title: 'Smart Clean', keywords: 'clean junk cache leftover installer bloat trash empty cleaner safe delete' },
+  { view: 'cleanup-manager', title: 'Cleanup', keywords: 'smart clean junk system cache leftover installer bloat trash empty cleaner safe delete' },
   { view: 'duplicates', title: 'Duplicates', keywords: 'duplicate same copy clone photo video file double' },
   { view: 'filetherapy', title: 'File Therapy', keywords: 'file therapy organize sort tidy downloads desktop documents folder type scattered duplicate copy undo smart rename name untitled shrink compress image photo smaller video mp3 audio convert' },
   { view: 'backups-tool', title: 'Device Backups', keywords: 'iphone ipad ios backup mobilesync phone' },
@@ -21,7 +21,8 @@ const features = [
   { view: 'speed', title: 'Speed & Memory', keywords: 'speed memory booster slow process cpu quit heavy monitor' },
   { view: 'battery', title: 'Battery Therapy', keywords: 'battery therapy health charge cycle capacity energy power drain sleep awake low power temperature' },
   { view: 'ssd', title: 'SSD Health', keywords: 'ssd health drive disk wear life written tbw smart temperature lifespan' },
-  { view: 'guard', title: 'Startup Guard', keywords: 'startup guard new login item launch agent daemon background autostart boot sign in open at login alert notify block' },
+  { view: 'guard', title: 'Startup Guard', keywords: 'startup guard login items background items new login item launch agent daemon background autostart boot sign in open at login alert notify block' },
+  { view: 'perf-manager', title: 'Maintenance', keywords: 'maintenance tasks dns flush ram spotlight reindex mail speed up' },
   { view: 'heat', title: 'Heat Check', keywords: 'heat check hot temperature thermal throttle slow fan noise rpm chip cpu cool warm' },
   { view: 'timeline', title: 'Health Timeline', keywords: 'health timeline history trend change over time weeks months free space graph chart' },
   { view: 'protected', title: 'Protected Items', keywords: 'protected never delete safe system keychain macos locked' },

@@ -71,7 +71,6 @@ contextBridge.exposeInMainWorld('lcino', {
   onGuardChanged: (cb) => ipcRenderer.on('lcino:guard-changed', () => cb()),
   onOpenPage: (cb) => ipcRenderer.on('lcino:open-page', (_e, view) => cb(view)),
   startupList: () => ipcRenderer.invoke('startup:list'),
-  startupSetDisabled: (payload) => ipcRenderer.invoke('startup:disable', payload),
   quitApp: () => ipcRenderer.invoke('app:quit'),
   getLoginItem: () => ipcRenderer.invoke('app:get-login-item'),
   setLoginItem: (open) => ipcRenderer.invoke('app:set-login-item', open),

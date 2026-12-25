@@ -89,16 +89,14 @@
       title: 'Performance',
       tagline: 'Keep your Mac in top shape with recommended maintenance.',
       scan: true,
-      scanTo: 'perf-manager',
+      scanTo: 'guard',
       rows: [
         { icon: 'speed', label: 'Speed & Memory', sub: 'Live CPU and memory usage, honest numbers', view: 'speed' },
         { icon: 'battery', label: 'Battery Therapy', sub: 'Battery wear, energy-hungry apps and what blocks sleep', view: 'battery' },
         { icon: 'drive', label: 'SSD Health', sub: 'Wear of the built-in drive, and what writes to it', view: 'ssd' },
         { icon: 'heat', label: 'Heat Check', sub: 'Chip temperature, fan, and what heats your Mac up', view: 'heat' },
-        { icon: 'speed', label: 'Maintenance Tasks', sub: 'Real macOS housekeeping: DNS, RAM, Spotlight, Mail', view: 'perf-manager', pane: 'maintenance' },
-        { icon: 'guard', label: 'Startup Guard', sub: 'Tells you when an app adds itself to startup', view: 'guard' },
-        { icon: 'login', label: 'Login Items', sub: 'Apps that open when you sign in', view: 'perf-manager', pane: 'login' },
-        { icon: 'tools', label: 'Background Items', sub: 'Launch agents and daemons', view: 'perf-manager', pane: 'background' }
+        { icon: 'speed', label: 'Maintenance Tasks', sub: 'Real macOS housekeeping: DNS, RAM, Spotlight, Mail', view: 'perf-manager' },
+        { icon: 'guard', label: 'Startup Guard', sub: 'Login items and background helpers, and a warning when an app adds itself', view: 'guard' }
       ]
     },
     {
@@ -194,14 +192,12 @@
     { icon: 'files', label: 'Large & Old Files', desc: 'Find big files, and files you have not used for 6 months or more.', view: 'files' },
     { icon: 'drive', label: 'Device Backups', desc: 'See the iPhone and iPad backups on this Mac and remove old ones.', view: 'backups-tool' },
     { icon: 'protected', label: 'Ignore List', desc: 'Files and folders you never want to see in a scan.', view: 'ignore-list' },
-    { icon: 'guard', label: 'Startup Guard', desc: 'Get told when an app makes itself start with your Mac.', view: 'guard' },
-    { icon: 'login', label: 'Login Items', desc: 'Manage apps that open automatically when you start your Mac.', view: 'perf-manager', pane: 'login' },
-    { icon: 'tools', label: 'Background Items', desc: 'Manage background apps and processes running on your Mac.', view: 'perf-manager', pane: 'background' },
+    { icon: 'guard', label: 'Startup Guard', desc: 'See and turn off what starts with your Mac, and get told when an app adds itself.', view: 'guard' },
     { icon: 'mail', label: 'Email Cleanup', desc: 'Remove the copies Mail keeps of attachments you opened.', view: 'email-tool' },
     { icon: 'globe', label: 'Browser Care', desc: 'Caches and extensions of every browser, in one place.', view: 'browsers-tool' },
     { icon: 'trash', label: 'Trash Bins', desc: 'Empty the Trash of this Mac and of every connected drive.', view: 'cleanup-manager', pane: 'trash' },
     { icon: 'tm', label: 'Time Machine Snapshots', desc: 'Review and purge local Time Machine snapshots.', action: 'snapshots' },
-    { icon: 'speed', label: 'Maintenance Tasks', desc: 'Flush DNS, free RAM, reindex Spotlight, speed up Mail and more.', view: 'perf-manager', pane: 'maintenance' },
+    { icon: 'speed', label: 'Maintenance Tasks', desc: 'Flush DNS, free RAM, reindex Spotlight, speed up Mail and more.', view: 'perf-manager' },
     { icon: 'film', label: 'Creator Cleanup', desc: 'Previews, caches and old auto-saves that video apps leave behind.', view: 'creator-tool' },
     { icon: 'code', label: 'Developer Cleanup', desc: 'npm, Xcode and Gradle caches, AI models and old node_modules.', view: 'developer-tool' },
     { icon: 'files', label: 'Downloads', desc: 'Review and clean one-time files piling up in Downloads.', view: 'downloads-tool' },

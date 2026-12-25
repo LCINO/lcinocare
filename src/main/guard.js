@@ -146,10 +146,9 @@ const check = (dir, now = Date.now(), folders = FOLDERS) => inTurn(async () => {
 
 const status = (dir, now = Date.now()) => inTurn(async () => {
   const s = load(dir);
-  const [found, disabled] = await Promise.all([list({ login: true }), run('/bin/launchctl', ['print-disabled', `gui/${process.getuid()}`])]);
+  const [found, offInMacos] = await Promise.all([list({ login: true }), startup.offInMacos()]);
   compare(s, found, now);
   save(dir, s);
-  const offInMacos = new Set([...disabled.out.matchAll(/"([^"]+)" => (?:disabled|true)/g)].map((m) => m[1]));
   const fresh = new Map();
   for (const e of s.log) if (now - e.at < 30 * DAY && !fresh.has(e.key)) fresh.set(e.key, e);
   const items = found.items.map((i) => ({
@@ -166,9 +165,8 @@ const keep = (dir, key) => inTurn(async () => { const s = load(dir); s.log = s.l
 
 const setOn = (dir, on) => inTurn(async () => { const s = load(dir); s.on = !!on; save(dir, s); return { ok: true, on: s.on }; });
 
-// Turn a helper of this user off or on, now and for the next sign-in. The page
-// for Background Items goes through here too, so the guard is not surprised.
-const setOff = (dir, key, off, { live = true } = {}) => inTurn(async () => {
+// Turn a helper of this user off or on, now and for the next sign-in.
+const setOff = (dir, key, off) => inTurn(async () => {
   const file = path.resolve(String(key));
   const home = path.join(USER_AGENTS, path.basename(file));
   const label = (await describe(file, 'user')).label;
@@ -176,7 +174,6 @@ const setOff = (dir, key, off, { live = true } = {}) => inTurn(async () => {
   if (!r.ok) return r;
   const s = load(dir);
   if (s.known) { s.known[home] = off ? 'off' : Date.now(); save(dir, s); }
-  if (!live) return r;
   const gui = `gui/${process.getuid()}`;
   const l = await run('/bin/launchctl', off ? ['bootout', `${gui}/${label}`] : ['bootstrap', gui, home], 15000);
   return { ok: true, live: l.ok };

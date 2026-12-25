@@ -179,7 +179,6 @@ input[type="checkbox"]:checked, input[type="checkbox"]:indeterminate { backgroun
 input[type="checkbox"]:checked::after { transform: rotate(-45deg) scale(1); }
 input[type="checkbox"]:indeterminate::after { height: 0; margin: 0; border-width: 0 0 2.2px; transform: none; }
 input[type="checkbox"]:disabled { opacity: .4; cursor: default; }
-.no-check { width: 20px; flex-shrink: 0; }
 
 /* ── lists ── */
 .list-card { background: var(--card-fill); border: 1px solid var(--card-border); border-radius: 18px; box-shadow: var(--shadow); }
@@ -359,7 +358,6 @@ label.mgr-item { cursor: pointer; }
 
 /* ── file therapy ── */
 .page.ft { gap: 0; width: 100%; }
-.startup-row > :nth-child(2) { flex: 1; min-width: 0; }
 .ft-tabs { padding: 6px 28px 0; flex-shrink: 0; }
 .ft-main { position: relative; flex: 1; min-height: 0; overflow-y: auto; padding: 20px 28px 0; }
 .ft-main > :last-child:not(.ft-bar-main):not(.mgr-empty) { margin-bottom: 24px; }
