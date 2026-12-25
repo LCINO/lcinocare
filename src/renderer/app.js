@@ -1462,6 +1462,31 @@ async function renderCheckup() {
 
 // ── my activity ───────────────────────────────────────────────────────────
 
+// ── test notification ─────────────────────────────────────────────────────
+
+const NOTIFY_SETTINGS = 'x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=com.lcino.care';
+const NOTIFY_ASK = 'Make sure macOS shows them on your screen.';
+const NOTIFY_AFTER = {
+  shown: 'Sent. Did it appear at the top right of your screen? If not, open Settings and choose Temporary or Persistent. A Focus can hide it too.',
+  waiting: 'macOS may be asking whether LcinoCare can send notifications. Choose Allow, then test again.',
+  blocked: 'macOS does not let LcinoCare send notifications. Open Settings and allow them.'
+};
+
+// Buttons [data-nt-test] and [data-nt-settings] with a text [data-nt-text].
+function wireNotifyTest(root, page) {
+  const test = root.querySelector('[data-nt-test]');
+  const settings = root.querySelector('[data-nt-settings]');
+  settings.onclick = () => window.lcino.openExternal(NOTIFY_SETTINGS);
+  test.onclick = async () => {
+    test.disabled = true;
+    const r = await window.lcino.notifyTest(page).catch(() => 'blocked');
+    test.disabled = false;
+    test.textContent = 'Test Again';
+    root.querySelector('[data-nt-text]').textContent = NOTIFY_AFTER[r] || NOTIFY_AFTER.blocked;
+    settings.classList.remove('hidden');
+  };
+}
+
 async function renderActivity() {
   const view = $(`#${VIEWS.activity.section}`);
   view.innerHTML = `<div class="act-wrap"><div class="sc-loading"><div class="spinner"></div></div></div>`;
@@ -1544,6 +1569,11 @@ async function renderActivity() {
           </label>
           <span class="as-state" id="as-state"></span>
         </div>
+        <div class="as-notify">
+          <span data-nt-text role="status">You get a notification when a scan is done. ${NOTIFY_ASK}</span>
+          <button class="act-go hidden" data-nt-settings>Open Settings</button>
+          <button class="act-go" data-nt-test>Test Notification</button>
+        </div>
       </div>
       <div class="act-recent">
         <div class="act-recent-head">
@@ -1564,6 +1594,7 @@ async function renderActivity() {
   view.querySelectorAll('[data-act-go]').forEach((b) => b.onclick = () => showView(b.dataset.actGo));
 
   // care schedule
+  wireNotifyTest(view, 'activity');
   const sched = await window.lcino.scheduleGet().catch(() => ({ enabled: false, schedule: 'off', hour: 10 }));
   const freq = view.querySelector('#as-freq');
   const hour = view.querySelector('#as-hour');
@@ -1589,7 +1620,7 @@ async function renderActivity() {
         title: 'Notifications are off',
         bodyHtml: 'The scan will still run on time, but macOS is not letting LcinoCare tell you when it is done. Turn on <b>LcinoCare</b> under Notifications in System Settings.',
         confirmText: 'Open Settings',
-        onConfirm: () => window.lcino.openExternal('x-apple.systempreferences:com.apple.Notifications-Settings.extension')
+        onConfirm: () => window.lcino.openExternal(NOTIFY_SETTINGS)
       });
     }
   }));
@@ -3879,6 +3910,7 @@ async function renderGuard(quiet = false) {
     ${s.logins ? '' : `<section class="kind"><div class="kind-head"><h2>Opens when you sign in</h2></div>${listCard(`<div class="list-row">${MODS.tile('login')}<div class="lr-text"><b>Login items cannot be read yet</b><span>Allow LcinoCare to use System Events under Automation. Until then only background helpers are watched.</span></div><button class="btn small" data-sg-automation>Open Settings</button></div>`)}</section>`}
     ${section('Background helpers', rest.filter((i) => i.kind !== 'login'), 'Small programs that apps start on their own.')}
     ${section('Turned off', s.items.filter((i) => i.off))}
+    ${s.on ? `<section class="kind"><div class="kind-head"><h2>Notifications</h2></div>${listCard(`<div class="list-row">${MODS.tile('activity')}<div class="lr-text"><b>Can you see them?</b><span data-nt-text role="status">${NOTIFY_ASK}</span></div><button class="btn small hidden" data-nt-settings>Open Settings</button><button class="btn small" data-nt-test>Test Notification</button></div>`)}</section>` : ''}
     <p class="footnote">Some apps keep their helper inside the app itself. macOS announces those on its own, and lists them in System Settings → General → Login Items.</p>`;
   keepScroll(view, () => {
     view.innerHTML = toolPage({
@@ -3887,6 +3919,7 @@ async function renderGuard(quiet = false) {
       button: `<button class="${s.on ? 'btn' : 'mgr-done'}" id="sg-on">${s.on ? 'Turn Guard Off' : 'Turn Guard On'}</button>`
     });
   });
+  if (s.on) wireNotifyTest(view, 'guard');
   $('#sg-on').onclick = async () => { await window.lcino.guardSetOn(!s.on); renderGuard(true); };
   view.querySelectorAll('[data-sg-settings]').forEach((b) => b.onclick = () => window.lcino.openExternal(SG_SETTINGS));
   view.querySelectorAll('[data-sg-automation]').forEach((b) => b.onclick = () => window.lcino.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_Automation'));

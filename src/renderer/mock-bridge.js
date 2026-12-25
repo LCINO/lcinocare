@@ -399,6 +399,7 @@ window.lcino = {
   }),
   updatesInstall: () => new Promise((r) => setTimeout(() => r({ ok: true, version: '1.4' }), 900)),
   updatesOpenApp: () => Promise.resolve({ ok: true }),
+  notifyTest: () => Promise.resolve(window.MOCK_NOTIFY || 'shown'),
   scheduleGet: () => Promise.resolve({ enabled: false, schedule: 'off', hour: 10 }),
   scheduleSet: (cfg) => Promise.resolve({ ok: true, enabled: cfg.schedule !== 'off', schedule: cfg.schedule, hour: cfg.hour }),
   creatorScan: () => Promise.resolve({

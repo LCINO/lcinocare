@@ -460,6 +460,13 @@ function wireIpc() {
     return r;
   });
 
+  // macOS says 'shown' even when it only files the notification away without a
+  // banner, so the page still has to ask the user whether it appeared.
+  ipcMain.handle('notify:test', (_e, page) => notify({
+    title: 'Notifications work',
+    body: 'LcinoCare will tell you here when something needs your eye.'
+  }, () => { showMain(); openPage(page === 'guard' ? 'guard' : 'activity'); }));
+
   ipcMain.handle('startup:list', () => startup.listStartup());
   ipcMain.handle('startup:disable', (_e, { path: p, disabled }) => guard.setOff(app.getPath('userData'), p, disabled, { live: false }));
   ipcMain.handle('guard:status', () => guard.status(app.getPath('userData')));
