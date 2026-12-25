@@ -15,6 +15,7 @@ const features = [
   { view: 'speed', title: 'Speed & Memory', keywords: 'speed memory booster slow process cpu quit heavy monitor' },
   { view: 'battery', title: 'Battery Therapy', keywords: 'battery therapy health charge cycle capacity energy power drain sleep awake low power temperature' },
   { view: 'ssd', title: 'SSD Health', keywords: 'ssd health drive disk wear life written tbw smart temperature lifespan' },
+  { view: 'heat', title: 'Heat Check', keywords: 'heat check hot temperature thermal throttle slow fan noise rpm chip cpu cool warm' },
   { view: 'protected', title: 'Protected Items', keywords: 'protected never delete safe system keychain macos locked' },
   { view: 'history', title: 'History', keywords: 'history log cleaned deleted record' }
 ];

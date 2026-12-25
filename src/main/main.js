@@ -12,6 +12,7 @@ const health = require('./health');
 const processesMod = require('./processes');
 const battery = require('./battery');
 const ssd = require('./ssd');
+const heat = require('./heat');
 const uninstaller = require('./uninstaller');
 const leftovers = require('./leftovers');
 const startup = require('./startup');
@@ -340,6 +341,7 @@ function wireIpc() {
   ipcMain.handle('battery:energy', () => battery.energy());
   ipcMain.handle('ssd:status', () => ssd.status(app.getPath('userData')));
   ipcMain.handle('ssd:writes', () => ssd.writes());
+  ipcMain.handle('heat:status', () => heat.status(app.getPath('userData')));
   ipcMain.handle('processes:list', () => processesMod.listTop());
   ipcMain.handle('processes:quit', (_e, pids) => processesMod.quitProcesses(pids));
 
@@ -703,6 +705,10 @@ app.whenReady().then(() => {
     setTimeout(dailyNotes, 6 * 3600 * 1000);
   };
   setTimeout(dailyNotes, 30 * 1000);
+  // A temperature reading every few minutes, for Heat Check's 24-hour line.
+  const noteHeat = () => heat.status(app.getPath('userData')).catch(() => null);
+  setTimeout(noteHeat, 30 * 1000);
+  setInterval(noteHeat, heat.EVERY);
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) showMain();
   });

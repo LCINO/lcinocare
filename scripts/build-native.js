@@ -1,21 +1,24 @@
 'use strict';
 
-// Builds the small SSD helper (src/native) with Apple's own compiler. Runs
+// Builds the small helpers in src/native with Apple's own compiler. Runs
 // before the tests, `npm start` and every packaging.
 
 const { execFileSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 
-const root = path.join(__dirname, '..');
-const from = path.join(root, 'src', 'native', 'ssd-health.c');
-const to = path.join(root, 'build', 'native', 'ssd-health');
+const from = path.join(__dirname, '..', 'src', 'native');
+const to = path.join(__dirname, '..', 'build', 'native');
 
 function build() {
-  if (fs.existsSync(to) && fs.statSync(to).mtimeMs > fs.statSync(from).mtimeMs) return;
-  fs.mkdirSync(path.dirname(to), { recursive: true });
-  execFileSync('/usr/bin/clang', ['-Wall', '-Wextra', '-Werror', '-Os', '-arch', 'arm64', '-arch', 'x86_64', '-mmacosx-version-min=12.0',
-    '-framework', 'IOKit', '-framework', 'CoreFoundation', '-o', to, from], { stdio: 'inherit' });
+  fs.mkdirSync(to, { recursive: true });
+  for (const file of fs.readdirSync(from).filter((f) => f.endsWith('.c'))) {
+    const src = path.join(from, file);
+    const out = path.join(to, path.basename(file, '.c'));
+    if (fs.existsSync(out) && fs.statSync(out).mtimeMs > fs.statSync(src).mtimeMs) continue;
+    execFileSync('/usr/bin/clang', ['-Wall', '-Wextra', '-Werror', '-Wno-four-char-constants', '-Os', '-arch', 'arm64', '-arch', 'x86_64', '-mmacosx-version-min=12.0',
+      '-framework', 'IOKit', '-framework', 'CoreFoundation', '-o', out, src], { stdio: 'inherit' });
+  }
 }
 
 exports.default = async () => build(); // electron-builder's beforePack

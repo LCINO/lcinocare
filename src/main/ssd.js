@@ -5,27 +5,15 @@
 // LcinoCare's own folder. The readings come from the drive itself, through the
 // helper in src/native.
 
-const { execFile } = require('child_process');
-const fs = require('fs');
-const path = require('path');
 const daily = require('./daily');
 const health = require('./health');
-const { parseProcesses } = require('./battery');
+const native = require('./native');
+const { listProcesses } = require('./battery');
 
 const FILE = 'ssd-history.json';
 const UNIT = 512000; // the drive counts in thousands of 512-byte blocks
 const DAY = 86400000;
 const GB = 1073741824;
-
-const HELPER = [process.resourcesPath && path.join(process.resourcesPath, 'native', 'ssd-health'), path.join(__dirname, '..', '..', 'build', 'native', 'ssd-health')]
-  .find((p) => p && fs.existsSync(p));
-
-function run(cmd, args) {
-  return new Promise((resolve) => {
-    if (!cmd) return resolve('');
-    execFile(cmd, args, { timeout: 15000, maxBuffer: 16 * 1024 * 1024 }, (err, stdout) => resolve(err ? '' : String(stdout)));
-  });
-}
 
 function parseLog(out) {
   let r;
@@ -47,7 +35,7 @@ function parseLog(out) {
 }
 
 // The wear alone, for the Checkup Report.
-const log = async () => parseLog(await run(HELPER, []));
+const log = async () => parseLog(await native('ssd-health'));
 
 const dayMs = (day) => { const [y, m, d] = day.split('-').map(Number); return Date.UTC(y, m - 1, d); };
 
@@ -124,8 +112,8 @@ function writesByApp(out, procs) {
 }
 
 async function writes() {
-  const [out, ps] = await Promise.all([run(HELPER, ['writes']), run('/bin/ps', ['-Ao', 'pid=,uid=,comm='])]);
-  return { ok: !!out, apps: writesByApp(out, parseProcesses(ps)) };
+  const [out, procs] = await Promise.all([native('ssd-health', ['writes']), listProcesses()]);
+  return { ok: !!out, apps: writesByApp(out, procs) };
 }
 
 module.exports = { status, writes, log, parseLog, perDay, yearsLeft, advise, writesByApp };

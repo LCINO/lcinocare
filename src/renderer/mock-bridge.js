@@ -168,6 +168,22 @@ window.lcino = {
   trashEmpty: () => Promise.resolve({ ok: true }),
   health: () => new Promise((r) => setTimeout(() => r(MOCK_HEALTH), 120)),
   findDuplicates: () => Promise.resolve({ groups: [], wastedBytes: 0 }),
+  heatStatus: () => {
+    const at = Date.now();
+    const mode = window.MOCK_HEAT;
+    if (mode === 'none') return Promise.resolve({ ok: false });
+    const chip = mode === 'hot' ? 101 + Math.random() * 3 : 46 + Math.random() * 3;
+    const history = mode === 'new' ? [] : Array.from({ length: 280 }, (_, i) => ({ at: at - (281 - i) * 300000, chip: 42 + 8 * Math.sin(i / 17) + (i > 150 && i < 190 ? 48 : 0) + (i * 7919 % 11) / 3, slowed: i > 170 && i < 186 ? 1 : 0 })).filter((_, i) => i < 60 || i > 118);
+    const hot = [
+      { id: 'speed', status: 'act', title: 'Speed', value: 'Slowed by heat', detail: 'Your Mac is too hot to run at full speed. Put it on a hard surface with room around it, out of the sun, and quit a heavy app below.' },
+      { id: 'chip', status: 'look', title: 'Chip temperature', value: `${Math.round(chip)}°C`, detail: 'Hot. That happens for a while during heavy work, such as exporting a video. If you are doing nothing heavy, look at the apps below.' },
+      { id: 'fan', status: 'look', title: 'Fan', value: '4,600 rpm', detail: 'Running at 94% of its top speed to get rid of the heat. Dust or a blocked vent makes it work harder.' }];
+    const cool = [
+      { id: 'speed', status: 'good', title: 'Speed', value: 'Full speed', detail: 'Heat is not slowing your Mac down.' },
+      { id: 'chip', status: 'good', title: 'Chip temperature', value: `${Math.round(chip)}°C`, detail: 'Cool. There is plenty of room for heavy work.' },
+      mode === 'new' ? { id: 'fan', status: 'info', title: 'Fan', value: 'No fan', detail: 'This Mac cools itself without a fan, so it stays silent and slows down a little sooner.' } : { id: 'fan', status: 'good', title: 'Fan', value: '1,000 rpm', detail: 'Running at 20% of its top speed.' }];
+    return Promise.resolve({ ok: true, at, chip, slowed: mode === 'hot' ? 2 : 0, watts: mode === 'hot' ? 38.2 : 5.6, fans: mode === 'new' ? [] : [{ rpm: mode === 'hot' ? 4600 : 1000, max: 4900 }], history, advice: mode === 'hot' ? hot : cool });
+  },
   ssdStatus: () => new Promise((r) => setTimeout(() => r(window.MOCK_NO_SSD ? { ok: false } : {
     ok: true, usedPct: window.MOCK_WORN ? 104 : 2, written: 29.3e12, read: 55.7e12, hours: 1074, spare: 100, errors: 0, tempC: 40, failing: false, since: '2026-11-20',
     days: window.MOCK_NEW_SSD ? [] : [31, 28, 44, 19, 22, 61, 38, 35, 27, 90, 41, 33, 29, 18, 24, 37, 45, 52, 30, 26, 21, 48, 39, 34, 28, 71, 43, 36, 25, 32].map((g, i) => ({ day: new Date(Date.UTC(2026, 10, 26 + i)).toISOString().slice(0, 10), bytes: g * GB })),

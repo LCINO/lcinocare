@@ -100,6 +100,7 @@ const state = {
   inspected: null,        // inspected app for the Apps view
   healthTimer: null,
   speedTimer: null,
+  heatTimer: null,
   dupes: null,
   selectedClean: new Set(),   // paths
   selectedDupes: new Set(),
@@ -116,7 +117,7 @@ const MODULE_PARENT = {
   cleanup: 'cleanup', 'cleanup-manager': 'cleanup', clean: 'cleanup',
   protection: 'protection', protected: 'protection', 'privacy-tool': 'protection', 'security-status': 'protection',
   tools: 'tools', 'shredder-tool': 'tools',
-  performance: 'performance', speed: 'performance', battery: 'performance', ssd: 'performance', startup: 'performance', 'perf-manager': 'performance',
+  performance: 'performance', speed: 'performance', battery: 'performance', ssd: 'performance', heat: 'performance', startup: 'performance', 'perf-manager': 'performance',
   applications: 'applications', apps: 'applications', 'leftovers-tool': 'applications', 'updates-tool': 'applications',
   clutter: 'clutter', files: 'clutter', duplicates: 'clutter', 'similar-images': 'clutter', 'creator-tool': 'clutter', 'developer-tool': 'clutter',
   filetherapy: 'filetherapy', 'filetherapy-tool': 'filetherapy',
@@ -164,6 +165,7 @@ const VIEWS = {
   speed: { title: 'Speed & Memory', render: renderSpeed, head: { icon: 'speed', desc: 'See which apps use the most of your Mac right now.' } },
   battery: { title: 'Battery Therapy', render: renderBattery, paged: true },
   ssd: { title: 'SSD Health', render: renderSsd, paged: true },
+  heat: { title: 'Heat Check', render: renderHeat, paged: true },
   startup: { title: 'Startup', render: renderStartup, head: { icon: 'login', desc: 'What starts on its own when you sign in.' } },
   protected: { title: 'Safety Blocklist', render: renderProtected, head: { icon: 'protected', desc: 'Places LcinoCare will never touch.' }, tabs: PROTECT_TABS },
   history: { title: 'History', render: renderHistory, head: { icon: 'tm', desc: 'Everything LcinoCare has done on this Mac.' } }
@@ -224,6 +226,7 @@ function showView(name) {
 function stopTimers() {
   if (state.healthTimer) { clearInterval(state.healthTimer); state.healthTimer = null; }
   if (state.speedTimer) { clearInterval(state.speedTimer); state.speedTimer = null; }
+  if (state.heatTimer) { clearInterval(state.heatTimer); state.heatTimer = null; }
 }
 
 // ── scan flow ─────────────────────────────────────────────────────────────
@@ -3428,22 +3431,49 @@ function batteryTrend(history) {
     </section>`;
 }
 
-function batteryEnergyHtml(e) {
-  const wait = (text) => listCard(`<div class="list-row"><div class="spinner small"></div><div class="lr-text"><span>${text}</span></div></div>`);
-  const plain = (text) => listCard(`<div class="list-row"><div class="lr-text"><span>${text}</span></div></div>`);
+const energyWait = (text) => listCard(`<div class="list-row"><div class="spinner small"></div><div class="lr-text"><span>${text}</span></div></div>`);
+const energyPlain = (text) => listCard(`<div class="list-row"><div class="lr-text"><span>${text}</span></div></div>`);
+
+// The apps that use the most energy now, each with a Quit button. Battery
+// Therapy and Heat Check both show this list.
+function energyAppsHtml(e, { title = 'Using the most energy now', text = 'Share of all energy the running programs use at this moment.' } = {}) {
   const top = e?.apps?.length ? Math.max(...e.apps.map((a) => a.share)) : 1;
-  const apps = !e ? wait('Measuring for a few seconds…')
-    : !e.ok ? plain('macOS did not answer. Press Check Again.')
-      : !e.apps.length ? plain('No app stands out right now.')
+  const apps = !e ? energyWait('Measuring for a few seconds…')
+    : !e.ok ? energyPlain('macOS did not answer. Press Check Again.')
+      : !e.apps.length ? energyPlain('No app stands out right now.')
         : listCard(e.apps.map((a, i) => `
           <div class="list-row">
             ${MODS.tile(a.isApp ? 'applications' : 'code', 34)}
             <div class="lr-text"><b>${esc(a.name)}</b><div class="bar"><i style="width:${Math.max(2, (a.share / top) * 100)}%"></i></div>${a.own ? '<span>This app. It uses almost nothing once you switch to another app.</span>' : a.isApp ? '' : '<span>A background tool, not an app with a window.</span>'}</div>
             <span class="lr-size">${a.share}%</span>
-            <span class="bt-act">${a.pids.length ? `<button class="btn2" data-bt-quit="${i}" aria-label="Quit ${esc(a.name)}">Quit</button>` : ''}</span>
+            <span class="bt-act">${a.pids.length ? `<button class="btn2" data-app-quit="${i}" aria-label="Quit ${esc(a.name)}">Quit</button>` : ''}</span>
           </div>`).join(''));
-  const awake = !e ? wait('Looking…')
-    : !e.awakeKnown ? plain('macOS did not answer. Press Check Again.')
+  return `<section class="kind"><div class="kind-head"><h2>${title}</h2></div><p>${text}${e?.ok ? ` macOS itself takes ${e.systemShare}%.` : ''}</p>${apps}</section>`;
+}
+
+const HC_APPS = { title: 'Heating it up the most now', text: 'All energy a Mac uses turns into heat. This is each app\'s share of it at this moment.' };
+
+function wireAppQuit(root, e, after) {
+  root.querySelectorAll('[data-app-quit]').forEach((el) => el.onclick = () => {
+    const a = e.apps[+el.dataset.appQuit];
+    showModal({
+      title: `Quit ${a.name}?`,
+      bodyHtml: 'The app is asked to close. <b>Save your work in it first: some apps close without asking.</b>',
+      confirmText: 'Quit',
+      danger: true,
+      onConfirm: async () => {
+        const r = await window.lcino.quitProcesses(a.pids);
+        if (r.length && r.every((x) => !x.ok)) return toast(`${a.name} could not be closed`, 'err');
+        toast(`${a.name} was asked to close`);
+        setTimeout(after, 1500);
+      }
+    });
+  });
+}
+
+function batteryEnergyHtml(e) {
+  const awake = !e ? energyWait('Looking…')
+    : !e.awakeKnown ? energyPlain('macOS did not answer. Press Check Again.')
       : !e.awake.length ? listCard(`<div class="list-row">${MODS.tile('shield', 34)}<div class="lr-text"><b>Nothing is</b><span>Your Mac can go to sleep when you leave it.</span></div></div>`)
         : listCard(e.awake.map((a) => `
           <div class="list-row">
@@ -3452,7 +3482,7 @@ function batteryEnergyHtml(e) {
             <span class="state">for ${forTime(a.minutes)}</span>
           </div>`).join(''));
   return `
-    <section class="kind"><div class="kind-head"><h2>Using the most energy now</h2></div><p>Share of all energy the running programs use at this moment.${e?.ok ? ` macOS itself takes ${e.systemShare}%.` : ''}</p>${apps}</section>
+    ${energyAppsHtml(e)}
     <section class="kind"><div class="kind-head"><h2>Keeping your Mac awake</h2></div>${awake}</section>`;
 }
 
@@ -3487,21 +3517,7 @@ function drawBattery() {
   });
   $('#bt-again').onclick = renderBattery;
   view.querySelectorAll('[data-bt-url]').forEach((el) => el.onclick = () => window.lcino.openExternal(el.dataset.btUrl));
-  view.querySelectorAll('[data-bt-quit]').forEach((el) => el.onclick = () => {
-    const a = bt.energy.apps[+el.dataset.btQuit];
-    showModal({
-      title: `Quit ${a.name}?`,
-      bodyHtml: 'The app is asked to close. <b>Save your work in it first: some apps close without asking.</b>',
-      confirmText: 'Quit',
-      danger: true,
-      onConfirm: async () => {
-        const r = await window.lcino.quitProcesses(a.pids);
-        if (r.length && r.every((x) => !x.ok)) return toast(`${a.name} could not be closed`, 'err');
-        toast(`${a.name} was asked to close`);
-        setTimeout(() => { if (currentView === 'battery') renderBattery(); }, 1500);
-      }
-    });
-  });
+  if (bt.energy) wireAppQuit(view, bt.energy, () => { if (currentView === 'battery') renderBattery(); });
 }
 
 async function renderBattery() {
@@ -3602,6 +3618,111 @@ async function renderSsd() {
     const f = s.advice[+el.dataset.sdFix].fix;
     if (f.url) window.lcino.openExternal(f.url); else openView(f.view);
   });
+}
+
+// ── Heat Check ────────────────────────────────────────────────────────────
+
+const HC_HEAD = { icon: 'heat', title: 'Heat Check', desc: 'How warm your Mac is, and whether heat slows it down.' };
+let hcRun = 0;
+
+// Turns as fast as the real fan does, just slower to the eye.
+const fanArt = () => `<div class="fan-art" aria-hidden="true"><svg viewBox="0 0 100 100"><g class="fan-blades">${Array.from({ length: 11 }, (_, i) => `<path transform="rotate(${(i * 360) / 11} 50 50)" d="M47 40C47 26 55 12 70 9C63 18 57 29 55 41Z"/>`).join('')}</g><circle cx="50" cy="50" r="13"/><circle class="hub" cx="50" cy="50" r="6"/></svg></div>`;
+
+const clock = (ms) => new Date(ms).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+
+function heatDay(s) {
+  const all = s.chip === null ? s.history : [...s.history.filter((h) => h.at < s.at), { at: s.at, chip: s.chip, slowed: s.slowed || 0 }];
+  if (s.chip === null && !all.length) return '';
+  const head = '<div class="kind-head"><h2>Last 24 hours</h2></div>';
+  if (all.length < 3) return `<section class="kind">${head}<p>LcinoCare notes the temperature every 5 minutes while it is open or in the menu bar. The line appears in about 10 minutes.</p></section>`;
+  const W = 900, H = 170, L = 44, R = 18, T = 14, B = 28;
+  const t0 = all[0].at, t1 = all.at(-1).at;
+  const high = Math.max(80, Math.ceil(Math.max(...all.map((h) => h.chip)) / 20) * 20);
+  const x = (at) => L + ((at - t0) / Math.max(1, t1 - t0)) * (W - L - R);
+  const y = (v) => T + ((high - Math.max(20, v)) / (high - 20)) * (H - T - B);
+  // a pause of over 12 minutes means the Mac slept or LcinoCare was closed
+  const runs = [];
+  all.forEach((h, i) => { if (!i || h.at - all[i - 1].at > 12 * 60000) runs.push([]); runs.at(-1).push(h); });
+  const slowRuns = [];
+  all.forEach((h, i) => { if (!h.slowed) return; if (!i || !all[i - 1].slowed || h.at - all[i - 1].at > 12 * 60000) slowRuns.push([h.at, h.at]); slowRuns.at(-1)[1] = h.at; });
+  const p = (h) => `${x(h.at).toFixed(1)},${y(h.chip).toFixed(1)}`;
+  const slow = all.filter((h) => h.slowed);
+  const peak = all.reduce((a, b) => (b.chip > a.chip ? b : a));
+  const slowText = slow.length ? ` Heat slowed the Mac down in ${slow.length} of ${all.length} readings, last at ${clock(slow.at(-1).at)}.` : ' Heat did not slow the Mac down in any reading.';
+  return `
+    <section class="kind">${head}<p>Hottest: ${Math.round(peak.chip)}°C at ${clock(peak.at)}.${slowText}</p>
+      <div class="list-card trend">
+        <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Chip temperature from ${clock(t0)} to ${clock(t1)}">
+          ${slowRuns.map(([a, b]) => `<rect class="t-slow" x="${(x(a) - 3).toFixed(1)}" y="${T}" width="${(x(b) - x(a) + 6).toFixed(1)}" height="${H - T - B}" rx="3"/>`).join('')}
+          ${[high, (high + 20) / 2, 20].map((v) => `<path class="t-grid" d="M${L} ${y(v)}H${W - R}"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v}°</text>`).join('')}
+          ${runs.map((r) => (r.length > 1 ? `<path class="t-area" d="M${p(r[0])}L${r.map(p).join('L')}V${H - B}H${x(r[0].at).toFixed(1)}Z"/><path class="t-line" pathLength="1" d="M${r.map(p).join('L')}"/>` : `<circle class="t-dot" cx="${x(r[0].at).toFixed(1)}" cy="${y(r[0].chip).toFixed(1)}" r="3"/>`)).join('')}
+          ${all.map((h) => `<circle class="t-hit" cx="${x(h.at).toFixed(1)}" cy="${y(h.chip).toFixed(1)}" r="8"><title>${clock(h.at)}: ${Math.round(h.chip)}°C${h.slowed ? ', slowed by heat' : ''}</title></circle>`).join('')}
+          <text x="${L}" y="${H - 6}">${clock(t0)}</text><text x="${W - R}" y="${H - 6}" text-anchor="end">${clock(t1)}</text>
+        </svg>
+      </div>
+    </section>`;
+}
+
+async function renderHeat() {
+  const view = $('#view-heat');
+  const run = ++hcRun;
+  const mine = () => run === hcRun && currentView === 'heat';
+  view.innerHTML = toolWait('', HC_HEAD, 'Reading the sensors…');
+  const read = () => window.lcino.heatStatus().catch(() => ({ ok: false }));
+  let s = await read();
+  if (!mine()) return;
+  const button = '<button class="mgr-done" id="hc-again">Check Again</button>';
+  if (!s.ok) {
+    view.innerHTML = toolPage({ head: HC_HEAD, body: toolBlank('The sensors did not answer', 'This Mac does not share its temperature, or was busy for a moment.'), info: 'This page only looks', note: 'Nothing on your Mac is changed.', button });
+    $('#hc-again').onclick = renderHeat;
+    return;
+  }
+  const chipClass = { good: 'good', look: 'warn', act: 'bad', info: '' };
+  const icon = { speed: 'speed', chip: 'heat', fan: 'fan' };
+  const rows = () => listCard(s.advice.map((a) => `
+    <div class="list-row">
+      ${MODS.tile(icon[a.id])}
+      <div class="lr-text"><b>${esc(a.title)}</b><span>${esc(a.detail)}</span></div>
+      <span class="state ${chipClass[a.status]}">${esc(a.value)}</span>
+    </div>`).join(''));
+  const watts = () => `${HC_HEAD.desc}${s.watts ? ` Using ${s.watts.toFixed(1)} W now.` : ''}`;
+  view.innerHTML = toolPage({
+    head: { ...HC_HEAD, desc: watts(), big: s.chip !== null ? `${Math.round(s.chip)}°C` : '', sub: 'on the chip now', art: s.fans?.length ? fanArt() : '' },
+    body: `<div id="hc-rows">${rows()}</div><div id="hc-day">${heatDay(s)}</div><div id="hc-apps">${energyAppsHtml(null, HC_APPS)}</div>`,
+    info: 'Updates by itself', note: 'An app closes only when you press Quit next to it.', button
+  });
+  $('#hc-again').onclick = renderHeat;
+
+  const spin = () => {
+    const blades = view.querySelector('.fan-blades');
+    if (blades) blades.getAnimations().forEach((a) => a.updatePlaybackRate(Math.max(...s.fans.map((f) => f.rpm)) / 1000));
+  };
+  spin();
+
+  const apps = async () => {
+    const e = await window.lcino.batteryEnergy().catch(() => ({ ok: false, apps: [] }));
+    if (!mine()) return;
+    $('#hc-apps').innerHTML = energyAppsHtml(e, HC_APPS);
+    wireAppQuit($('#hc-apps'), e, () => { if (mine()) apps(); });
+  };
+  let ticks = 0;
+  let busy = false;
+  const tick = async () => {
+    if (busy || document.hidden) return;
+    busy = true;
+    const next = await read();
+    busy = false;
+    if (!mine() || !next.ok) return;
+    s = next;
+    const big = view.querySelector('.hero-num b');
+    if (big && s.chip !== null) big.textContent = `${Math.round(s.chip)}°C`;
+    view.querySelector('.hero-text p').textContent = watts();
+    $('#hc-rows').innerHTML = rows();
+    spin();
+    if (++ticks % 10 === 0) { $('#hc-day').innerHTML = heatDay(s); apps(); }
+  };
+  state.heatTimer = setInterval(tick, 3000);
+  apps();
 }
 
 async function renderProtected() {

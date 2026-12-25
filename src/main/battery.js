@@ -153,6 +153,8 @@ function parseProcesses(ps) {
   return map;
 }
 
+const listProcesses = async () => parseProcesses(await run('/bin/ps', ['-Ao', 'pid=,uid=,comm=']));
+
 // The second round of `top`: the first one has no time span to measure over.
 function parseTop(out) {
   const last = out.split(/^PID\s+POWER.*$/m).slice(2).pop() || '';
@@ -214,7 +216,7 @@ async function energy() {
     run('/usr/bin/top', ['-l', '2', '-s', '4', '-stats', 'pid,power'], 20000),
     run('/usr/bin/pmset', ['-g', 'assertions'])
   ]);
-  const procs = parseProcesses(await run('/bin/ps', ['-Ao', 'pid=,uid=,comm=']));
+  const procs = await listProcesses();
   const list = parseTop(top);
   return {
     ok: list.length > 0,
@@ -224,4 +226,4 @@ async function energy() {
   };
 }
 
-module.exports = { status, energy, advise, note, readHistory, parseSmartBattery, parseLowPower, parseProcesses, parseTop, energyByApp, parseAwake };
+module.exports = { status, energy, advise, note, readHistory, parseSmartBattery, parseLowPower, parseProcesses, listProcesses, parseTop, energyByApp, parseAwake };
