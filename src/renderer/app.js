@@ -117,7 +117,7 @@ const MODULE_PARENT = {
   cleanup: 'cleanup', 'cleanup-manager': 'cleanup', clean: 'cleanup',
   protection: 'protection', protected: 'protection', 'privacy-tool': 'protection', 'security-status': 'protection',
   tools: 'tools', 'shredder-tool': 'tools',
-  performance: 'performance', speed: 'performance', battery: 'performance', ssd: 'performance', heat: 'performance', startup: 'performance', 'perf-manager': 'performance',
+  performance: 'performance', speed: 'performance', battery: 'performance', ssd: 'performance', heat: 'performance', guard: 'performance', startup: 'performance', 'perf-manager': 'performance',
   applications: 'applications', apps: 'applications', 'leftovers-tool': 'applications', 'updates-tool': 'applications',
   clutter: 'clutter', files: 'clutter', duplicates: 'clutter', 'similar-images': 'clutter', 'creator-tool': 'clutter', 'developer-tool': 'clutter',
   filetherapy: 'filetherapy', 'filetherapy-tool': 'filetherapy',
@@ -166,6 +166,7 @@ const VIEWS = {
   speed: { title: 'Speed & Memory', render: renderSpeed, head: { icon: 'speed', desc: 'See which apps use the most of your Mac right now.' } },
   battery: { title: 'Battery Therapy', render: renderBattery, paged: true },
   ssd: { title: 'SSD Health', render: renderSsd, paged: true },
+  guard: { title: 'Startup Guard', render: renderGuard, paged: true },
   heat: { title: 'Heat Check', render: renderHeat, paged: true },
   startup: { title: 'Startup', render: renderStartup, head: { icon: 'login', desc: 'What starts on its own when you sign in.' } },
   protected: { title: 'Safety Blocklist', render: renderProtected, head: { icon: 'protected', desc: 'Places LcinoCare will never touch.' }, tabs: PROTECT_TABS },
@@ -3830,6 +3831,83 @@ async function renderTimeline() {
   tl.data = data;
   drawTimeline();
 }
+
+// ── Startup Guard ─────────────────────────────────────────────────────────
+
+const SG_HEAD = { icon: 'guard', title: 'Startup Guard' };
+const SG_SETTINGS = 'x-apple.systempreferences:com.apple.LoginItems-Settings.extension';
+let sgRun = 0;
+
+const agoText = (at) => {
+  const m = Math.round((Date.now() - at) / 60000);
+  return m < 2 ? 'just now' : m < 60 ? `${m} minutes ago` : m < 1440 ? `${Math.round(m / 60)} hour${m < 90 ? '' : 's'} ago` : m < 2880 ? 'yesterday' : `on ${new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`;
+};
+
+function guardRow(i, isNew) {
+  const who = i.empty ? 'An empty entry. It starts nothing.'
+    : i.missing ? 'The program it should start is gone, so this is a leftover.'
+      : `${i.when}. ${i.kind === 'login' ? '' : i.by ? `Made by ${i.by.replace(/\.$/, '')}.` : i.script ? 'Runs a script.' : 'Maker unknown.'}`;
+  return `
+    <div class="list-row">
+      ${mgrTile(i.app || i.name.replace(/^(com|org|net|io)\.[^.]+\./, ''))}
+      <div class="lr-text"><b>${esc(i.name)}${i.scope === 'system' || i.scope === 'daemon' ? '<em>For all users</em>' : i.off ? '<em>Off</em>' : ''}</b>
+        <span>${isNew ? `Added ${agoText(i.newAt)}. ` : ''}${esc(who)}</span>${i.runs ? `<span class="one" title="${esc(i.runs)}">${esc(shortPath(i.runs, 74))}</span>` : ''}</div>
+      ${isNew ? `<button class="btn small ghost" data-sg-keep="${esc(i.key)}">Keep</button>` : ''}
+      ${i.canToggle ? `<button class="btn small" data-sg-off="${esc(i.key)}" data-to="${i.off ? '' : '1'}" aria-label="Turn ${i.off ? 'on' : 'off'} ${esc(i.name)}">Turn ${i.off ? 'On' : 'Off'}</button>`
+        : i.off ? '' : `<button class="btn small" data-sg-settings aria-label="Open Settings for ${esc(i.name)}">Open Settings</button>`}
+    </div>`;
+}
+
+async function renderGuard(quiet = false) {
+  const view = $('#view-guard');
+  const run = ++sgRun;
+  if (quiet !== true) view.innerHTML = toolWait('', { ...SG_HEAD, desc: 'Watches what starts with your Mac.' }, 'Looking at what starts with your Mac…');
+  const s = await window.lcino.guardStatus().catch(() => ({ ok: false }));
+  if (run !== sgRun || currentView !== 'guard') return;
+  if (!s.ok) {
+    view.innerHTML = toolPage({ head: { ...SG_HEAD, desc: 'Watches what starts with your Mac.' }, body: toolBlank('The list could not be read', 'Open this page again to retry.') });
+    return;
+  }
+  const active = s.items.filter((i) => !i.off);
+  const fresh = active.filter((i) => i.newAt).sort((a, b) => b.newAt - a.newAt);
+  const rest = active.filter((i) => !i.newAt);
+  const section = (title, list, text = '') => (list.length ? `<section class="kind"><div class="kind-head"><h2>${title}</h2></div>${text ? `<p>${text}</p>` : ''}${listCard(list.map((i) => guardRow(i, title === 'New')).join(''))}</section>` : '');
+  const body = `
+    ${section('New', fresh, 'These added themselves in the last 30 days. Keep what you want, turn off the rest.')}
+    ${!fresh.length && s.on ? `<div class="list-card"><div class="list-row">${MODS.tile('guard')}<div class="lr-text"><b>Nothing new</b><span>No app has added itself since ${new Date(s.since).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}.</span></div><span class="state good">All known</span></div></div>` : ''}
+    ${section('Opens when you sign in', rest.filter((i) => i.kind === 'login'), 'You change these yourself in System Settings.')}
+    ${s.logins ? '' : `<section class="kind"><div class="kind-head"><h2>Opens when you sign in</h2></div>${listCard(`<div class="list-row">${MODS.tile('login')}<div class="lr-text"><b>Login items cannot be read yet</b><span>Allow LcinoCare to use System Events under Automation. Until then only background helpers are watched.</span></div><button class="btn small" data-sg-automation>Open Settings</button></div>`)}</section>`}
+    ${section('Background helpers', rest.filter((i) => i.kind !== 'login'), 'Small programs that apps start on their own.')}
+    ${section('Turned off', s.items.filter((i) => i.off))}
+    <p class="footnote">Some apps keep their helper inside the app itself. macOS announces those on its own, and lists them in System Settings → General → Login Items.</p>`;
+  keepScroll(view, () => {
+    view.innerHTML = toolPage({
+      head: { ...SG_HEAD, desc: s.on ? 'Tells you as soon as an app makes itself start with your Mac.' : 'Paused. You are not told when an app adds itself.', big: String(active.length), sub: active.length === 1 ? 'item starts by itself' : 'items start by themselves' },
+      body, info: s.on ? 'Startup Guard is on' : 'Startup Guard is off', note: 'It works while LcinoCare is open or in the menu bar.',
+      button: `<button class="${s.on ? 'btn' : 'mgr-done'}" id="sg-on">${s.on ? 'Turn Guard Off' : 'Turn Guard On'}</button>`
+    });
+  });
+  $('#sg-on').onclick = async () => { await window.lcino.guardSetOn(!s.on); renderGuard(true); };
+  view.querySelectorAll('[data-sg-settings]').forEach((b) => b.onclick = () => window.lcino.openExternal(SG_SETTINGS));
+  view.querySelectorAll('[data-sg-automation]').forEach((b) => b.onclick = () => window.lcino.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_Automation'));
+  view.querySelectorAll('[data-sg-keep]').forEach((b) => b.onclick = async () => { b.disabled = true; await window.lcino.guardKeep(b.dataset.sgKeep); renderGuard(true); });
+  view.querySelectorAll('[data-sg-off]').forEach((b) => b.onclick = () => {
+    const item = s.items.find((i) => i.key === b.dataset.sgOff);
+    const off = !!b.dataset.to;
+    const go = async () => {
+      b.disabled = true;
+      const r = await window.lcino.guardSetOff({ key: item.key, off }).catch(() => null);
+      if (!r || !r.ok) toast(r?.reason || 'That did not work', 'err');
+      else toast(off ? `${item.name} is off. It will not start again.` : `${item.name} is on again${r.live ? '' : '. It starts at the next sign-in'}.`);
+      renderGuard(true);
+    };
+    if (!off) { go(); return; }
+    showModal({ title: `Turn off ${item.name}?`, bodyHtml: `It stops now and no longer starts with your Mac.${item.app ? ` ${esc(item.app)} may lose something it does in the background, such as updating itself.` : ''} You can turn it on again here.`, confirmText: 'Turn Off', onConfirm: go });
+  });
+}
+
+window.lcino.onGuardChanged(() => { if (currentView === 'guard') renderGuard(true); });
+window.lcino.onOpenPage((view) => { if (VIEWS[view]) showView(view); });
 
 async function renderProtected() {
   const view = $('#view-protected');

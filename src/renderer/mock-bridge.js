@@ -334,6 +334,25 @@ window.lcino = {
       { name: 'com.adobe.ARM.dc522e1e', file: 'com.adobe.ARM.dc522e1e.plist', path: '/Library/LaunchAgents/com.adobe.ARM.dc522e1e.plist', scope: 'system', disabled: false }
     ]
   }),
+  guardStatus: () => {
+    const H = '/Users/anamdev/Library/LaunchAgents/';
+    const it = (name, o) => ({ key: H + name, kind: 'helper', scope: 'user', label: name, name, app: '', runs: '/opt/homebrew/bin/tool', by: '', missing: false, when: 'Always running', off: false, canToggle: true, newAt: null, ...o });
+    return Promise.resolve({ ok: true, on: !window.MOCK_GUARD_OFF, since: Date.now() - 12 * 86400000, logins: !window.MOCK_GUARD_OFF, items: [
+      it('GoogleUpdater', { app: 'GoogleUpdater', by: 'Google LLC', when: 'Runs every hour', runs: '/Users/anamdev/Library/Application Support/Google/GoogleUpdater/Current/GoogleUpdater.app/Contents/MacOS/GoogleUpdater', newAt: window.MOCK_GUARD_OFF ? null : Date.now() - 7200000 }),
+      it('com.lcino.keepawake', { by: 'Apple', runs: '/usr/bin/caffeinate' }),
+      it('com.lcino.landing', { script: true, runs: '/Users/anamdev/LCINO/Lcino Outreach/scripts/start-landing.sh' }),
+      it('com.old.helper', { missing: true, when: 'Starts when you sign in', runs: '/Applications/Old.app/Contents/MacOS/helper' }),
+      it('com.google.keystone.agent', { empty: true, runs: '' }),
+      it('com.spotify.webhelper', { scope: 'off', off: true, by: 'Spotify AB', when: 'Starts when you sign in' }),
+      it('CCXProcess', { scope: 'system', app: 'CCXProcess', by: 'Adobe Inc.', canToggle: false, when: 'Starts when you sign in', key: '/Library/LaunchAgents/com.adobe.ccxprocess.plist' }),
+      ...(window.MOCK_GUARD_OFF ? [] : [it('Discord', { kind: 'login', scope: 'login', key: 'login:Discord', runs: '', canToggle: false, when: 'Opens when you sign in', newAt: Date.now() - 86400000 }), it('LcinoCapture', { kind: 'login', scope: 'login', key: 'login:LcinoCapture', runs: '', canToggle: false, when: 'Opens when you sign in' })])
+    ] });
+  },
+  guardKeep: () => Promise.resolve({ ok: true }),
+  guardSetOn: (on) => { window.MOCK_GUARD_OFF = !on; return Promise.resolve({ ok: true, on }); },
+  guardSetOff: () => Promise.resolve({ ok: true, live: true }),
+  onGuardChanged: () => {},
+  onOpenPage: () => {},
   startupSetDisabled: () => Promise.resolve({ ok: true }),
   snapshotsList: () => Promise.resolve({
     ok: true,

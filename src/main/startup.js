@@ -94,6 +94,8 @@ async function setAgentDisabled(p, disabled) {
       await fsp.rename(target, path.join(DISABLED_DIR, path.basename(target)));
     } else {
       const src = path.join(DISABLED_DIR, path.basename(target));
+      const there = await fsp.access(path.join(USER_AGENTS, path.basename(target))).then(() => true, () => false);
+      if (there) return { ok: false, reason: 'The app has already put it back.' };
       await fsp.rename(src, path.join(USER_AGENTS, path.basename(target)));
     }
     return { ok: true };
@@ -102,4 +104,4 @@ async function setAgentDisabled(p, disabled) {
   }
 }
 
-module.exports = { listStartup, setAgentDisabled };
+module.exports = { listStartup, setAgentDisabled, loginItems, USER_AGENTS, DISABLED_DIR };

@@ -34,6 +34,7 @@
     shield: '<path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6zM9 12l2 2 4-4" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
     battery: '<rect x="3" y="7.4" width="15.6" height="9.2" rx="2.6" fill="none" stroke="#fff" stroke-width="1.9"/><path d="M21 10.6v2.8M6.6 10.8v2.4M10 10.8v2.4" stroke="#fff" stroke-width="2" stroke-linecap="round"/>',
     drive: '<rect x="6.6" y="6.6" width="10.8" height="10.8" rx="2.4" fill="none" stroke="#fff" stroke-width="1.9"/><path d="M9.6 3.4v3M14.4 3.4v3M9.6 17.6v3M14.4 17.6v3M3.4 9.6h3M3.4 14.4h3M17.6 9.6h3M17.6 14.4h3" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>',
+    guard: '<path d="M12 3.600l7 2.600v5.200c0 4.300-2.900 7.500-7 9-4.100-1.500-7-4.700-7-9V6.200z" fill="none" stroke="#fff" stroke-width="1.9" stroke-linejoin="round"/><path d="M12 8v4" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/><path d="M9.500 9.800a3.600 3.600 0 1 0 5 0" fill="none" stroke="#fff" stroke-width="1.900" stroke-linecap="round"/>',
     heat: '<path d="M14.2 13.6V5.8a2.2 2.2 0 0 0-4.4 0v7.8a4.2 4.2 0 1 0 4.4 0z" fill="none" stroke="#fff" stroke-width="1.9" stroke-linejoin="round"/><circle cx="12" cy="17" r="1.9" fill="#fff"/><path d="M12 9.4V16" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>',
     fan: '<path d="M12 12c-2.600-2.400-2.800-7.600.6-8.200 3-.4 3.400 4.200-.6 8.200zM12 12c2.400-2.600 7.600-2.800 8.200.6.4 3-4.200 3.400-8.200-.6zM12 12c2.600 2.400 2.800 7.600-.6 8.200-3 .4-3.400-4.200.6-8.200zM12 12c-2.400 2.600-7.600 2.800-8.200-.6-.4-3 4.200-3.400 8.200.6z" fill="none" stroke="#fff" stroke-width="1.7" stroke-linejoin="round"/>',
     timeline: '<path d="M4 4.500v15h16" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M7.600 14.600l3.600-4 3 2.600 4.800-6" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>',
@@ -92,6 +93,7 @@
         { icon: 'drive', label: 'SSD Health', sub: 'Wear of the built-in drive, and what writes to it', view: 'ssd' },
         { icon: 'heat', label: 'Heat Check', sub: 'Chip temperature, fan, and what heats your Mac up', view: 'heat' },
         { icon: 'speed', label: 'Maintenance Tasks', sub: 'Real macOS housekeeping: DNS, RAM, Spotlight, Mail', view: 'perf-manager', pane: 'maintenance' },
+        { icon: 'guard', label: 'Startup Guard', sub: 'Tells you when an app adds itself to startup', view: 'guard' },
         { icon: 'login', label: 'Login Items', sub: 'Apps that open when you sign in', view: 'perf-manager', pane: 'login' },
         { icon: 'tools', label: 'Background Items', sub: 'Launch agents and daemons', view: 'perf-manager', pane: 'background' }
       ]
@@ -181,6 +183,7 @@
     { icon: 'applications', label: 'Uninstaller', desc: 'Correctly remove apps with all related files.', view: 'apps' },
     { icon: 'duplicates', label: 'Duplicate Finder', desc: 'Remove duplicate files stored in different locations.', view: 'duplicates' },
     { icon: 'files', label: 'Large and Old Files', desc: 'Find and remove large, unused files that take up space.', view: 'files' },
+    { icon: 'guard', label: 'Startup Guard', desc: 'Get told when an app makes itself start with your Mac.', view: 'guard' },
     { icon: 'login', label: 'Login Items', desc: 'Manage apps that open automatically when you start your Mac.', view: 'perf-manager', pane: 'login' },
     { icon: 'tools', label: 'Background Items', desc: 'Manage background apps and processes running on your Mac.', view: 'perf-manager', pane: 'background' },
     { icon: 'mail', label: 'Mail Attachments', desc: 'Remove locally stored email attachments to free space.', view: 'cleanup-manager', pane: 'mail' },

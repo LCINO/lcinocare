@@ -17,6 +17,7 @@ const timeline = require('./timeline');
 const uninstaller = require('./uninstaller');
 const leftovers = require('./leftovers');
 const startup = require('./startup');
+const guard = require('./guard');
 const search = require('./search');
 const snapshots = require('./snapshots');
 const maintenance = require('./maintenance');
@@ -460,7 +461,11 @@ function wireIpc() {
   });
 
   ipcMain.handle('startup:list', () => startup.listStartup());
-  ipcMain.handle('startup:disable', (_e, { path: p, disabled }) => startup.setAgentDisabled(p, disabled));
+  ipcMain.handle('startup:disable', (_e, { path: p, disabled }) => guard.setOff(app.getPath('userData'), p, disabled, { live: false }));
+  ipcMain.handle('guard:status', () => guard.status(app.getPath('userData')));
+  ipcMain.handle('guard:keep', (_e, key) => guard.keep(app.getPath('userData'), String(key)));
+  ipcMain.handle('guard:set-on', (_e, on) => guard.setOn(app.getPath('userData'), on));
+  ipcMain.handle('guard:set-off', (_e, { key, off }) => guard.setOff(app.getPath('userData'), key, off));
 
   ipcMain.handle('history:get', () => cleaner.readHistory(app.getPath('userData')));
 
@@ -676,6 +681,13 @@ function showMain() {
   win.focus();
 }
 
+// Show one page, also when its window is only just opening.
+function openPage(view) {
+  const send = () => win.webContents.send('lcino:open-page', view);
+  if (win.webContents.isLoading()) win.webContents.once('did-finish-load', () => setTimeout(send, 500));
+  else send();
+}
+
 app.whenReady().then(() => {
   // `npm start` runs inside the stock Electron.app, so the Dock would show the
   // Electron atom. Packaged builds get the real icon from the .icns; dev runs
@@ -712,6 +724,11 @@ app.whenReady().then(() => {
   const noteHeat = () => heat.status(app.getPath('userData')).catch(() => null);
   setTimeout(noteHeat, 30 * 1000);
   setInterval(noteHeat, heat.EVERY);
+  // Tell the user when an app adds itself to what starts with the Mac.
+  guard.start(app.getPath('userData'), (added) => {
+    if (win && !win.isDestroyed()) win.webContents.send('lcino:guard-changed');
+    notify(guard.message(added), () => { showMain(); openPage('guard'); });
+  });
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) showMain();
   });
