@@ -16,6 +16,7 @@
 const { spawn } = require('child_process');
 const os = require('os');
 const path = require('path');
+const ignore = require('./ignore');
 
 // Electron's shell is required lazily so this module stays testable in plain Node.
 let _shell = null;
@@ -95,6 +96,9 @@ const NAME_BLOCK = [
 // A folder that directly holds one of these is a project or repository root:
 // trashing it would take source code or secrets with it.
 const ROOT_MARKERS = ['.git', '.env'];
+
+// The macOS process that writes an iPhone or iPad backup.
+const DEVICE_BACKUP = 'AppleMobileBackup';
 
 const TRASH_PATH = path.join(HOME, '.Trash');
 
@@ -232,7 +236,15 @@ async function clean(items, { onProgress = () => {}, allowPaths = [], offered = 
       results.push({ ...base, ok: false, reason: 'This item was not part of a LcinoCare scan. Rescan and try again.' });
       continue;
     }
+    if (ignore.touches(item.path) || ignore.touches(normalize(item.path))) {
+      results.push({ ...base, ok: false, reason: 'This is on your Ignore List, or holds something that is.' });
+      continue;
+    }
     const busy = namesOf(item).filter((n) => runningByName.has(n));
+    if (busy.includes(DEVICE_BACKUP)) {
+      results.push({ ...base, ok: false, reason: 'A device is being backed up right now. Try again when it is done.' });
+      continue;
+    }
     if (busy.length) {
       results.push({ ...base, ok: false, reason: `${runningByName.get(busy[0])} is running — quit it first.` });
       continue;
@@ -293,4 +305,4 @@ function appendHistory(userDataPath, entry) {
   } catch { /* best effort */ }
 }
 
-module.exports = { isProtected, isProtectedLocation, findRunningApps, clean, emptyTrash, readHistory, appendHistory, TRASH_PATH };
+module.exports = { isProtected, isProtectedLocation, findRunningApps, clean, emptyTrash, readHistory, appendHistory, TRASH_PATH, DEVICE_BACKUP };

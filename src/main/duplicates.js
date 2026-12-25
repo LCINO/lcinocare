@@ -9,6 +9,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
+const ignore = require('./ignore');
 
 const HOME = os.homedir();
 
@@ -79,7 +80,7 @@ async function findDuplicates({ minSizeMB = 10, roots = null, onProgress = () =>
   let scanned = 0;
   for (const root of scanRoots) {
     for await (const node of walkFiles(root)) {
-      if (node.type !== 'file') continue;
+      if (node.type !== 'file' || ignore.touches(node.path)) continue;
       let st;
       try { st = await fsp.stat(node.path); } catch { continue; }
       if (st.size < minBytes) continue;

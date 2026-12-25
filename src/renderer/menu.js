@@ -102,6 +102,7 @@ $('#a-trash').onclick = async () => {
   if (!bridge) { setStatus('Demo mode — run the real app for quick actions.'); return; }
   if (!trashArmed) {
     label.textContent = 'Really empty?';
+    setStatus('This empties the Trash of this Mac and of every connected drive, for good.');
     trashArmed = setTimeout(() => { label.textContent = 'Empty Trash'; trashArmed = null; }, 3200);
     return;
   }

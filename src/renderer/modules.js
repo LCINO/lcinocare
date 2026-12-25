@@ -117,10 +117,11 @@
       scan: true,
       scanTo: 'files',
       rows: [
-        { icon: 'files', label: 'Large Files', sub: 'Every file over 10 MB, biggest first', view: 'files' },
+        { icon: 'files', label: 'Large & Old Files', sub: 'Files over 10 MB, and the ones you stopped using', view: 'files' },
         { icon: 'duplicates', label: 'Duplicates', sub: 'Identical copies you can safely drop', view: 'duplicates' },
         { icon: 'film', label: 'Creator Cleanup', sub: 'Previews, caches and old auto-saves of video apps', view: 'creator-tool' },
-        { icon: 'code', label: 'Developer Cleanup', sub: 'Tool caches, AI models and old node_modules', view: 'developer-tool' }
+        { icon: 'code', label: 'Developer Cleanup', sub: 'Tool caches, AI models and old node_modules', view: 'developer-tool' },
+        { icon: 'drive', label: 'Device Backups', sub: 'iPhone and iPad backups kept on this Mac', view: 'backups-tool' }
       ]
     },
     {
@@ -182,12 +183,14 @@
     { icon: 'trash', label: 'System Junk', desc: 'Caches, logs and leftovers that clog up storage.', view: 'cleanup-manager' },
     { icon: 'applications', label: 'Uninstaller', desc: 'Correctly remove apps with all related files.', view: 'apps' },
     { icon: 'duplicates', label: 'Duplicate Finder', desc: 'Remove duplicate files stored in different locations.', view: 'duplicates' },
-    { icon: 'files', label: 'Large and Old Files', desc: 'Find and remove large, unused files that take up space.', view: 'files' },
+    { icon: 'files', label: 'Large & Old Files', desc: 'Find big files, and files you have not used for 6 months or more.', view: 'files' },
+    { icon: 'drive', label: 'Device Backups', desc: 'See the iPhone and iPad backups on this Mac and remove old ones.', view: 'backups-tool' },
+    { icon: 'protected', label: 'Ignore List', desc: 'Files and folders you never want to see in a scan.', view: 'ignore-list' },
     { icon: 'guard', label: 'Startup Guard', desc: 'Get told when an app makes itself start with your Mac.', view: 'guard' },
     { icon: 'login', label: 'Login Items', desc: 'Manage apps that open automatically when you start your Mac.', view: 'perf-manager', pane: 'login' },
     { icon: 'tools', label: 'Background Items', desc: 'Manage background apps and processes running on your Mac.', view: 'perf-manager', pane: 'background' },
     { icon: 'mail', label: 'Mail Attachments', desc: 'Remove locally stored email attachments to free space.', view: 'cleanup-manager', pane: 'mail' },
-    { icon: 'trash', label: 'Trash Bins', desc: 'Empty all of the available Trash Bins on your Mac.', view: 'cleanup-manager', pane: 'trash' },
+    { icon: 'trash', label: 'Trash Bins', desc: 'Empty the Trash of this Mac and of every connected drive.', view: 'cleanup-manager', pane: 'trash' },
     { icon: 'tm', label: 'Time Machine Snapshots', desc: 'Review and purge local Time Machine snapshots.', action: 'snapshots' },
     { icon: 'speed', label: 'Maintenance Tasks', desc: 'Flush DNS, free RAM, reindex Spotlight, speed up Mail and more.', view: 'perf-manager', pane: 'maintenance' },
     { icon: 'film', label: 'Creator Cleanup', desc: 'Previews, caches and old auto-saves that video apps leave behind.', view: 'creator-tool' },

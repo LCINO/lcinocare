@@ -31,6 +31,7 @@ const FT_WHY = {
   empty: 'Empty file',
   icloud: 'Stored in iCloud, not on this Mac',
   protected: 'Protected, never touched',
+  ignored: 'On your Ignore List',
   unknown: 'File type not recognised',
   silent: 'Has no sound',
   format: 'macOS cannot open this video type'

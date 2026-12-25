@@ -18,6 +18,11 @@ contextBridge.exposeInMainWorld('lcino', {
   },
 
   clean: (items) => ipcRenderer.invoke('scan:clean', items),
+  backupsScan: () => ipcRenderer.invoke('backups:scan'),
+  ignoreList: () => ipcRenderer.invoke('ignore:list'),
+  ignoreAdd: (paths, label) => ipcRenderer.invoke('ignore:add', { paths, label }),
+  ignoreChoose: () => ipcRenderer.invoke('ignore:choose'),
+  ignoreRemove: (id) => ipcRenderer.invoke('ignore:remove', id),
   trashInfo: () => ipcRenderer.invoke('trash:info'),
   trashOpen: () => ipcRenderer.invoke('trash:open'),
   trashEmpty: () => ipcRenderer.invoke('trash:empty'),

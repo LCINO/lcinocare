@@ -25,6 +25,7 @@ const fsp = require('fs/promises');
 const os = require('os');
 const path = require('path');
 const { isProtected, isProtectedLocation } = require('./cleaner');
+const ignore = require('./ignore');
 const media = require('./media');
 const namer = require('./namer');
 const { disk } = require('./space');
@@ -191,6 +192,7 @@ function create({ dataDir, trash, home = os.homedir(), volumesDir = '/Volumes', 
     if (now() - st.mtimeMs < FRESH_MS) return 'downloading';
     if (st.blocks === 0) return 'icloud'; // not on this Mac; reading it would download it
     if (isProtected(p)) return 'protected';
+    if (ignore.touches(p)) return 'ignored';
     return null;
   }
 

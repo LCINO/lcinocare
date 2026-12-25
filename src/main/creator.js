@@ -15,6 +15,7 @@ const os = require('os');
 const path = require('path');
 const { RULES } = require('./rules');
 const { isProtected } = require('./cleaner');
+const ignore = require('./ignore');
 const { duSize, expandPath } = require('./scanner');
 
 const DAY = 86400000;
@@ -183,7 +184,7 @@ async function scan(home = os.homedir()) {
     const appName = r.appName || APPS[r.app].name;
     const files = [];
     for (let i = 0; i < r.paths.length; i += 6) {
-      const batch = r.paths.slice(i, i + 6).filter((p) => fs.existsSync(p) && !isProtected(p));
+      const batch = r.paths.slice(i, i + 6).filter((p) => fs.existsSync(p) && !isProtected(p) && !ignore.touches(p));
       const sizes = await Promise.all(batch.map((p) => duSize(p)));
       batch.forEach((p, k) => files.push({ path: p, sizeBytes: sizes[k] || 0, processNames, appDisplayName: appName }));
     }

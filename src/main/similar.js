@@ -11,6 +11,7 @@ const fs = require('fs');
 const fsp = fs.promises;
 const path = require('path');
 const os = require('os');
+const ignore = require('./ignore');
 
 const EXTS = new Set(['.jpg', '.jpeg', '.png', '.heic', '.tif', '.tiff', '.webp']);
 const MIN_BYTES = 30 * 1024;      // tiny thumbnails are noise
@@ -29,7 +30,7 @@ function collectImages(dir, depth, out) {
       continue;
     }
     if (!entry.isFile()) continue;
-    if (!EXTS.has(path.extname(entry.name).toLowerCase())) continue;
+    if (!EXTS.has(path.extname(entry.name).toLowerCase()) || ignore.touches(full)) continue;
     try {
       const st = fs.statSync(full);
       if (st.size < MIN_BYTES) continue;

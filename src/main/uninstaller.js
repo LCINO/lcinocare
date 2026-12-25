@@ -8,6 +8,7 @@ const fsp = require('fs/promises');
 const os = require('os');
 const path = require('path');
 const { isProtected } = require('./cleaner');
+const ignore = require('./ignore');
 
 const HOME = os.homedir();
 const APP_DIRS = ['/Applications', path.join(HOME, 'Applications')];
@@ -107,7 +108,7 @@ async function findLeftovers(bundleId, appName) {
     seen.add(p);
     try {
       await fsp.access(p);
-      if (isProtected(p)) continue; // never suggest protected paths
+      if (isProtected(p) || ignore.touches(p)) continue; // never suggest protected or ignored paths
       const sizeBytes = await duSize(p);
       found.push({ path: p, sizeBytes: sizeBytes || 0, caution: !!caution });
     } catch { /* doesn't exist — good */ }

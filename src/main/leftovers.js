@@ -15,6 +15,7 @@ const fsp = require('fs/promises');
 const os = require('os');
 const path = require('path');
 const { isProtected } = require('./cleaner');
+const ignore = require('./ignore');
 const { duSize } = require('./uninstaller');
 
 const HOME = os.homedir();
@@ -174,7 +175,7 @@ async function plainFolders(here) {
     for (const loc of ['Application Support', 'Caches', 'Logs']) {
       const full = path.join(lib, loc, e.name);
       const st = await fsp.lstat(full).catch(() => null);
-      if (st && st.isDirectory() && !isProtected(full)) found.push({ name: e.name, loc, full, changed });
+      if (st && st.isDirectory() && !isProtected(full) && !ignore.touches(full)) found.push({ name: e.name, loc, full, changed });
     }
   }
   return found;
@@ -190,7 +191,7 @@ async function scan(opts = {}) {
     for (const name of await fsp.readdir(dir).catch(() => [])) {
       const id = bundleIdOf(name);
       const full = path.join(dir, name);
-      if (!id || belongsToSomething(id, here) || isProtected(full)) continue;
+      if (!id || belongsToSomething(id, here) || isProtected(full) || ignore.touches(full)) continue;
       jobs.push(async () => {
         const st = await fsp.lstat(full).catch(() => null);
         // Apps leave folders. A loose file such as "mytool.err.log" only looks

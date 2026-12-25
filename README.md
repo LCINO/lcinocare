@@ -8,13 +8,16 @@ privately, honestly, and safe by design.
 
 ## Highlights
 
-- **Cleanup**: caches, logs and old installers, each explained in plain English
+- **Cleanup**: caches, logs, old installers and AI tool leftovers, each explained in plain English
+- **Large & Old Files**: big files, and the ones you have not used for 6 months or more
+- **Device Backups**: iPhone and iPad backups by name and date, older ones apart
+- **Ignore List**: things you never want to see in a scan
 - **Space Lens**: your folders as a bubble map
 - **File Therapy**: sort files, smart names, duplicates, smaller images, video to MP3, all with undo
 - **Health**: Battery Therapy, SSD Health, Heat Check, Health Timeline and a Checkup Report
 - **Startup Guard**: tells you when an app makes itself start with your Mac
 - **Applications**: uninstaller, app updates and File Leftovers
-- **My Tools**: 23 focused tools, in light or dark
+- **My Tools**: 25 focused tools, in light or dark
 
 ## Safety by design
 

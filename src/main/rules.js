@@ -9,6 +9,7 @@
 const GROUPS = [
   { id: 'browser-caches', label: 'Browser & App Caches', icon: 'globe', color: '#0a84ff' },
   { id: 'leftover-installers', label: 'Leftover Installers', icon: 'package', color: '#bf5af2' },
+  { id: 'ai-tools', label: 'AI Tools', icon: 'code', color: '#7a4fe0' },
   { id: 'app-data-bloat', label: 'App Data Bloat', icon: 'layers', color: '#ff9f0a' },
   { id: 'dev-caches', label: 'Developer Caches', icon: 'code', color: '#30d158' },
   { id: 'mail-attachments', label: 'Mail Attachments', icon: 'files', color: '#c46aff' },
@@ -23,9 +24,54 @@ const GROUPS = [
 // processNames are checked before deletion; if any is running the item is blocked
 // with a "quit the app first" warning in the UI. A trailing * matches app names
 // that carry a year ('Adobe After Effects*').
+// perFolder adds the folder's name to the label, for rules that list several.
 
 const ADOBE_VIDEO_APPS = ['Adobe Premiere*', 'Adobe After Effects*', 'Adobe Media Encoder*',
   'Adobe Audition*', 'Adobe Character Animator*', 'Adobe Prelude*'];
+
+// Caches every app built on Electron keeps in its own folder.
+const electronCaches = (folder) => ['Cache', 'Code Cache', 'GPUCache'].map((d) => `~/Library/Application Support/${folder}/${d}`);
+
+// VS Code and the AI editors made from it share one folder layout. Extensions,
+// settings, chats and unsaved work (User, Backups) are never in the list.
+const codeEditor = (id, group, name, folder = name, processNames = [name]) => ({
+  id: `${id}-caches`,
+  perFolder: true,
+  group,
+  label: `${name} Caches`,
+  safety: 'safe',
+  paths: [...electronCaches(folder), ...['CachedData', 'CachedExtensionVSIXs', 'logs'].map((d) => `~/Library/Application Support/${folder}/${d}`)],
+  processNames,
+  appDisplayName: name === 'VS Code' ? 'Visual Studio Code' : name,
+  requiresAppQuit: true,
+  whatItIs: `Caches, logs and used extension installers of ${name}.`,
+  appImpact: 'Made again when needed. Your settings, extensions, chats and projects stay.'
+});
+
+const aiAppCache = (id, name, folder) => ({
+  id: `${id}-cache`,
+  group: 'ai-tools',
+  label: `${name} Download Cache`,
+  safety: 'safe',
+  paths: [`~/Library/Caches/${folder}`],
+  processNames: [name],
+  appDisplayName: name,
+  requiresAppQuit: true,
+  whatItIs: `Files the ${name} app keeps from the internet so it opens faster.`,
+  appImpact: 'Downloaded again when the app needs them. Your sign-in and chats stay.'
+});
+
+const aiLogs = (id, name, folder) => ({
+  id: `${id}-logs`,
+  group: 'ai-tools',
+  label: `${name} Logs`,
+  safety: 'safe',
+  paths: [folder],
+  processNames: [],
+  requiresAppQuit: false,
+  whatItIs: `Logs ${name} writes while it works. They are not your chats.`,
+  appImpact: `None. ${name} starts new logs.`
+});
 
 const RULES = [
   // ── Browser & app caches ────────────────────────────────────────────────
@@ -217,10 +263,25 @@ const RULES = [
     appImpact: 'None. The installed apps themselves are not touched; they have already been updated.'
   },
 
-  // ── App data bloat ──────────────────────────────────────────────────────
+  {
+    id: 'ios-updates',
+    group: 'leftover-installers',
+    label: 'iPhone & iPad Updates',
+    safety: 'safe',
+    paths: ['~/Library/iTunes/iPhone Software Updates', '~/Library/iTunes/iPad Software Updates'],
+    processNames: [],
+    requiresAppQuit: false,
+    whatItIs: 'iOS installers your Mac downloaded to update an iPhone or iPad.',
+    appImpact: 'None. Your Mac downloads the newest one again if a device needs it.'
+  },
+
+  // ── AI tools ────────────────────────────────────────────────────────────
+  // Only what a tool makes for itself. Sign-ins, settings and chat history are
+  // left out, also where they share a folder with a cache (~/.codex/sessions,
+  // ~/.gemini/tmp).
   {
     id: 'claude-vm-bundles',
-    group: 'app-data-bloat',
+    group: 'ai-tools',
     label: 'Claude Desktop VM Bundles',
     // 'review', not 'safe': the folder holds the VM image Claude is using right
     // now (rootfs.img), so it must never go out silently via Quick Clean.
@@ -234,7 +295,8 @@ const RULES = [
   },
   {
     id: 'claude-electron-caches',
-    group: 'app-data-bloat',
+    perFolder: true,
+    group: 'ai-tools',
     label: 'Claude Desktop Internal Caches',
     safety: 'safe',
     paths: [
@@ -248,22 +310,48 @@ const RULES = [
     whatItIs: 'Internal HTTP/GPU caches of the Claude desktop app (it is built on Electron).',
     appImpact: 'Rebuilt automatically on next launch.'
   },
+  codeEditor('cursor', 'ai-tools', 'Cursor'),
+  codeEditor('windsurf', 'ai-tools', 'Windsurf'),
+  codeEditor('kiro', 'ai-tools', 'Kiro'),
+  codeEditor('trae', 'ai-tools', 'Trae'),
+  codeEditor('antigravity', 'ai-tools', 'Antigravity'),
   {
-    id: 'vscode-caches',
-    group: 'app-data-bloat',
-    label: 'VS Code Internal Caches',
+    id: 'codex-app-caches',
+    perFolder: true,
+    group: 'ai-tools',
+    label: 'Codex Caches',
     safety: 'safe',
-    paths: [
-      '~/Library/Application Support/Code/Cache',
-      '~/Library/Application Support/Code/Code Cache',
-      '~/Library/Application Support/Code/GPUCache'
-    ],
-    processNames: ['Visual Studio Code', 'Code', 'Electron'],
-    appDisplayName: 'Visual Studio Code',
+    paths: electronCaches('Codex'),
+    processNames: ['Codex'],
+    appDisplayName: 'Codex',
     requiresAppQuit: true,
-    whatItIs: 'Internal HTTP/GPU caches of Visual Studio Code.',
-    appImpact: 'Settings, extensions and projects are untouched; caches rebuild on next launch.'
+    whatItIs: 'Web and graphics caches of the Codex app.',
+    appImpact: 'Made again the next time Codex opens. Your sign-in, settings and chats stay.'
   },
+  {
+    id: 'lm-studio-caches',
+    perFolder: true,
+    group: 'ai-tools',
+    label: 'LM Studio Caches',
+    safety: 'safe',
+    paths: electronCaches('LM Studio'),
+    processNames: ['LM Studio'],
+    appDisplayName: 'LM Studio',
+    requiresAppQuit: true,
+    whatItIs: 'Web and graphics caches of LM Studio. Its AI models are listed in Developer Cleanup.',
+    appImpact: 'Made again the next time LM Studio opens. Your models and chats stay.'
+  },
+  aiAppCache('chatgpt', 'ChatGPT', 'com.openai.chat'),
+  aiAppCache('codex-download', 'Codex', 'com.openai.codex'),
+  aiAppCache('gemini', 'Gemini', 'com.google.GeminiMacOS'),
+  aiAppCache('claude-download', 'Claude', 'com.anthropic.claudefordesktop'),
+  aiLogs('claude-code', 'Claude Code', '~/Library/Caches/claude-cli-nodejs'),
+  aiLogs('codex', 'Codex', '~/.codex/log'),
+  aiLogs('ollama', 'Ollama', '~/.ollama/logs'),
+  aiLogs('lm-studio', 'LM Studio', '~/.lmstudio/server-logs'),
+
+  // ── App data bloat ──────────────────────────────────────────────────────
+  codeEditor('vscode', 'app-data-bloat', 'VS Code', 'Code', ['Visual Studio Code', 'Code', 'Electron']),
 
   // ── Developer caches ────────────────────────────────────────────────────
   {

@@ -8,6 +8,7 @@
 const fs = require('fs');
 const fsp = fs.promises;
 const path = require('path');
+const ignore = require('./ignore');
 const os = require('os');
 
 const ROOT = () => path.join(os.homedir(), 'Downloads');
@@ -34,7 +35,7 @@ async function walk(dir, depth, out) {
       if (depth < MAX_DEPTH) await walk(full, depth + 1, out);
       continue;
     }
-    if (!entry.isFile()) continue;
+    if (!entry.isFile() || ignore.touches(full)) continue;
     let stat;
     try { stat = await fsp.stat(full); } catch { continue; }
     if (stat.size < MIN_BYTES) continue;

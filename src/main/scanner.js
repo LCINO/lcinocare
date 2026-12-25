@@ -5,7 +5,7 @@
 // large files, duplicate runtime bundles, and sizes the Trash. All sizes come
 // from `du -sk` (fast native code) instead of a JS walk.
 
-const { spawn } = require('child_process');
+const { spawn, execFile } = require('child_process');
 const { disk: diskUsage, size: formatGB } = require('./space');
 const crypto = require('crypto');
 const fs = require('fs');
@@ -16,6 +16,8 @@ const { GROUPS, RULES } = require('./rules');
 const cloud = require('./cloud');
 const { isProtected } = require('./cleaner');
 const { blockedFolders } = require('./permissions');
+const ignore = require('./ignore');
+const trash = require('./trash');
 
 const HOME = os.homedir();
 const DU = '/usr/bin/du';
@@ -62,8 +64,8 @@ function duK(pathArg, { fullListing = false, timeoutMs = 180000, oneFilesystem =
   });
 }
 
-async function duSize(p, { oneFilesystem = false, forScan = false } = {}) {
-  const out = await duK(p, { oneFilesystem, forScan });
+async function duSize(p, { oneFilesystem = false, forScan = false, timeoutMs } = {}) {
+  const out = await duK(p, { oneFilesystem, forScan, timeoutMs });
   if (!out) return null;
   const m = out.match(/^(\d+)\t/);
   return m ? parseInt(m[1], 10) * 1024 : null;
@@ -178,7 +180,7 @@ async function findLargeFiles(minBytes, onCount) {
         const st = await fsp.stat(node.path);
         if (st.size >= minBytes) {
           const ext = path.extname(node.name).slice(1).toLowerCase();
-          out.push({ path: node.path, sizeBytes: st.size, mtimeMs: st.mtimeMs, kind: kindOf(ext) });
+          out.push({ path: node.path, sizeBytes: st.size, mtimeMs: st.mtimeMs, bornMs: st.birthtimeMs, kind: kindOf(ext) });
           onCount(out.length);
         }
       } catch { /* unreadable */ }
@@ -193,13 +195,39 @@ async function findLargeFiles(minBytes, onCount) {
         const st = await fsp.stat(path.join(HOME, e.name));
         if (st.size >= minBytes) {
           const ext = path.extname(e.name).slice(1).toLowerCase();
-          out.push({ path: path.join(HOME, e.name), sizeBytes: st.size, mtimeMs: st.mtimeMs, kind: kindOf(ext) });
+          out.push({ path: path.join(HOME, e.name), sizeBytes: st.size, mtimeMs: st.mtimeMs, bornMs: st.birthtimeMs, kind: kindOf(ext) });
         }
       } catch { /* unreadable */ }
     }
   } catch { /* home unreadable */ }
+  await addLastUsed(out);
   out.sort((a, b) => b.sizeBytes - a.sizeBytes);
   return out;
+}
+
+// When each file was last put to use. Spotlight knows when it was opened and
+// when it was added; a download keeps the date its maker gave it, so the date
+// it arrived counts too. `opened` is null when macOS never saw it opened.
+const MDLS_BATCH = 100;
+async function addLastUsed(files) {
+  const jobs = [];
+  for (let i = 0; i < files.length; i += MDLS_BATCH) {
+    const batch = files.slice(i, i + MDLS_BATCH);
+    jobs.push(async () => {
+      const out = scanAbort ? '' : await new Promise((resolve) => {
+        execFile('/usr/bin/mdls', ['-raw', '-name', 'kMDItemLastUsedDate', '-name', 'kMDItemDateAdded', ...batch.map((f) => f.path)],
+          { timeout: 20000, maxBuffer: 4 * 1048576 }, (_e, so) => resolve(String(so || '')));
+      });
+      const values = out.split('\0').map((v) => Date.parse(v.trim().replace(/^(\S+) (\S+) \+0000$/, '$1T$2Z')) || 0);
+      const known = values.length === batch.length * 2; // a file that went away shifts the rest
+      batch.forEach((f, k) => {
+        const [opened, added] = known ? [values[k * 2], values[k * 2 + 1]] : [0, 0];
+        f.openedMs = opened || null;
+        f.usedMs = Math.max(opened, added, f.mtimeMs, f.bornMs || 0);
+      });
+    });
+  }
+  await pool(jobs, 4);
 }
 
 // A digest of everything inside a file or folder: relative names, types, link
@@ -309,7 +337,7 @@ function makeItem(rule, p, sizeBytes) {
     id: nextId(),
     groupId: rule.group,
     ruleId: rule.id,
-    label: rule.label === 'App Updater Leftovers' ? path.basename(p) : rule.label,
+    label: rule.label === 'App Updater Leftovers' ? path.basename(p) : rule.perFolder ? `${rule.label}: ${path.basename(p)}` : rule.label,
     path: p,
     sizeBytes,
     safety: rule.safety,
@@ -471,13 +499,13 @@ async function measureAndAssemble(expanded, disk, emit, t0) {
 
   // 6) Trash.
   emit({ stage: 'trash', detail: 'Measuring Trash…' });
-  const trashSize = await duSize(path.join(HOME, '.Trash'), { forScan: true });
+  const inTrash = await trash.bins((p) => duSize(p, { forScan: true }), { home: HOME });
 
   const blocked = await blockedFolders();
-  return assembleResult(byGroup, nodeModules, largeFiles, trashSize, disk, emit, t0, cancelled(), dupBundles, blocked);
+  return assembleResult(byGroup, nodeModules, largeFiles, inTrash, disk, emit, t0, cancelled(), dupBundles, blocked);
 }
 
-function assembleResult(byGroup, nodeModules, largeFiles, trashSize, disk, emit, t0, cancelledOut, dupBundles = [], blocked = []) {
+function assembleResult(byGroup, nodeModules, largeFiles, inTrash, disk, emit, t0, cancelledOut, dupBundles = [], blocked = []) {
   const groups = GROUPS.map((g) => ({
     ...g,
     items: byGroup.get(g.id) || []
@@ -488,31 +516,40 @@ function assembleResult(byGroup, nodeModules, largeFiles, trashSize, disk, emit,
     groups.push({ id: 'duplicate-copies', label: 'Duplicate Copies', icon: 'copy', color: '#ff453a', items: dupGroup });
   }
 
-  const safeBytes = groups
-    .flatMap((g) => g.items)
-    .filter((i) => i.safety === 'safe')
-    .reduce((s, i) => s + i.sizeBytes, 0);
-  // A duplicate copy can sit inside an app-data folder that is listed too;
-  // count those bytes once.
-  const reviewItems = groups.flatMap((g) => g.items).filter((i) => i.safety === 'review');
-  const reviewBytes = reviewItems
-    .filter((i) => !reviewItems.some((o) => i.path.startsWith(o.path + path.sep)))
-    .reduce((s, i) => s + i.sizeBytes, 0);
-
-  return {
+  return withoutIgnored({
     at: new Date().toISOString(),
     durationMs: Date.now() - t0,
     disk,
     groups,
-    safeBytes,
-    reviewBytes,
     nodeModules: nodeModules || [],
     largeFiles: largeFiles || [],
     largeThresholdMB: 10,
     duplicateBundles: dupBundles || [],
-    trash: { sizeBytes: trashSize || 0, unreadable: trashSize === null || blocked.includes(path.join(HOME, '.Trash')) },
+    trash: inTrash
+      ? { ...inTrash, unreadable: inTrash.unreadable || blocked.includes(path.join(HOME, '.Trash')) }
+      : { sizeBytes: 0, homeBytes: 0, unreadable: true, drives: [] },
     fdaBlocked: blocked.length > 0,
     cancelled: cancelledOut
+  });
+}
+
+// Leaves out what is on the Ignore List and adds up the rest. Also used on a
+// finished scan, right after the user ignores something.
+function withoutIgnored(scan) {
+  const keep = (x) => !ignore.touches(x.path);
+  const groups = scan.groups.map((g) => ({ ...g, items: g.items.filter(keep) })).filter((g) => g.items.length);
+  const items = groups.flatMap((g) => g.items);
+  const sum = (list) => list.reduce((s, i) => s + i.sizeBytes, 0);
+  // A duplicate copy can sit inside an app-data folder that is listed too;
+  // count those bytes once.
+  const review = items.filter((i) => i.safety === 'review');
+  return {
+    ...scan,
+    groups,
+    safeBytes: sum(items.filter((i) => i.safety === 'safe')),
+    reviewBytes: sum(review.filter((i) => !review.some((o) => i.path.startsWith(o.path + path.sep)))),
+    nodeModules: scan.nodeModules.filter(keep),
+    largeFiles: scan.largeFiles.filter(keep)
   };
 }
 
@@ -598,7 +635,7 @@ function listLocations() {
   } catch { /* no /Volumes */ }
   return locs;
 }
-module.exports = { scan, cancelScan, duSize, expandPath, findNodeModules, contentDigest, diskUsage, findDuplicateBundles, homeOverview, overview, listLocations, formatGB, shorten };
+module.exports = { scan, withoutIgnored, cancelScan, duSize, expandPath, findNodeModules, contentDigest, diskUsage, findDuplicateBundles, homeOverview, overview, listLocations, formatGB, shorten };
 
 // ── CLI mode: npm run scan ────────────────────────────────────────────────
 

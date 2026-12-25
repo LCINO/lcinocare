@@ -2,7 +2,7 @@
 
 // LcinoCare — Developer Cleanup: what developer tools download and build.
 //   • tool caches — the 'dev-caches' rules, shared with the Cleanup scan
-//   • AI models — each downloaded model on its own row
+//   • AI models — each downloaded model on its own row (Hugging Face, Whisper, PyTorch, LM Studio)
 //   • node_modules of projects nobody has touched for a while
 //   • Docker and Ollama — size only; their data is not ours to delete
 // kinds: 'rebuild' (comes back by itself), 'slow' (comes back, but costs a big
@@ -15,6 +15,7 @@ const os = require('os');
 const path = require('path');
 const { RULES } = require('./rules');
 const { isProtected } = require('./cleaner');
+const ignore = require('./ignore');
 const { duSize, expandPath, findNodeModules } = require('./scanner');
 
 const DAY = 86400000;
@@ -105,6 +106,14 @@ async function scan(home = os.homedir(), activity = null) {
     for (const f of await expandPath(p)) add({ kind: 'slow', app, label: path.basename(f), where: 'AI model', note: 'Programs that use it must download it again.', paths: [f] });
   }
 
+  // LM Studio keeps models as models/<maker>/<model>; older versions in .cache.
+  for (const root of [path.join(home, '.lmstudio', 'models'), path.join(home, '.cache', 'lm-studio', 'models')]) {
+    for (const p of await expandPath(path.join(root, '*', '*'))) {
+      if (path.basename(p).startsWith('.') || inUse(p, act)) continue;
+      add({ kind: 'slow', app: 'LM Studio', label: path.basename(p), where: `AI model by ${path.basename(path.dirname(p))}`, note: 'LM Studio must download it again before you can chat with it.', paths: [p], processNames: ['LM Studio'], appDisplayName: 'LM Studio' });
+    }
+  }
+
   // node_modules of idle projects
   const seen = new Set();
   for (const { path: p } of await findNodeModules(() => {}, home)) {
@@ -121,7 +130,7 @@ async function scan(home = os.homedir(), activity = null) {
   const measure = async (r) => {
     const files = [];
     for (const p of r.paths) {
-      if (isProtected(p)) continue;
+      if (isProtected(p) || ignore.touches(p)) continue;
       const sizeBytes = (await duSize(p)) || 0;
       if (sizeBytes) files.push({ path: p, sizeBytes, processNames: r.processNames, appDisplayName: r.appDisplayName });
     }

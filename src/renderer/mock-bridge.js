@@ -88,14 +88,14 @@ const MOCK_SCAN = {
     { path: '/Users/anamdev/LCINO/GitHub Projects/LcinoTube/node_modules', sizeBytes: 411 * MB }
   ],
   largeFiles: [
-    { path: '/Users/anamdev/Desktop/Screen Recording 2026-09-10 at 4.12.15 PM.mov', sizeBytes: 2.2 * GB, mtimeMs: Date.now() - 20 * 86400000, kind: 'video' },
-    { path: '/Users/anamdev/Desktop/Screen Recording 2026-08-24 at 5.36.27 PM.mov', sizeBytes: 1.7 * GB, mtimeMs: Date.now() - 41 * 86400000, kind: 'video' },
-    { path: '/Users/anamdev/createstudio4-app.asar.bak', sizeBytes: 314 * MB, mtimeMs: Date.now() - 60 * 86400000, kind: 'other' },
-    { path: '/Users/anamdev/Desktop/ui:ux video.mov', sizeBytes: 201 * MB, mtimeMs: Date.now() - 30 * 86400000, kind: 'video' },
-    { path: '/Users/anamdev/Downloads/AI ভিডিও তৈরি Class- 5.mp4', sizeBytes: 162 * MB, mtimeMs: Date.now() - 9 * 86400000, kind: 'video' },
-    { path: '/Users/anamdev/Downloads/Leads-gorilla-2.1-1.mp4', sizeBytes: 116 * MB, mtimeMs: Date.now() - 15 * 86400000, kind: 'video' }
+    { path: '/Users/anamdev/Desktop/Screen Recording 2026-09-10 at 4.12.15 PM.mov', sizeBytes: 2.2 * GB, mtimeMs: Date.now() - 20 * 86400000, usedMs: Date.now() - 20 * 86400000, kind: 'video' },
+    { path: '/Users/anamdev/Desktop/Screen Recording 2026-08-24 at 5.36.27 PM.mov', sizeBytes: 1.7 * GB, mtimeMs: Date.now() - 41 * 86400000, usedMs: Date.now() - 41 * 86400000, kind: 'video' },
+    { path: '/Users/anamdev/createstudio4-app.asar.bak', sizeBytes: 314 * MB, mtimeMs: Date.now() - 60 * 86400000, usedMs: Date.now() - 60 * 86400000, kind: 'other' },
+    { path: '/Users/anamdev/Desktop/ui:ux video.mov', sizeBytes: 201 * MB, mtimeMs: Date.now() - 30 * 86400000, usedMs: Date.now() - 30 * 86400000, kind: 'video' },
+    { path: '/Users/anamdev/Downloads/AI ভিডিও তৈরি Class- 5.mp4', sizeBytes: 162 * MB, mtimeMs: Date.now() - 9 * 86400000, usedMs: Date.now() - 9 * 86400000, kind: 'video' },
+    { path: '/Users/anamdev/Downloads/Leads-gorilla-2.1-1.mp4', sizeBytes: 116 * MB, mtimeMs: Date.now() - 15 * 86400000, usedMs: Date.now() - 15 * 86400000, kind: 'video' }
   ],
-  trash: { sizeBytes: 1.2 * GB, unreadable: false }
+  trash: { sizeBytes: 5.2 * GB, homeBytes: 1.2 * GB, unreadable: false, drives: [{ name: 'Backup Drive', sizeBytes: 4 * GB, unreadable: false }] }
 };
 
 const MOCK_HEALTH = {
@@ -165,6 +165,18 @@ window.lcino = {
   onScanProgress: (cb) => { window.__mockScanCb = cb; },
   onOverviewProgress: () => () => {},
   clean: (items) => new Promise((r) => setTimeout(() => r({ results: items.map((i) => ({ ...i, ok: true })), freedBytes: items.reduce((s, i) => s + (i.sizeBytes || 0), 0) }), 500)),
+  backupsScan: () => Promise.resolve({ ok: true, items: [
+    { id: 'b1', app: 'iPhone 15', kind: 'last', label: 'My iPhone', where: 'iOS 27.1 · backed up Dec 1, 2026', note: 'The newest backup of this device on this Mac.', sizeBytes: 38 * GB, reveal: '/b1', files: [{ path: '/b1', sizeBytes: 38 * GB }] },
+    { id: 'b2', app: 'iPhone 15', kind: 'old', label: 'My iPhone', where: 'iOS 26.0 · backed up Jan 4, 2026', note: 'A newer backup of this device, from Dec 1, 2026, stays.', sizeBytes: 31 * GB, reveal: '/b2', files: [{ path: '/b2', sizeBytes: 31 * GB }] }] }),
+  ignoreList: () => Promise.resolve(window.__mockIgnored || []),
+  ignoreAdd: (paths, label) => {
+    window.__mockIgnored = [{ id: String(Date.now()), label, paths, at: Date.now() }, ...(window.__mockIgnored || [])];
+    for (const g of MOCK_SCAN.groups) g.items = g.items.filter((i) => !paths.includes(i.path));
+    MOCK_SCAN.largeFiles = MOCK_SCAN.largeFiles.filter((f) => !paths.includes(f.path));
+    return Promise.resolve({ ok: true, scan: { ...MOCK_SCAN } });
+  },
+  ignoreChoose: () => Promise.resolve({ ok: true, canceled: true }),
+  ignoreRemove: (id) => { window.__mockIgnored = (window.__mockIgnored || []).filter((e) => e.id !== id); return Promise.resolve({ ok: true }); },
   trashInfo: () => Promise.resolve(MOCK_SCAN.trash),
   trashOpen: () => Promise.resolve(''),
   trashEmpty: () => Promise.resolve({ ok: true }),
@@ -263,7 +275,9 @@ window.lcino = {
       { view: 'dashboard', title: 'Dashboard', keywords: 'health score cpu memory ram disk battery' },
       { view: 'clean', title: 'Smart Clean', keywords: 'clean junk cache trash' },
       { view: 'duplicates', title: 'Duplicates', keywords: 'duplicate same copy clone photo video' },
-      { view: 'files', title: 'Large Files', keywords: 'large big huge file video movie' },
+      { view: 'backups-tool', title: 'Device Backups', keywords: 'iphone ipad ios backup mobilesync phone' },
+      { view: 'ignore-list', title: 'Ignore List', keywords: 'ignore exclude skip hide whitelist' },
+      { view: 'files', title: 'Large & Old Files', keywords: 'old unused large big huge file video movie' },
       { view: 'apps', title: 'Applications', keywords: 'app uninstall remove leftover' },
       { view: 'speed', title: 'Speed & Memory', keywords: 'speed memory booster slow process cpu' },
       { view: 'protected', title: 'Protected Items', keywords: 'protected never delete safe system' },
@@ -383,10 +397,10 @@ window.lcino = {
     root: '/Users/anamdev/Downloads',
     totalBytes: 1.24 * GB,
     items: [
-      { id: 'dl-1', label: 'Leads-gorilla-2.1-1.mp4', path: '/Users/anamdev/Downloads/Leads-gorilla-2.1-1.mp4', sizeBytes: 116 * MB, mtimeMs: Date.now() - 15 * 86400000, kind: 'video' },
-      { id: 'dl-2', label: 'LcinoCare-1.4.0-arm64.dmg', path: '/Users/anamdev/Downloads/LcinoCare-1.4.0-arm64.dmg', sizeBytes: 124 * MB, mtimeMs: Date.now() - 3 * 86400000, kind: 'installer' },
-      { id: 'dl-3', label: 'AI Video Making Class- 5.mp4', path: '/Users/anamdev/Downloads/AI Video Making Class- 5.mp4', sizeBytes: 157 * MB, mtimeMs: Date.now() - 30 * 86400000, kind: 'video' },
-      { id: 'dl-4', label: 'contract-2026.pdf', path: '/Users/anamdev/Downloads/docs/contract-2026.pdf', sizeBytes: 2.2 * MB, mtimeMs: Date.now() - 9 * 86400000, kind: 'document' }
+      { id: 'dl-1', label: 'Leads-gorilla-2.1-1.mp4', path: '/Users/anamdev/Downloads/Leads-gorilla-2.1-1.mp4', sizeBytes: 116 * MB, mtimeMs: Date.now() - 15 * 86400000, usedMs: Date.now() - 15 * 86400000, kind: 'video' },
+      { id: 'dl-2', label: 'LcinoCare-1.4.0-arm64.dmg', path: '/Users/anamdev/Downloads/LcinoCare-1.4.0-arm64.dmg', sizeBytes: 124 * MB, mtimeMs: Date.now() - 3 * 86400000, usedMs: Date.now() - 3 * 86400000, kind: 'installer' },
+      { id: 'dl-3', label: 'AI Video Making Class- 5.mp4', path: '/Users/anamdev/Downloads/AI Video Making Class- 5.mp4', sizeBytes: 157 * MB, mtimeMs: Date.now() - 30 * 86400000, usedMs: Date.now() - 30 * 86400000, kind: 'video' },
+      { id: 'dl-4', label: 'contract-2026.pdf', path: '/Users/anamdev/Downloads/docs/contract-2026.pdf', sizeBytes: 2.2 * MB, mtimeMs: Date.now() - 9 * 86400000, usedMs: Date.now() - 9 * 86400000, kind: 'document' }
     ]
   }),
   leftoversScan: () => Promise.resolve({

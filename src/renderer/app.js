@@ -112,7 +112,8 @@ const state = {
   selectedClean: new Set(),   // paths
   selectedDupes: new Set(),
   selectedFiles: new Set(),
-  filesThresholdMB: 10
+  filesThresholdMB: 10,
+  filesAge: 0
 };
 
 // Module ownership: every view highlights its parent module in the sidebar
@@ -122,11 +123,11 @@ const MODS = window.LcinoModules;
 const MODULE_PARENT = {
   smart: 'smart',
   cleanup: 'cleanup', 'cleanup-manager': 'cleanup', clean: 'cleanup',
-  protection: 'protection', protected: 'protection', 'privacy-tool': 'protection', 'security-status': 'protection',
+  protection: 'protection', protected: 'protection', 'ignore-list': 'protection', 'privacy-tool': 'protection', 'security-status': 'protection',
   tools: 'tools', 'shredder-tool': 'tools',
   performance: 'performance', speed: 'performance', battery: 'performance', ssd: 'performance', heat: 'performance', guard: 'performance', startup: 'performance', 'perf-manager': 'performance',
   applications: 'applications', apps: 'applications', 'leftovers-tool': 'applications', 'updates-tool': 'applications',
-  clutter: 'clutter', files: 'clutter', duplicates: 'clutter', 'similar-images': 'clutter', 'creator-tool': 'clutter', 'developer-tool': 'clutter',
+  clutter: 'clutter', files: 'clutter', duplicates: 'clutter', 'similar-images': 'clutter', 'creator-tool': 'clutter', 'developer-tool': 'clutter', 'backups-tool': 'clutter',
   filetherapy: 'filetherapy', 'filetherapy-tool': 'filetherapy',
   spacelens: 'spacelens', bubble: 'spacelens',
   cloud: 'cloud',
@@ -136,7 +137,7 @@ const MODULE_PARENT = {
 
 // Pages that belong together share one row of tabs.
 const APP_TABS = [['apps', 'Uninstaller'], ['updates-tool', 'App Updater'], ['leftovers-tool', 'File Leftovers']];
-const PROTECT_TABS = [['security-status', 'Security Status'], ['privacy-tool', 'Privacy Items'], ['protected', 'Safety Blocklist']];
+const PROTECT_TABS = [['security-status', 'Security Status'], ['privacy-tool', 'Privacy Items'], ['protected', 'Safety Blocklist'], ['ignore-list', 'Ignore List']];
 
 const VIEWS = {
   smart: { title: 'Smart Care', render: renderSmart, section: 'view-smart', landing: true },
@@ -166,9 +167,11 @@ const VIEWS = {
   'leftovers-tool': { title: 'File Leftovers', render: renderLeftovers, section: 'view-land-leftovers', paged: true },
   'creator-tool': { title: 'Creator Cleanup', render: () => renderFinder(FINDERS.creator), paged: true },
   'developer-tool': { title: 'Developer Cleanup', render: () => renderFinder(FINDERS.developer), paged: true },
+  'backups-tool': { title: 'Device Backups', render: () => renderFinder(FINDERS.backups), paged: true },
+  'ignore-list': { title: 'Ignore List', render: renderIgnoreList, paged: true },
   bubble: { title: 'Space Lens Map', render: renderClutter, section: 'view-clutter', head: { icon: 'spacelens', desc: 'Each bubble is a folder. The bigger it is, the more space it takes.' } },
   duplicates: { title: 'Duplicates', render: renderDuplicates, paged: true },
-  files: { title: 'Large Files', render: renderFiles, paged: true },
+  files: { title: 'Large & Old Files', render: renderFiles, paged: true },
   apps: { title: 'Uninstaller', render: renderApps, head: { icon: 'applications', desc: 'Remove apps you no longer use, together with the files they left behind.' }, tabs: APP_TABS },
   speed: { title: 'Speed & Memory', render: renderSpeed, head: { icon: 'speed', desc: 'See which apps use the most of your Mac right now.' } },
   battery: { title: 'Battery Therapy', render: renderBattery, paged: true },
@@ -478,7 +481,7 @@ function storageSegments() {
   const safe = scan ? scan.safeBytes : 0;
   const review = scan ? scan.reviewBytes : 0;
   const nm = scan ? (scan.nodeModules || []).reduce((s, n) => s + n.sizeBytes, 0) : 0;
-  const trash = scan ? (scan.trash ? scan.trash.sizeBytes : 0) : 0;
+  const trash = scan ? (scan.trash ? scan.trash.homeBytes : 0) : 0;
   const rest = Math.max(0, used - safe - review - nm - trash);
   const pctOf = (bytes) => (used ? (bytes / used) * 100 : 0);
   const segments = [
@@ -545,24 +548,35 @@ const TRASH_ART = `
     <g class="tr-lid"><path d="M22 32c0-6 17-11 38-11s38 5 38 11v4c0 6-17 11-38 11s-38-5-38-11z" fill="url(#tr-l)"/><ellipse cx="60" cy="31" rx="35" ry="8.500" fill="#FFC4EA" opacity=".3"/><path d="M49 24c0-9 22-9 22 0" stroke="url(#tr-l)" stroke-width="5" stroke-linecap="round" fill="none"/></g>
   </svg>`;
 
+// The size of the Trash in words: some of it can be closed to us.
+function trashText(bin) {
+  const hidden = bin.unreadable || bin.drives.some((d) => d.unreadable);
+  if (hidden && !bin.sizeBytes) return ['Unknown', 'size of the Trash'];
+  return [fmtBytes(bin.sizeBytes), hidden ? 'in the Trash, or more' : 'in the Trash'];
+}
+
 // Asks before the Trash is emptied for good. `bytes`: what was just moved there,
 // or with `whole` everything in it.
 function showEmptyTrash(bytes, whole = false) {
   const disk = state.scan?.disk;
-  const after = disk ? Math.min(disk.totalBytes, disk.freeBytes + bytes) : 0;
+  const bin = state.scan?.trash;
+  const drives = bin?.drives || [];
+  // Only the Trash of the Mac itself makes room on the Mac.
+  const after = disk ? Math.min(disk.totalBytes, disk.freeBytes + (whole && bin ? bin.homeBytes : bytes)) : 0;
   const pct = (b) => (disk ? (b / disk.totalBytes) * 100 : 0).toFixed(1);
   showModal({
     title: 'Empty the Trash?',
     bodyHtml: `
       <div class="tr-hero">${TRASH_ART}
-        <div><b>${fmtBytes(bytes)}</b><span>${whole ? 'in the Trash, still using space' : 'moved to the Trash, still using space'}</span></div>
+        <div><b>${whole && bin ? trashText(bin)[0] : fmtBytes(bytes)}</b><span>${whole && bin ? trashText(bin)[1] : 'moved to the Trash'}, still using space</span></div>
       </div>
-      ${disk ? `
+      ${disk && !(whole && bin?.unreadable) ? `
       <div class="tr-space">
         <div class="tr-row"><span>Free now <b>${fmtBytes(disk.freeBytes)}</b></span><span>After emptying <b class="up">${fmtBytes(after)}</b></span></div>
         <div class="tr-bar"><i style="width:${pct(disk.freeBytes)}%"></i><i class="gain" style="width:${pct(after - disk.freeBytes)}%"></i></div>
       </div>` : ''}
       <p class="tr-note"><b>This cannot be undone.</b> Everything in the Trash is deleted, also what you put there yourself.</p>
+      ${drives.length ? `<p class="tr-note">Finder empties the Trash of every connected drive at the same time, so ${drives.map((d) => `<b>${esc(d.name)}</b>${d.unreadable ? '' : ` (${fmtBytes(d.sizeBytes)})`}`).join(', ')} is emptied too. Disconnect a drive first to keep its Trash.</p>` : ''}
       <button class="tr-look" id="tr-look">Look in the Trash first</button>`,
     confirmText: 'Empty Trash',
     danger: true,
@@ -814,7 +828,7 @@ function placeTabPills() {
 document.addEventListener('DOMContentLoaded', () => new MutationObserver(placeTabPills).observe($('#content'), { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] }));
 window.addEventListener('resize', placeTabPills);
 
-const CLUTTER_TABS = [['files', 'Large Files'], ['duplicates', 'Duplicates'], ['creator-tool', 'Creator Cleanup'], ['developer-tool', 'Developer Cleanup'], ['similar-images', 'Similar Images']];
+const CLUTTER_TABS = [['files', 'Large & Old Files'], ['duplicates', 'Duplicates'], ['creator-tool', 'Creator Cleanup'], ['developer-tool', 'Developer Cleanup'], ['similar-images', 'Similar Images'], ['backups-tool', 'Device Backups']];
 const clutterTabs = (active) => pageTabs(CLUTTER_TABS, active, 'data-open-view');
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-open-view]');
@@ -1679,6 +1693,7 @@ function cmMenuHtml(id, options, current) {
 const GROUP_DESC = {
   'browser-caches': 'Web and app caches. They rebuild on their own as you use each app.',
   'leftover-installers': 'Update installers apps downloaded and never cleaned up. The installed apps are not touched.',
+  'ai-tools': 'Caches and logs of AI apps and AI code editors. Sign-ins, settings and chats are never listed.',
   'app-data-bloat': 'Large app data that can be re-downloaded. Review each one — some apps are using it right now.',
   'dev-caches': 'Package and tool caches. Your projects are untouched; tools download again when needed.',
   'mail-attachments': 'Attachments Mail saved to disk. The originals stay on the mail server.',
@@ -1722,6 +1737,7 @@ async function renderCleanupManager() {
       <div class="lr-text"><b>${esc(item.label)}</b><span class="one">${esc(item.whatItIs)}</span></div>
       ${riskBadge(item)}
       <button class="mi-sparkle" data-reveal="${esc(item.path)}" title="Show in Finder" aria-label="Show in Finder">${Icons.glyph('folder', 16, 'currentColor')}</button>
+      ${ignoreBtn(item.path, item.label)}
       <div class="lr-size">${fmtBytes(item.sizeBytes)}</div>
       <button class="mi-chev" data-detail="cmd-${esc(item.id || item.path)}" aria-label="What is this?">›</button>
     </div>
@@ -1758,13 +1774,21 @@ async function renderCleanupManager() {
   const HEADS = {
     system: ['cleanup', 'Cleanup', 'Files that apps make for themselves and can make again. Your own files are never listed.', sum(sysGroups.flatMap((g) => g.items)), `${fmtBytes(scan.safeBytes)} safe to remove`],
     mail: ['mail', 'Mail Attachments', 'Attachments Mail saved on this Mac. The originals stay on the mail server.', sum(mailGroup.items), 'found'],
-    trash: ['trash', 'Trash', 'Files you or LcinoCare threw away. They take space until the Trash is emptied.', scan.trash.sizeBytes, 'in the Trash']
+    trash: ['trash', 'Trash', 'Files you or LcinoCare threw away, on this Mac and on connected drives. They take space until the Trash is emptied.', scan.trash.sizeBytes, trashText(scan.trash)[1]]
   };
   const [hIcon, hTitle, hDesc, hBytes, hSub] = HEADS[cm.pane];
+  const hasTrash = scan.trash.sizeBytes > 0 || scan.trash.drives.length > 0;
   let body;
   if (cm.pane === 'trash') {
-    body = scan.trash.sizeBytes > 0
-      ? '<p class="footnote">Emptying the Trash frees the space for good. LcinoCare does it through Finder, the same as Empty Trash there.</p>'
+    const { homeBytes, unreadable, drives } = scan.trash;
+    const bins = [{ name: 'This Mac', sizeBytes: homeBytes, unreadable }, ...drives];
+    body = hasTrash
+      ? listCard(bins.map((b) => `
+          <div class="list-row">
+            ${MODS.tile(b.name === 'This Mac' ? 'trash' : 'drive', 38)}
+            <div class="lr-text"><b>${esc(b.name)}</b>${b.unreadable ? '<span>macOS did not let LcinoCare read this Trash, so its size is unknown.</span>' : ''}</div>
+            <div class="lr-size">${b.unreadable ? '?' : fmtBytes(b.sizeBytes)}</div>
+          </div>`).join('')) + '<p class="footnote">Emptying the Trash frees the space for good. LcinoCare does it through Finder, the same as Empty Trash there. Finder empties all of these together. Deleted emails and photos are not included: empty those in Mail and Photos.</p>'
       : scan.trash.unreadable ? '<p class="footnote">macOS did not let LcinoCare read the Trash, so its size is unknown.</p>'
       : cmEmptyState('The Trash is empty');
   } else {
@@ -1777,7 +1801,7 @@ async function renderCleanupManager() {
     return items.length ? [`${fmtBytes(sum(items))} selected`, `${items.length} item${items.length > 1 ? 's' : ''}. ${TRASH_NOTE}`] : ['Nothing selected', 'Tick what you want to remove.'];
   };
   const foot = cm.pane === 'trash'
-    ? (scan.trash.sizeBytes > 0 ? pageFoot('Empty the Trash', 'This cannot be undone.', '<button class="mgr-done" id="cm-empty-trash">Empty Trash</button>') : '')
+    ? (hasTrash ? pageFoot('Empty the Trash', 'This cannot be undone.', '<button class="mgr-done" id="cm-empty-trash">Empty Trash</button>') : '')
     : pageFoot(...footText(), `<button class="mgr-done" id="cm-done" ${selectedCleanItems().length ? '' : 'disabled'}>Move to Trash</button>`);
 
   keepScroll(view, () => {
@@ -1785,7 +1809,7 @@ async function renderCleanupManager() {
       <div class="page">
         <div class="page-body">
           ${pageTabs([['system', 'System Junk'], ['mail', 'Mail Attachments'], ['trash', 'Trash']], cm.pane, 'data-cmpane')}
-          ${pageHead({ icon: hIcon, title: hTitle, desc: hDesc, big: fmtBytes(hBytes || 0), sub: hSub, disc: cm.pane === 'trash' ? hBytes || 0 : sum(selectedCleanItems()) })}
+          ${pageHead({ icon: hIcon, title: hTitle, desc: hDesc, big: cm.pane === 'trash' ? trashText(scan.trash)[0] : fmtBytes(hBytes || 0), sub: hSub, disc: cm.pane === 'trash' ? hBytes || 0 : sum(selectedCleanItems()) })}
           ${fdaBanner()}
           ${body}
         </div>
@@ -2058,6 +2082,7 @@ function renderDownloads() {
               <div class="mi-sub">${esc(tilt(i.path))}</div>
             </div>
             <button class="mi-sparkle" data-reveal="${esc(i.path)}" title="Show in Finder" aria-label="Show in Finder">${Icons.glyph('folder', 16, 'currentColor')}</button>
+      ${ignoreBtn(i.path, i.label)}
             <div class="mi-size">${fmtBytes(i.sizeBytes)}</div>
           </label>`).join('')) : toolBlank('Downloads is tidy', 'No files over 256 KB to review.')}`,
       info: infoText(), note: TRASH_NOTE,
@@ -2135,6 +2160,7 @@ function renderLeftovers() {
         <div class="mi-sub">${i.bundleId ? esc(i.bundleId) : 'No app with this name'} · changed ${fmtDate(i.mtimeMs)}</div>
       </div>
       <button class="mi-sparkle" data-reveal="${esc(i.path)}" title="Show in Finder" aria-label="Show in Finder">${Icons.glyph('folder', 16, 'currentColor')}</button>
+      ${ignoreBtn(i.path, i.label)}
       <div class="mi-size">${fmtBytes(i.sizeBytes)}</div>
     </label>`).join(''))
     : lo.error ? toolBlank('Could not check', lo.error) : toolBlank('No leftovers found', 'Every app folder we could identify belongs to an app on this Mac.');
@@ -2183,6 +2209,16 @@ const FINDERS = {
     ]
   }
 };
+FINDERS.backups = {
+  view: 'backups-tool', icon: 'drive', title: 'Device Backups', scan: () => window.lcino.backupsScan(),
+  desc: 'iPhone and iPad backups that Finder keeps on this Mac. A backup can be the only copy of your photos and messages, so look at the name and date first.',
+  loading: 'Looking for iPhone and iPad backups…',
+  empty: 'There are no iPhone or iPad backups on this Mac. Backups in iCloud do not use its space.',
+  kinds: [
+    { id: 'old', title: 'Older backups', text: 'This Mac also has a newer backup of the same device. Remove an old one if you will not go back to it.' },
+    { id: 'last', title: 'Newest backup of each device', text: 'Keep these unless you no longer have the device, or it also backs up to iCloud. A removed backup cannot be made again from a lost or broken device.' }
+  ]
+};
 for (const f of Object.values(FINDERS)) Object.assign(f, { data: null, scanning: false, selected: new Set() });
 
 async function scanFinder(cr) {
@@ -2212,6 +2248,7 @@ function renderFinder(cr) {
       ${i.files.length ? `<span class="lr-check"><input type="checkbox" class="cr-check" data-id="${esc(i.id)}" aria-label="Select ${esc(i.label)}" ${cr.selected.has(i.id) ? 'checked' : ''} /></span>` : '<span class="lr-check"></span>'}
       <div class="lr-text"><b>${esc(i.label)} <em>${esc(i.app)}</em></b><span>${esc(i.where)}${i.files.length > 1 ? ` · ${i.files.length} items` : ''}</span><span>${esc(i.note)}</span></div>
       <button class="mi-sparkle" data-reveal="${esc(i.reveal)}" title="Show in Finder" aria-label="Show in Finder">${Icons.glyph('folder', 16, 'currentColor')}</button>
+      ${i.files.length ? ignoreBtn(i.files.map((f) => f.path), `${i.label} (${i.app})`) : ''}
       <div class="lr-size">${fmtBytes(i.sizeBytes)}</div>
     </label>`;
   const groups = cr.kinds.map((k) => {
@@ -2227,6 +2264,7 @@ function renderFinder(cr) {
     ? `<div class="blank">${MODS.tile('shield', 52)}<b>Nothing to clean</b><span>${esc(cr.empty)}</span></div>`
     : `<div class="blank">${MODS.tile(cr.icon, 52)}<b>Could not check</b><span>The search stopped unexpectedly. Try Rescan.</span></div>`;
   const limits = [
+    cr.data.elsewhere ? 'Your backups are kept on another drive, so they do not use space on this Mac.' : '',
     cr.data.blocked ? 'macOS did not let LcinoCare open some of your folders, so this list may be incomplete.' : '',
     cr.data.complete === false ? 'Your home folder is very large, so only part of it was searched.' : ''
   ].filter(Boolean).join(' ');
@@ -3014,6 +3052,7 @@ async function renderDuplicates() {
                 <span class="lr-check"><input type="checkbox" class="dup-check" data-path="${esc(p)}" aria-label="Select ${esc(baseName(p))}" ${state.selectedDupes.has(p) ? 'checked' : ''}></span>
                 <span class="lr-text"><b>${esc(baseName(p))}</b><span class="one" title="${esc(tilt(p))}">${esc(shortPath(p))}</span></span>
                 <button class="mi-sparkle" data-reveal="${esc(p)}" title="Show in Finder" aria-label="Show in Finder">${Icons.glyph('folder', 16, 'currentColor')}</button>
+      ${ignoreBtn(p, baseName(p))}
               </label>`).join('')}
           </div>`).join('') : `<div class="blank">${MODS.tile('shield', 52)}<b>No duplicates found</b><span>Every file in your Documents, Desktop, Downloads, Movies and Pictures is unique.</span></div>`}
       </div>
@@ -3040,18 +3079,101 @@ async function renderDuplicates() {
   };
 }
 
+// ── ignore list ───────────────────────────────────────────────────────────
+// The crossed-out eye on a row hides that item from every scan. The list
+// itself is kept by the main process, which also refuses to remove what is on it.
+
+const ignoreBtn = (paths, label) => `<button class="mi-sparkle" data-ignore="${esc(JSON.stringify([].concat(paths)))}" data-label="${esc(label)}" title="Ignore: never list this again" aria-label="Ignore ${esc(label)}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l16 16M9.600 6.200A9.800 9.800 0 0 1 12 5.900c5 0 8.200 4 9.300 6.100a14 14 0 0 1-2.600 3.400M6.400 7.800A14 14 0 0 0 2.700 12C3.800 14.100 7 18.100 12 18.100c1.600 0 3-.4 4.200-1M10 10a2.900 2.900 0 0 0 4 4.100"/></svg></button>`;
+
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-ignore]');
+  if (!b) return;
+  e.preventDefault();
+  const paths = JSON.parse(b.dataset.ignore);
+  const r = await window.lcino.ignoreAdd(paths, b.dataset.label);
+  if (!r.ok) { toast(r.reason, 'err'); return; }
+  applyIgnored(r, new Set(paths));
+  toast(`${b.dataset.label} will not be listed again. To undo, open Ignore List in My Tools.`);
+  VIEWS[currentView].render();
+});
+
+// Take ignored items off the pages that are already filled.
+function applyIgnored(r, paths) {
+  if (r.scan) state.scan = r.scan;
+  for (const set of [state.selectedClean, state.selectedFiles, state.selectedDupes, dl.selected, lo.selected]) paths.forEach((p) => set.delete(p));
+  const keep = (i) => !paths.has(i.path);
+  if (dl.items) dl.items = dl.items.filter(keep);
+  if (lo.items) lo.items = lo.items.filter(keep);
+  for (const f of Object.values(FINDERS)) {
+    if (!f.data) continue;
+    f.data.items = f.data.items.filter((i) => !i.files.length || !i.files.every((x) => paths.has(x.path)));
+    f.selected = new Set([...f.selected].filter((id) => f.data.items.some((i) => i.id === id)));
+  }
+  if (state.dupes) {
+    const groups = state.dupes.groups.map((g) => ({ ...g, duplicates: g.duplicates.filter((p) => !paths.has(p)) })).filter((g) => g.duplicates.length);
+    state.dupes = { ...state.dupes, groups, wastedBytes: groups.reduce((s, g) => s + g.sizeBytes * g.duplicates.length, 0) };
+  }
+}
+
+// A folder may hold many listed items, so everything is looked up again.
+function forgetFound() {
+  dl.items = null; lo.items = null; state.dupes = null; si.groups = null;
+  for (const f of Object.values(FINDERS)) f.data = null;
+}
+
+async function renderIgnoreList() {
+  const view = $('#view-ignore-list');
+  const items = await window.lcino.ignoreList();
+  if (currentView !== 'ignore-list') return;
+  keepScroll(view, () => {
+    view.innerHTML = toolPage({
+      tabs: pageTabs(PROTECT_TABS, 'ignore-list', 'data-open-view'),
+      head: { icon: 'protected', title: 'Ignore List', desc: 'Files and folders you never want to see in a scan. LcinoCare does not list them and does not remove them. Shredder and Privacy Items still work on what you pick there.', big: String(items.length), sub: `item${items.length === 1 ? '' : 's'} ignored`, disc: 0 },
+      body: items.length ? listCard(items.map((i) => `
+        <div class="mgr-item">
+          ${mgrTile(i.label)}
+          <div class="mi-info"><div class="mi-name">${esc(i.label)}</div><div class="mi-sub" title="${esc(i.paths.map(tilt).join('\n'))}">${esc(shortPath(i.paths[0], 70))}${i.paths.length > 1 ? ` and ${i.paths.length - 1} more` : ''} · since ${fmtDate(i.at)}</div></div>
+          <button class="mi-sparkle" data-reveal="${esc(i.paths[0])}" title="Show in Finder" aria-label="Show in Finder">${Icons.glyph('folder', 16, 'currentColor')}</button>
+          <button class="btn2" data-unignore="${esc(i.id)}" aria-label="Stop ignoring ${esc(i.label)}">Remove</button>
+        </div>`).join('')) : toolBlank('Nothing is ignored', 'Click the crossed-out eye next to an item in a scan, or add a file or folder here.'),
+      info: 'Add something yourself', note: 'A folder covers everything inside it.',
+      button: '<button class="mgr-done" id="ig-add">Add…</button>'
+    });
+  });
+  view.querySelectorAll('[data-reveal]').forEach((b) => b.onclick = () => window.lcino.reveal(b.dataset.reveal));
+  view.querySelectorAll('[data-unignore]').forEach((b) => b.onclick = async () => {
+    const r = await window.lcino.ignoreRemove(b.dataset.unignore);
+    if (!r.ok) { toast(r.reason, 'err'); return; }
+    forgetFound();
+    toast('Removed from the list. The next scan can show it again.');
+    renderIgnoreList();
+  });
+  $('#ig-add').onclick = async () => {
+    const r = await window.lcino.ignoreChoose();
+    if (r.canceled) return;
+    if (!r.ok) toast(r.reason, 'err');
+    if (r.scan) state.scan = r.scan;
+    forgetFound();
+    renderIgnoreList();
+  };
+}
+
 // ── large files view ──────────────────────────────────────────────────────
+
+const FILE_AGES = [{ months: 0, label: 'Any time' }, { months: 6, label: '6 months' }, { months: 12, label: '1 year' }, { months: 24, label: '2 years' }];
 
 async function renderFiles() {
   const view = $('#view-files');
-  const head = { icon: 'files', title: 'Large Files', desc: 'The biggest files in your home folder, largest first. Check a file in Finder before you remove it.' };
+  const head = { icon: 'files', title: 'Large & Old Files', desc: 'The biggest files in your home folder, and the ones you have not used for a long time. Check a file in Finder before you remove it.' };
   if (!state.scan) {
     view.innerHTML = `<div class="page"><div class="page-body">${clutterTabs('files')}${pageHead({ ...head, disc: 0 })}</div>${pageFoot('No scan yet', 'A scan only looks. Nothing is removed until you choose it.', '<button class="mgr-done" id="empty-scan-btn">Scan</button>')}</div>`;
     bindScanButton(view);
     return;
   }
   const threshold = state.filesThresholdMB;
-  const files = state.scan.largeFiles.filter((f) => f.sizeBytes >= threshold * 1e6);
+  const age = FILE_AGES.find((a) => a.months === state.filesAge) || FILE_AGES[0];
+  const before = Date.now() - age.months * 30.44 * 86400000;
+  const files = state.scan.largeFiles.filter((f) => f.sizeBytes >= threshold * 1e6 && (!age.months || f.usedMs < before));
   const chosen = () => files.filter((f) => state.selectedFiles.has(f.path));
   const footText = () => {
     const sel = chosen();
@@ -3064,15 +3186,18 @@ async function renderFiles() {
         <div class="page-body">
           ${clutterTabs('files')}
           ${pageHead({ ...head, big: fmtBytes(files.reduce((s, f) => s + f.sizeBytes, 0)), sub: `in ${files.length} file${files.length === 1 ? '' : 's'}`, disc: sumBytes(chosen()) })}
-          <div class="kind-head"><h2>Files over ${threshold} MB</h2><label class="num-field">At least <input id="files-threshold" type="number" value="${threshold}" min="1"> MB</label></div>
+          <div class="kind-head"><h2>Files over ${threshold} MB${age.months ? `, not used for ${age.label}` : ''}</h2><label class="num-field">At least <input id="files-threshold" type="number" value="${threshold}" min="10"> MB</label></div>
+          <div class="chips" role="group" aria-label="Not used for"><span class="chips-label">Not used for</span>${FILE_AGES.map((a) => `<button class="chip-btn" data-age="${a.months}" aria-pressed="${a === age}">${a.label}</button>`).join('')}</div>
+          <p class="footnote">The date is when a file was last opened, changed or added, whichever is newest. macOS does not record every opening, so look at a file before you remove it.</p>
           ${files.length ? `<div class="list-card">${files.map((f) => `
             <label class="list-row item">
               <span class="lr-check"><input type="checkbox" class="file-check" data-path="${esc(f.path)}" aria-label="Select ${esc(baseName(f.path))}" ${state.selectedFiles.has(f.path) ? 'checked' : ''}></span>
               <span class="lr-text"><b class="one">${esc(baseName(f.path))}</b><span class="one" title="${esc(tilt(f.path))}">${esc(shortPath(f.path, 70))}</span></span>
-              <span class="lr-date">${fmtDate(f.mtimeMs)}</span>
+              <span class="lr-date" title="${f.openedMs ? `Opened ${fmtDate(f.openedMs)}` : 'No record of it being opened'} · Changed ${fmtDate(f.mtimeMs)}">${fmtDate(f.usedMs)}</span>
               <button class="mi-sparkle" data-reveal="${esc(f.path)}" title="Show in Finder" aria-label="Show in Finder">${Icons.glyph('folder', 16, 'currentColor')}</button>
+      ${ignoreBtn(f.path, baseName(f.path))}
               <span class="lr-size">${fmtBytes(f.sizeBytes)}</span>
-            </label>`).join('')}</div>` : `<div class="blank">${MODS.tile('shield', 52)}<b>Nothing over ${threshold} MB</b><span>Try a lower number to see smaller files.</span></div>`}
+            </label>`).join('')}</div>` : `<div class="blank">${MODS.tile('shield', 52)}<b>Nothing here</b><span>${age.months ? `No file over ${threshold} MB has been unused for ${age.label}.` : `No file is over ${threshold} MB.`}</span></div>`}
         </div>
         ${pageFoot(...footText(), `<button class="mgr-done" id="files-clean" ${chosen().length ? '' : 'disabled'}>Move to Trash</button>`)}
       </div>`;
@@ -3093,9 +3218,10 @@ async function renderFiles() {
   });
   view.querySelectorAll('[data-reveal]').forEach((b) => b.onclick = (e) => { e.preventDefault(); window.lcino.reveal(b.dataset.reveal); });
   $('#files-threshold').addEventListener('change', (e) => {
-    state.filesThresholdMB = Math.max(1, parseInt(e.target.value, 10) || 10);
+    state.filesThresholdMB = Math.max(10, parseInt(e.target.value, 10) || 10); // the scan lists nothing smaller
     renderFiles();
   });
+  view.querySelectorAll('[data-age]').forEach((b) => b.onclick = () => { state.filesAge = Number(b.dataset.age); renderFiles(); });
   $('#files-clean').onclick = () => {
     const items = files.filter((f) => state.selectedFiles.has(f.path))
       .map((f) => ({ id: `file-${f.path}`, path: f.path, sizeBytes: f.sizeBytes, processNames: [] }));

@@ -22,6 +22,9 @@ const search = require('./search');
 const snapshots = require('./snapshots');
 const maintenance = require('./maintenance');
 const downloads = require('./downloads');
+const ignore = require('./ignore');
+const trash = require('./trash');
+const iosBackups = require('./iosbackups');
 const updates = require('./updates');
 const cloud = require('./cloud');
 const checkup = require('./checkup');
@@ -39,6 +42,7 @@ const appearance = require('./appearance');
 const { cmpVersion } = require('./updates');
 
 app.setName('LcinoCare');
+ignore.init(app.getPath('userData'));
 
 // Single instance: a second launch hands off to the running one. The
 // --background-scan flag (scheduled scan via launchd) is forwarded along.
@@ -78,6 +82,10 @@ function offer(result, into = offeredPaths, depth = 0) {
   for (const v of Object.values(result)) if (v && typeof v === 'object') offer(v, into, depth + 1);
   return result;
 }
+
+// iPhone and iPad backups the last search found. Their folder is on the
+// blocklist; these exact folders are the only way in.
+const backupPaths = new Set();
 
 // Files the user picked in the Shredder's own file dialog — the only paths
 // the Shredder will ever accept.
@@ -318,6 +326,7 @@ function wireIpc() {
   ipcMain.handle('scan:clean', async (_e, items) => {
     const { results, freedBytes } = await cleaner.clean(items, {
       offered: offeredPaths,
+      allowPaths: [...backupPaths],
       onProgress: (done, total, p) => emitProgress({ stage: 'cleaning', done, total, detail: p })
     });
     const moved = results.filter((r) => r.ok);
@@ -333,8 +342,7 @@ function wireIpc() {
   });
 
   ipcMain.handle('trash:info', async () => {
-    const size = await scanner.duSize(cleaner.TRASH_PATH);
-    return { sizeBytes: size || 0, unreadable: size === null };
+    return trash.bins((p) => scanner.duSize(p));
   });
 
   ipcMain.handle('trash:open', () => shell.openPath(cleaner.TRASH_PATH)); // in Finder
@@ -578,6 +586,35 @@ function wireIpc() {
     }
     return { results };
   });
+
+  ipcMain.handle('backups:scan', async () => {
+    const r = await iosBackups.scan();
+    backupPaths.clear();
+    for (const { path: p } of r.items.flatMap((i) => i.files)) {
+      backupPaths.add(p);
+      offeredPaths.set(path.resolve(p), [cleaner.DEVICE_BACKUP]); // not while a device is being backed up
+    }
+    return r;
+  });
+
+  // Ignore List. The scan on screen comes back without the ignored item.
+  const ignoreResult = (r) => {
+    if (r.ok && lastScan) {
+      lastScan = scanner.withoutIgnored(lastScan);
+      search.buildFrom(lastScan, appsCache);
+    }
+    return { ...r, scan: lastScan, items: ignore.list() };
+  };
+  ipcMain.handle('ignore:list', () => ignore.list());
+  ipcMain.handle('ignore:add', (_e, { paths, label } = {}) => ignoreResult(ignore.add(paths, label)));
+  ipcMain.handle('ignore:choose', async () => {
+    const r = await dialog.showOpenDialog(win, { buttonLabel: 'Ignore', properties: ['openFile', 'openDirectory', 'multiSelections'] });
+    if (r.canceled) return { ok: true, canceled: true, items: ignore.list() };
+    let last;
+    for (const p of r.filePaths) { last = ignore.add(p); if (!last.ok) break; }
+    return ignoreResult(last);
+  });
+  ipcMain.handle('ignore:remove', (_e, id) => ({ ...ignore.remove(String(id)), items: ignore.list() }));
 
   ipcMain.handle('creator:scan', async () => offer(await creator.scan()));
   ipcMain.handle('developer:scan', async () => offer(await developer.scan()));
