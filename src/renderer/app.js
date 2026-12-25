@@ -1167,7 +1167,8 @@ function openSpaceLens() {
   sl.root = null;
   sl.name = 'Home Folder';
   sl.cloud = false;
-  clutterCache = null;
+  sl.trail = [];
+  slMaps.clear();
   sfx('start');
   showView('bubble');
 }
@@ -1203,7 +1204,8 @@ function openCloudMap(c) {
   sl.root = c.path;
   sl.name = c.account ? `${c.name} (${c.account})` : c.name;
   sl.cloud = true;
-  clutterCache = null;
+  sl.trail = [];
+  slMaps.clear();
   showView('bubble');
 }
 
@@ -2579,8 +2581,8 @@ async function runUpdatesScan() {
 
 // ── my clutter (bubble map) ───────────────────────────────────────────────
 
-let clutterCache = null;
-const sl = { root: null, name: 'Home Folder', cloud: false }; // Space Lens location (null = home)
+const slMaps = new Map(); // folder (null = home) → its measured map, so Back is instant
+const sl = { root: null, name: 'Home Folder', cloud: false, trail: [] }; // Space Lens location (null = home)
 let clutterPartial = [];
 
 // Greedy golden-angle spiral packing — organic, no overlaps, area-proportional.
@@ -2683,15 +2685,39 @@ async function wireClutterLocation(view) {
       sl.name = o.dataset.name;
       sl.cloud = !!locs.find((l) => l.path === o.dataset.loc)?.cloud;
     }
-    clutterCache = null;
+    sl.trail = [];
+    slMaps.clear();
     renderClutter();
   });
   document.addEventListener('click', (e) => {
     if (!menu.contains(e.target) && e.target !== btn) menu.classList.add('hidden');
   }, { once: true });
 }
+// Opens a folder of the map; Back leads out again, folder by folder.
+function slOpen(folder) {
+  sl.trail.push({ root: sl.root, name: sl.name, cloud: sl.cloud });
+  Object.assign(sl, { root: folder.path, name: folder.name });
+  renderClutter();
+}
+
+let slRun = 0;
 async function renderClutter() {
   const view = $('#view-clutter');
+  const run = ++slRun;
+  const up = sl.trail[sl.trail.length - 1];
+  const head = () => `
+    <div class="section-head">
+      <h2>${up ? `<button class="btn small" id="clutter-up">‹ Back to ${esc(up.name)}</button>` : 'Folder sizes'}</h2>
+      <div class="actions">
+        <button class="mgr-select" id="clutter-loc"><b>${esc(sl.name)}</b> <svg width="10" height="7" viewBox="0 0 10 7" style="color:var(--acc)"><path d="M1 1.5l4 4 4-4" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg></button>
+        <button class="btn small" id="clutter-rescan">Map Again</button>
+      </div>
+    </div>`;
+  const wireHead = () => {
+    $('#clutter-rescan').onclick = () => { slMaps.delete(sl.root); renderClutter(); };
+    if (up) $('#clutter-up').onclick = () => { Object.assign(sl, sl.trail.pop()); renderClutter(); };
+    wireClutterLocation(view);
+  };
 
   const drawMap = (entries, { partial = false, detail = '' } = {}) => {
     const top = entries.filter((e) => e.sizeBytes > 1e6).slice(0, 18);
@@ -2736,33 +2762,29 @@ async function renderClutter() {
     const residentsCard = partial || !top.length ? '' : `
       <div class="card" style="margin-top:14px">
         <h3>Biggest residents</h3>
-        <div class="sub">Click any bubble for details, or open it straight in Finder.</div>
-        ${top.slice(0, 6).map((e) => `
+        <div class="sub">Open a folder to see what is inside it, or show it in Finder.</div>
+        ${top.slice(0, 12).map((e, i) => `
           <div class="row">
             ${Icons.icon(e.isDir ? 'clutter' : 'files', 26)}
             <div class="info"><div class="name">${esc(e.name)}</div><div class="path">${esc(shortPath(e.path))}</div></div>
             <div class="size">${fmtBytes(e.sizeBytes)}</div>
-            <button class="btn small" data-reveal="${esc(e.path)}">Show</button>
+            ${e.isDir ? `<button class="btn small" data-sl-open="${i}" aria-label="Open ${esc(e.name)}">Open</button>` : ''}
+            <button class="btn small${e.isDir ? ' ghost' : ''}" data-reveal="${esc(e.path)}">Show</button>
           </div>`).join('')}
       </div>`;
     view.innerHTML = `
-      <div class="section-head">
-        <h2>Folder sizes</h2>
-        <div class="actions">
-          <button class="mgr-select" id="clutter-loc"><b>${esc(sl.name)}</b> <svg width="10" height="7" viewBox="0 0 10 7" style="color:var(--acc)"><path d="M1 1.5l4 4 4-4" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg></button>
-          <button class="btn small" id="clutter-rescan">Map Again</button>
-        </div>
-      </div>
+      ${head()}
       <div class="clutter-stage" id="clutter-stage">${svg}${progressLine}${emptyNote}${smallNote}</div>
       ${cloudNote}${residentsCard}`;
-    $('#clutter-rescan').onclick = () => { clutterCache = null; renderClutter(); };
-    wireClutterLocation(view);
+    wireHead();
+    view.querySelectorAll('[data-sl-open]').forEach((b) => b.onclick = () => slOpen(top[+b.dataset.slOpen]));
     view.querySelectorAll('[data-reveal]').forEach((b) => b.onclick = () => window.lcino.reveal(b.dataset.reveal));
     const stage = $('#clutter-stage');
     stage.querySelectorAll('.bubble').forEach((g) => {
       g.addEventListener('click', (ev) => {
         stage.querySelector('.bubble-pop')?.remove();
         const rect = stage.getBoundingClientRect();
+        const entry = top.find((e) => e.path === g.dataset.path);
         const pop = document.createElement('div');
         pop.className = 'bubble-pop';
         pop.style.left = `${Math.min(rect.width - 330, Math.max(8, ev.clientX - rect.left + 12))}px`;
@@ -2772,40 +2794,35 @@ async function renderClutter() {
           <div class="bp-path" title="${esc(g.dataset.path)}">${esc(shortPath(g.dataset.path))}</div>
           <div class="bp-size">${fmtBytes(parseInt(g.dataset.size, 10))}</div>
           <div style="margin-top:8px;display:flex;gap:6px">
-            <button class="btn small" id="bp-reveal">Show in Finder</button>
+            ${entry?.isDir ? '<button class="btn small" id="bp-open">Open</button>' : ''}
+            <button class="btn small${entry?.isDir ? ' ghost' : ''}" id="bp-reveal">Show in Finder</button>
             <button class="btn small ghost" id="bp-close">Close</button>
           </div>`;
         stage.appendChild(pop);
+        if ($('#bp-open')) $('#bp-open').onclick = () => slOpen(entry);
         $('#bp-reveal').onclick = () => window.lcino.reveal(g.dataset.path);
         $('#bp-close').onclick = () => pop.remove();
       });
     });
   };
 
-  if (clutterCache) { drawMap(clutterCache); return; }
+  if (slMaps.has(sl.root)) { drawMap(slMaps.get(sl.root)); return; }
 
   // Fresh mapping: draw bubbles progressively as sizes arrive — no blocking
   // overlay, the rest of the app stays usable while ~/Library etc. measure.
   clutterPartial = [];
   view.innerHTML = `
-    <div class="section-head">
-      <h2>Folder sizes</h2>
-      <div class="actions">
-        <button class="mgr-select" id="clutter-loc"><b>${esc(sl.name)}</b> <svg width="10" height="7" viewBox="0 0 10 7" style="color:var(--acc)"><path d="M1 1.5l4 4 4-4" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg></button>
-        <button class="btn small" id="clutter-rescan">Map Again</button>
-      </div>
-    </div>
+    ${head()}
     <div class="clutter-stage" id="clutter-stage">
       <div style="display:flex;flex-direction:column;align-items:center;gap:12px">
         <div class="spinner"></div>
         <div style="color:var(--text-2);font-size:12px" id="clutter-progress">Starting measurement…</div>
       </div>
     </div>`;
-  $('#clutter-rescan').onclick = () => { clutterCache = null; renderClutter(); };
-  wireClutterLocation(view);
+  wireHead();
 
   const off = window.lcino.onOverviewProgress((ev) => {
-    if (currentView !== 'bubble') return;
+    if (currentView !== 'bubble' || run !== slRun || (ev.root ?? null) !== sl.root) return;
     if (ev.entry) {
       clutterPartial = [...clutterPartial.filter((x) => x.path !== ev.entry.path), ev.entry]
         .sort((a, b) => b.sizeBytes - a.sizeBytes);
@@ -2821,7 +2838,8 @@ async function renderClutter() {
 
   const entries = sl.root ? await window.lcino.homeOverview(sl.root) : await window.lcino.homeOverview();
   off();
-  if (!sl.root) clutterCache = entries; else clutterCache = null; // cache only the home map
+  if (run !== slRun) return; // another folder was opened meanwhile
+  slMaps.set(sl.root, entries);
   if (currentView === 'bubble') drawMap(entries);
 }
 

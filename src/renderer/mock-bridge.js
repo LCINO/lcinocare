@@ -347,7 +347,11 @@ window.lcino = {
     { id: 'icloud', name: 'iCloud Drive', path: '/Users/anamdev/Library/Mobile Documents/com~apple~CloudDocs' }
   ]),
   chooseFolder: () => Promise.resolve(null),
-  homeOverview: (root) => Promise.resolve([
+  homeOverview: (root) => Promise.resolve(root ? [
+    { name: 'Group Containers', path: `${root}/Group Containers`, sizeBytes: 21 * GB, isDir: true },
+    { name: 'Application Support', path: `${root}/Application Support`, sizeBytes: 12 * GB, isDir: true },
+    { name: 'notes.db', path: `${root}/notes.db`, sizeBytes: 90 * MB, isDir: false }
+  ] : [
     { name: 'Library', path: '/Users/anamdev/Library', sizeBytes: 52 * GB, isDir: true },
     { name: 'LCINO', path: '/Users/anamdev/LCINO', sizeBytes: 9.7 * GB, isDir: true },
     { name: 'Desktop', path: '/Users/anamdev/Desktop', sizeBytes: 5.1 * GB, isDir: true },

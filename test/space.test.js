@@ -46,3 +46,18 @@ test('without the helper it falls back to df', async () => {
   assert.ok(d.totalBytes > 0 && d.freeBytes > 0);
   assert.equal((await space.disk('/no/such/place', async () => '')).totalBytes, 0);
 });
+
+test('Space Lens counts hidden folders too, and says what is a folder', async () => {
+  const fs = require('fs');
+  const os = require('os');
+  const path = require('path');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'maptest-'));
+  fs.mkdirSync(path.join(dir, '.cache'));
+  fs.writeFileSync(path.join(dir, '.cache', 'model'), Buffer.alloc(3e6, 1));
+  fs.writeFileSync(path.join(dir, 'film.mp4'), Buffer.alloc(1e6, 1));
+  const seen = [];
+  const map = await require('../src/main/scanner').overview(dir, (e) => e.entry && seen.push(e.entry.name));
+  assert.deepEqual(map.map((e) => [e.name, e.isDir]), [['.cache', true], ['film.mp4', false]]);
+  assert.ok(map[0].sizeBytes >= 3e6);
+  assert.equal(seen.length, 2);
+});

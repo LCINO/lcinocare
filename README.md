@@ -14,7 +14,7 @@ privately, honestly, and safe by design.
 - **Bengali**: use the app in Bengali or English, and switch at any time in the sidebar
 - **DMG Mover**: DMGs you build move to another drive by themselves, one folder per project
 - **Ignore List**: things you never want to see in a scan
-- **Space Lens**: your folders as a bubble map
+- **Space Lens**: your folders as a bubble map; open a folder to see what fills it
 - **File Therapy**: sort files, smart names, duplicates, smaller images, video to MP3, all with undo
 - **Health**: Battery Therapy, SSD Health, Heat Check, Health Timeline and a Checkup Report
 - **Startup Guard**: what starts with your Mac, with a switch, and a warning when an app adds itself

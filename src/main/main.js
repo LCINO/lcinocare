@@ -462,12 +462,14 @@ function wireIpc() {
   ipcMain.handle('protected:list', () => require('./rules').PROTECTED);
 
   ipcMain.handle('home:overview', (_e, root) => {
+    // The page can move on to another folder while this one is still being measured.
+    const emit = (ev) => emitProgress({ ...ev, root: root || null });
     if (root && root !== HOME_PATH) {
       const oneFs = root === '/';
       const isCloud = cloud.list().some((c) => c.path === root);
-      return scanner.overview(isCloud ? cloud.mapRoot(root) : root, emitProgress, { oneFilesystem: oneFs });
+      return scanner.overview(isCloud ? cloud.mapRoot(root) : root, emit, { oneFilesystem: oneFs });
     }
-    return scanner.homeOverview(emitProgress);
+    return scanner.homeOverview(emit);
   });
   ipcMain.handle('cloud:list', () => cloud.list());
   ipcMain.handle('volumes:list', () => scanner.listLocations());

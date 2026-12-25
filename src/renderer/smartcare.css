@@ -341,8 +341,8 @@ html[data-force-theme="dark"] .mgr {
   left: 8px;
   z-index: 30;
   min-width: 150px;
-  background: var(--mgr-bg);
-  border: 1px solid var(--mgr-border);
+  background: var(--mgr-bg, var(--card-solid)); /* also used outside .mgr */
+  border: 1px solid var(--mgr-border, var(--card-border));
   border-radius: 12px;
   box-shadow: var(--shadow-lift);
   padding: 5px;
@@ -357,12 +357,12 @@ html[data-force-theme="dark"] .mgr {
   font-size: 13px;
   font-weight: 600;
   text-align: left;
-  color: var(--mgr-text);
+  color: var(--mgr-text, var(--text));
   padding: 8px 10px;
   border-radius: 8px;
   cursor: pointer;
 }
-.mgr-menu button:hover { background: var(--mgr-hover); }
+.mgr-menu button:hover { background: var(--mgr-hover, var(--row-hover)); }
 
 .mgr-item {
   display: flex;

@@ -568,7 +568,7 @@ async function overview(root, emit = () => {}) {
   }
   const jobs = [];
   for (const e of names) {
-    if (e.name.startsWith('.')) continue;
+    if (root === '/' && e.name.startsWith('.')) continue; // macOS's own; elsewhere hidden folders can be big
     if (root === '/' && ['System', 'Volumes', 'dev', 'home'].includes(e.name)) continue; // sealed system / mounts
     const full = path.join(root, e.name);
     if (e.isDirectory() && !e.isSymbolicLink()) {
