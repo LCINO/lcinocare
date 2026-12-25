@@ -19,6 +19,7 @@ contextBridge.exposeInMainWorld('lcino', {
 
   clean: (items) => ipcRenderer.invoke('scan:clean', items),
   trashInfo: () => ipcRenderer.invoke('trash:info'),
+  trashOpen: () => ipcRenderer.invoke('trash:open'),
   trashEmpty: () => ipcRenderer.invoke('trash:empty'),
 
   health: () => ipcRenderer.invoke('health:snapshot'),

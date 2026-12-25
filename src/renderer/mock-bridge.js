@@ -165,6 +165,7 @@ window.lcino = {
   onOverviewProgress: () => () => {},
   clean: (items) => new Promise((r) => setTimeout(() => r({ results: items.map((i) => ({ ...i, ok: true })), freedBytes: items.reduce((s, i) => s + (i.sizeBytes || 0), 0) }), 500)),
   trashInfo: () => Promise.resolve(MOCK_SCAN.trash),
+  trashOpen: () => Promise.resolve(''),
   trashEmpty: () => Promise.resolve({ ok: true }),
   health: () => new Promise((r) => setTimeout(() => r(MOCK_HEALTH), 120)),
   findDuplicates: () => Promise.resolve({ groups: [], wastedBytes: 0 }),

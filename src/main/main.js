@@ -321,6 +321,7 @@ function wireIpc() {
     return { sizeBytes: size || 0, unreadable: size === null };
   });
 
+  ipcMain.handle('trash:open', () => shell.openPath(cleaner.TRASH_PATH)); // in Finder
   ipcMain.handle('trash:empty', async () => {
     const result = await cleaner.emptyTrash();
     if (result.ok) {

@@ -82,6 +82,10 @@ function showModal({ title, bodyHtml, confirmText = 'Confirm', danger = false, o
       <button class="btn" id="modal-cancel">Cancel</button>
       <button class="btn ${danger ? 'danger' : 'primary'}" id="modal-ok">${esc(confirmText)}</button>
     </div>`;
+  modal.className = 'modal';
+  modal.setAttribute('role', 'dialog');
+  modal.setAttribute('aria-modal', 'true');
+  modal.setAttribute('aria-label', title);
   backdrop.classList.remove('hidden');
   $('#modal-cancel').onclick = () => backdrop.classList.add('hidden');
   $('#modal-ok').onclick = async () => {
@@ -517,27 +521,63 @@ function showTrashConfirm(items) {
       if (freedBytes > 0) await LcinoDisc.fly();
       await runScan2({ silent: true });
       if (freedBytes > 0) {
-        showCelebration(freedBytes, okCount, async () => {
-        showModal({
-          title: 'Empty the Trash now?',
-          bodyHtml: `<b>${fmtBytes(freedBytes)}</b> is now sitting in the Trash, still using disk space.
-            Emptying the Trash frees the space <b>permanently</b> — after that the files cannot be recovered.
-            If you might want them back, choose "Later" and empty the Trash whenever you are sure.`,
-          confirmText: `Empty Trash — free ${fmtBytes(freedBytes)}`,
-          danger: true,
-          onConfirm: async () => {
-            const r = await window.lcino.trashEmpty();
-            if (r.ok) toast(`${fmtBytes(freedBytes)} permanently freed ✓`);
-            else toast(`Could not empty Trash: ${r.reason}`, 'err');
-            await runScan2({ silent: true });
-          }
-        });
-        });
+        showCelebration(freedBytes, okCount, () => showEmptyTrash(freedBytes));
       } else {
         toast(failed.length ? `Nothing moved — ${failed[0].reason}` : 'Items were already gone.', failed.length ? 'err' : 'ok');
       }
     }
   });
+}
+
+const TRASH_ART = `
+  <svg class="tr-art" viewBox="0 0 120 128" aria-hidden="true">
+    <defs>
+      <linearGradient id="tr-b" x1="0" x2="1"><stop offset="0" stop-color="#5B34B4"/><stop offset=".3" stop-color="#B79BFF"/><stop offset=".62" stop-color="#7A4FE0"/><stop offset="1" stop-color="#351673"/></linearGradient>
+      <linearGradient id="tr-l" x1="0" x2="1"><stop offset="0" stop-color="#A3127F"/><stop offset=".32" stop-color="#FF9ADB"/><stop offset=".65" stop-color="#E23CB0"/><stop offset="1" stop-color="#7C0B66"/></linearGradient>
+    </defs>
+    <ellipse cx="60" cy="118" rx="38" ry="7" fill="#08001A" opacity=".5"/>
+    <path d="M26 42h68l-6 66c-.6 6-12 10-28 10s-27.400-4-28-10z" fill="url(#tr-b)"/>
+    <ellipse cx="60" cy="42" rx="34" ry="8" fill="#1C0A3E"/>
+    <path d="M44 60l3 44M60 62v45M76 60l-3 44" stroke="#2A1060" stroke-opacity=".5" stroke-width="4" stroke-linecap="round" fill="none"/>
+    <g class="tr-lid"><path d="M22 32c0-6 17-11 38-11s38 5 38 11v4c0 6-17 11-38 11s-38-5-38-11z" fill="url(#tr-l)"/><ellipse cx="60" cy="31" rx="35" ry="8.500" fill="#FFC4EA" opacity=".3"/><path d="M49 24c0-9 22-9 22 0" stroke="url(#tr-l)" stroke-width="5" stroke-linecap="round" fill="none"/></g>
+  </svg>`;
+
+// Asks before the Trash is emptied for good. `bytes`: what was just moved there,
+// or with `whole` everything in it.
+function showEmptyTrash(bytes, whole = false) {
+  const disk = state.scan?.disk;
+  const after = disk ? Math.min(disk.totalBytes, disk.freeBytes + bytes) : 0;
+  const pct = (b) => (disk ? (b / disk.totalBytes) * 100 : 0).toFixed(1);
+  showModal({
+    title: 'Empty the Trash?',
+    bodyHtml: `
+      <div class="tr-hero">${TRASH_ART}
+        <div><b>${fmtBytes(bytes)}</b><span>${whole ? 'in the Trash, still using space' : 'moved to the Trash, still using space'}</span></div>
+      </div>
+      ${disk ? `
+      <div class="tr-space">
+        <div class="tr-row"><span>Free now <b>${fmtBytes(disk.freeBytes)}</b></span><span>After emptying <b class="up">${fmtBytes(after)}</b></span></div>
+        <div class="tr-bar"><i style="width:${pct(disk.freeBytes)}%"></i><i class="gain" style="width:${pct(after - disk.freeBytes)}%"></i></div>
+      </div>` : ''}
+      <p class="tr-note"><b>This cannot be undone.</b> Everything in the Trash is deleted, also what you put there yourself.</p>
+      <button class="tr-look" id="tr-look">Look in the Trash first</button>`,
+    confirmText: 'Empty Trash',
+    danger: true,
+    onConfirm: async () => {
+      showWorkingPill('Emptying the Trash…');
+      const r = await window.lcino.trashEmpty().catch((e) => ({ ok: false, reason: String(e) }));
+      hideWorkingPill();
+      if (!r.ok) { toast(`Could not empty the Trash: ${r.reason}`, 'err'); return; }
+      await runScan2({ silent: true });
+      toast('The Trash is empty.');
+    }
+  });
+  const modal = $('#modal');
+  modal.classList.add('trash-ask');
+  const later = $('#modal-cancel');
+  later.textContent = 'Later';
+  later.focus();
+  $('#tr-look').onclick = () => window.lcino.trashOpen();
 }
 
 // Post-clean celebration — the reward moment after a successful cleanup.
@@ -707,19 +747,7 @@ async function renderClean() {
   $('#clean-rescan').onclick = () => runScan2();
   $('#ab-clean').onclick = () => confirmClean(selectedItems());
 
-  $('#empty-trash').onclick = () => {
-    showModal({
-      title: 'Empty the Trash?',
-      bodyHtml: `Everything currently in the Trash will be <b>permanently deleted</b> (${fmtBytes(state.scan.trash.sizeBytes)}). This cannot be undone.`,
-      confirmText: 'Empty Trash',
-      danger: true,
-      onConfirm: async () => {
-        const r = await window.lcino.trashEmpty();
-        if (r.ok) { toast('Trash emptied ✓'); await runScan2({ silent: true }); }
-        else toast(`Could not empty Trash: ${esc(r.reason)}`, 'err');
-      }
-    });
-  };
+  $('#empty-trash').onclick = () => showEmptyTrash(state.scan.trash.sizeBytes, true);
 }
 
 function emptyScan() {
@@ -1798,19 +1826,7 @@ async function renderCleanupManager() {
   });
 
   const emptyBtn = $('#cm-empty-trash');
-  if (emptyBtn) emptyBtn.onclick = () => {
-    showModal({
-      title: 'Empty the Trash?',
-      bodyHtml: `Everything currently in the Trash will be <b>permanently deleted</b> (${fmtBytes(scan.trash.sizeBytes)}). This cannot be undone.`,
-      confirmText: 'Empty Trash',
-      danger: true,
-      onConfirm: async () => {
-        const r = await window.lcino.trashEmpty();
-        if (r.ok) { toast('Trash emptied ✓'); await runScan2({ silent: true }); }
-        else toast(`Could not empty Trash: ${esc(r.reason)}`, 'err');
-      }
-    });
-  };
+  if (emptyBtn) emptyBtn.onclick = () => showEmptyTrash(scan.trash.sizeBytes, true);
 
   if ($('#cm-done')) $('#cm-done').onclick = () => confirmClean(selectedCleanItems());
 

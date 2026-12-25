@@ -23,12 +23,16 @@ exports.default = async function notarizing(context) {
   // signature, which names the app "Electron" and seals nothing; macOS then
   // refuses its notifications. An ad-hoc signature is free and fixes that. It
   // does not replace a Developer ID: Gatekeeper still warns on other Macs.
+  // macOS ties permissions such as Full Disk Access to the signature, and an
+  // ad-hoc one changes with every build. LCINO_SIGN_IDENTITY names a certificate
+  // in this Mac's keychain that keeps them across builds of one's own.
   const signature = spawnSync('/usr/bin/codesign', ['-dv', appPath], { encoding: 'utf8' }).stderr || '';
+  const identity = process.env.LCINO_SIGN_IDENTITY || '-';
   if (!/^TeamIdentifier=[A-Z0-9]{10}$/m.test(signature)) {
     execFileSync('/usr/bin/codesign', ['--force', '--deep', '--options', 'runtime',
-      '--entitlements', path.join(__dirname, 'entitlements.mac.plist'), '--sign', '-', appPath], { stdio: 'pipe' });
+      '--entitlements', path.join(__dirname, 'entitlements.mac.plist'), '--sign', identity, appPath], { stdio: 'pipe' });
     execFileSync('/usr/bin/codesign', ['--verify', '--deep', '--strict', appPath], { stdio: 'pipe' });
-    console.log('  • ad-hoc signed (no Developer ID certificate)');
+    console.log(identity === '-' ? '  • ad-hoc signed (no Developer ID certificate)' : `  • signed with ${identity}`);
   }
 
   const hasEnvCreds = !!process.env.APPLE_ID && !!process.env.APPLE_APP_SPECIFIC_PASSWORD && !!process.env.APPLE_TEAM_ID;
