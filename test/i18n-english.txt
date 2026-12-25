@@ -126,6 +126,7 @@ DesignCapacity
 DesignCycleCount9C
 Desktop
 Developer Cleanup
+Developer Tools
 Device Backups
 Device Name
 Display Name

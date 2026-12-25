@@ -41,6 +41,7 @@ test('changing parts land in the right place', () => {
     '21 items. You can put everything back until you empty the Trash.': '21টা আইটেম। Trash খালি না করা পর্যন্ত সবকিছু ফেরত আনতে পারবেন।',
     '11.4 GB of 16.0 GB in use · 1.2 GB swap.': '16.0 GB-এর মধ্যে 11.4 GB ব্যবহার হচ্ছে · 1.2 GB swap।',
     '11.4 GB of 16.0 GB in use · 2.9 GB cached files, freed when apps need it.': '16.0 GB-এর মধ্যে 11.4 GB ব্যবহার হচ্ছে · 2.9 GB ক্যাশ করা ফাইল, কোনো অ্যাপের দরকার হলে খালি হয়ে যায়।',
+    'Starts when you sign in. Made by Apple.': 'সাইন ইন করলে চালু হয়। বানিয়েছে Apple।',
     '49.2 GB of 245.1 GB': '245.1 GB-এর মধ্যে 49.2 GB',
     '  Cancel ': '  বাতিল '
   };
@@ -79,4 +80,18 @@ test('search finds a page by its Bengali words', () => {
   assert.ok(views('গরম').includes('heat'));
   assert.ok(views('ডুপ্লিকেট').includes('duplicates'));
   assert.ok(views('বড়').includes('files')); // the same letter stored the other way
+});
+
+test('notifications are Bengali to the end', () => {
+  const guard = require('../src/main/guard'), dmg = require('../src/main/dmgmover');
+  const item = { name: 'Updater', by: 'Google LLC', when: 'Starts when you sign in' };
+  const sent = [
+    guard.message([item]), guard.message([{ ...item, back: true }]), guard.message([{ ...item, by: null, when: 'Runs every 5 minutes' }]),
+    guard.message([item, { name: 'Slack' }, { name: 'Zoom' }, { name: 'X' }]),
+    dmg.message({ moved: [{ name: 'App.dmg' }], failed: [], bytes: 2e9 }), dmg.message({ moved: [{}, {}], failed: [], bytes: 2e9 }),
+    dmg.message({ moved: [], failed: [{ name: 'App.dmg', reason: 'The other drive was unplugged while it was being copied. The file is still on your Mac.' }] })
+  ];
+  for (const m of sent) for (const text of [m.title, m.body]) {
+    assert.doesNotMatch(bengali(text).replace(/Updater|Google LLC|Slack|Zoom|App\.dmg|DMG|Mac|GB/g, ''), /[A-Za-z]{2}|[\u0980-\u09ff]\. /, bengali(text));
+  }
 });

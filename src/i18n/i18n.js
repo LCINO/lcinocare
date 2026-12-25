@@ -89,6 +89,7 @@
       if (p.counts.some((n) => !/^\d[\d.,]*$/.test(holes[n]))) continue;
       if (p.weak && (/^[·✓⚠—] /.test(s) || holes.some((h) => h.split(' ').length > 4) || !holes.some((h) => /\d/.test(h) && !FILE.test(h)))) continue;
       if (p.letters < 12 && holes.some((h, i) => !p.own[i] && h.split(' ').length > 7)) continue; // a sentence that happens to hold these words
+      if (holes.some((h, i) => !p.own[i] && /^[.!?…]( |$)/.test(h))) continue; // the next sentence, not a part of this one
       if (!whole && holes.some((h, i) => !p.own[i] && (SEVERAL.test(h.replace(/^ · /, '')) || /[.!?…]$/.test(h.trim())))) continue;
       return join(p.bn, holes.map((h) => part(h)));
     }

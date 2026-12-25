@@ -158,15 +158,15 @@ function menu() {
             if (w && !w.isDestroyed()) w.webContents.send('lcino:check-updates');
           } },
         { type: 'separator' },
-        { role: 'hide' },
-        { role: 'quit' }
+        { label: t('Hide LcinoCare'), role: 'hide' },
+        { label: t('Quit LcinoCare'), role: 'quit' }
       ]
     },
     {
       label: 'Edit',
       submenu: [
-        { role: 'undo' }, { role: 'redo' }, { type: 'separator' },
-        { role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { role: 'selectAll' }
+        { label: t('Undo'), role: 'undo' }, { label: t('Redo'), role: 'redo' }, { type: 'separator' },
+        { label: t('Cut'), role: 'cut' }, { label: t('Copy'), role: 'copy' }, { label: t('Paste'), role: 'paste' }, { label: t('Select All'), role: 'selectAll' }
       ]
     },
     {
@@ -177,11 +177,11 @@ function menu() {
         { label: t('Language'), submenu: [['en', 'English'], ['bn', 'বাংলা']].map(([lang, label]) => (
           { label, type: 'radio', checked: language.get() === lang, click: () => setLanguage(lang) })) },
         { type: 'separator' },
-        { role: 'reload' }, { role: 'toggleDevTools' }, { type: 'separator' },
-        { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }
+        { label: t('Reload'), role: 'reload' }, { label: 'Developer Tools', role: 'toggleDevTools' }, { type: 'separator' },
+        { label: t('Actual Size'), role: 'resetZoom' }, { label: t('Zoom In'), role: 'zoomIn' }, { label: t('Zoom Out'), role: 'zoomOut' }
       ]
     },
-    { label: 'Window', submenu: [{ role: 'minimize' }, { role: 'zoom' }] }
+    { label: 'Window', submenu: [{ label: t('Minimize'), role: 'minimize' }, { role: 'zoom' }] }
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }

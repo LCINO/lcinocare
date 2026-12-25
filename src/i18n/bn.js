@@ -7,6 +7,18 @@
 // so do tool names, badges and the names macOS itself uses.
 
 const bn = {
+
+  // The menu bar at the top of the screen
+  'Hide LcinoCare': 'LcinoCare লুকান',
+  'Redo': 'আবার করুন',
+  'Cut': 'কাট',
+  'Copy': 'কপি',
+  'Paste': 'পেস্ট',
+  'Reload': 'রিলোড',
+  'Actual Size': 'স্বাভাবিক সাইজ',
+  'Zoom In': 'বড় করে দেখুন',
+  'Zoom Out': 'ছোট করে দেখুন',
+  'Minimize': 'মিনিমাইজ',
   // ── renderer/app.js
   'of 3 switches': 'মোট 3টার মধ্যে',
   'update ready': 'আপডেট তৈরি',
@@ -1347,6 +1359,7 @@ const bn = {
   'The copy did not match, so the file stayed here.': 'কপিটা মেলেনি, তাই ফাইলটা এখানেই আছে।',
   'It changed while it was being copied, so it stayed here.': 'কপি করার সময় ফাইলটা বদলে গেছে, তাই এখানেই আছে।',
   'Pick a folder on another drive first.': 'আগে অন্য ড্রাইভের একটা ফোল্ডার বাছুন।',
+  'The other drive was unplugged while it was being copied. The file is still on your Mac.': 'কপি হওয়ার সময় অন্য ড্রাইভটা খুলে গেছে। ফাইলটা আপনার Mac-এই আছে।',
   'The other drive is not connected.': 'অন্য ড্রাইভটা লাগানো নেই।',
   '{} could not be moved': '{1} সরানো যায়নি',
   '{} moved': '{1} সরানো হয়েছে',
@@ -1425,6 +1438,8 @@ const bn = {
   'Starts when an app asks for it': 'কোনো অ্যাপ চাইলে চালু হয়',
   '{} new items start with your Mac': '{1}টা নতুন আইটেম Mac-এর সাথে চালু হচ্ছে',
   '{}{}. Click to look at them.': '{1}{2}। দেখতে ক্লিক করুন।',
+  '{} and more': '{1} আর আরও কয়েকটা',
+  'Click to keep it or turn it off.': 'রাখতে বা বন্ধ করতে ক্লিক করুন।',
   'and more': 'আর আরও কয়েকটা',
   'It comes from {}.': 'এটা {1}-এর।',
   '{} turned itself on again': '{1} আবার নিজে থেকে চালু হয়েছে',

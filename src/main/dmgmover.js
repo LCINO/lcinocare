@@ -66,7 +66,7 @@ function create({ dataDir, home = os.homedir(), volumesDir = '/Volumes', now = D
   function load() {
     let s = {};
     try { s = JSON.parse(fs.readFileSync(file, 'utf8')) || {}; } catch { /* first run */ }
-    return { on: s.on === true && typeof s.dest === 'string', dest: typeof s.dest === 'string' ? s.dest : null, wait: WAITS.includes(s.wait) ? s.wait : 1440, log: Array.isArray(s.log) ? s.log : [] };
+    return { on: s.on === true && typeof s.dest === 'string', dest: typeof s.dest === 'string' ? s.dest : null, wait: WAITS.includes(s.wait) ? s.wait : 1440, log: Array.isArray(s.log) ? s.log : [], half: Array.isArray(s.half) ? s.half.filter((p) => typeof p === 'string') : [] };
   }
   function save(s) {
     fs.writeFileSync(`${file}.tmp`, JSON.stringify(s));
@@ -150,6 +150,19 @@ function create({ dataDir, home = os.homedir(), volumesDir = '/Volumes', now = D
 
   const plainCopy = copy || (async (from, to) => { const r = await exec('/bin/cp', ['-p', from, to], 30 * MINUTE); if (r.code) throw new Error(r.err.trim().split(': ').pop() || 'It could not be copied.'); });
 
+  // Copies that were cut off, as by a drive that was unplugged. They are written
+  // down before they start, so what is left of one can go when the drive is back.
+  const noteHalf = (p) => { const s = load(); s.half = [...s.half, p]; save(s); };
+  const dropHalf = (p) => { const s = load(); s.half = s.half.filter((x) => x !== p); save(s); };
+  async function clearHalf(dest) {
+    for (const p of load().half) {
+      if (!/^\.lcinocare-[\w-]+\.partial$/.test(path.basename(p))) { dropHalf(p); continue; }
+      if (driveOf(p) !== driveOf(dest) && !await connected(p)) continue;
+      const err = await fsp.unlink(p).then(() => null, (e) => e);
+      if (!err || err.code === 'ENOENT') dropHalf(p);
+    }
+  }
+
   async function moveOne(item, dest) {
     const st = await fsp.lstat(item.path);
     const dir = await folderFor(dest, item.project);
@@ -169,6 +182,7 @@ function create({ dataDir, home = os.homedir(), volumesDir = '/Volumes', now = D
       const free = await fsp.statfs(dir);
       if (free.bavail * free.bsize < st.size + 50 * 1048576) throw new Error('The other drive is full.');
       const tmp = path.join(dir, `.lcinocare-${crypto.randomUUID()}.partial`);
+      noteHalf(tmp);
       try {
         await plainCopy(item.path, tmp);
         const h = await fsp.open(tmp, 'r+');
@@ -176,9 +190,10 @@ function create({ dataDir, home = os.homedir(), volumesDir = '/Volumes', now = D
         if (await sha256(tmp) !== want) throw new Error('The copy did not match, so the file stayed here.');
         await fsp.rename(tmp, to);
       } catch (err) {
-        await fsp.unlink(tmp).catch(() => {});
+        if (await connected(dest) && await fsp.unlink(tmp).then(() => true, (e) => e.code === 'ENOENT')) dropHalf(tmp);
         throw err;
       }
+      dropHalf(tmp);
     }
     const after = await fsp.lstat(item.path);
     if (after.size !== st.size || after.mtimeMs !== st.mtimeMs || after.ino !== st.ino) throw new Error('It changed while it was being copied, so it stayed here.');
@@ -194,11 +209,16 @@ function create({ dataDir, home = os.homedir(), volumesDir = '/Volumes', now = D
     if (!paths && !s.on) return none;
     if (!s.dest) return { ...none, ok: false, reason: 'Pick a folder on another drive first.' };
     if (!await connected(s.dest)) return { ...none, ok: false, away: true, reason: 'The other drive is not connected.' };
+    await clearHalf(s.dest);
     const picked = (await find(s)).filter((i) => !i.why && (paths ? paths.includes(i.path) : i.moveAt <= now()));
     const moved = [], failed = [];
     for (const i of picked) {
       try { moved.push(await moveOne(i, s.dest)); }
-      catch (err) { failed.push({ name: i.name, reason: String(err.message || err) }); }
+      catch (err) {
+        const away = !await connected(s.dest);
+        failed.push({ name: i.name, reason: away ? 'The other drive was unplugged while it was being copied. The file is still on your Mac.' : String(err.message || err) });
+        if (away) break;
+      }
     }
     if (moved.length) { const t = load(); t.log = [...[...moved].reverse(), ...t.log].slice(0, 50); save(t); }
     return { ok: true, moved, failed, bytes: moved.reduce((n, m) => n + m.bytes, 0) };

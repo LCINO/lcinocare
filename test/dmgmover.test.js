@@ -112,3 +112,29 @@ test('a bad copy or a changed file keeps the original and leaves no scraps', asy
     assert.deepEqual(fs.readdirSync(path.join(t.dest, 'Tool')).filter((n) => n.startsWith('.')), []);
   }
 });
+
+test('a drive unplugged half way: the file stays, and the half copy goes later', async () => {
+  let cut = true;
+  const t = setup({ copy: async (from, to) => {
+    if (!cut) return fs.copyFileSync(from, to);
+    fs.writeFileSync(to, 'half');
+    t.drive.on = false;
+    throw new Error('Bad file descriptor');
+  } });
+  const a = t.put('Code/A/A-1.0.dmg', 'aaaa'), b = t.put('Code/B/B-1.0.dmg', 'bb');
+  await t.m.setDest(t.dest);
+  t.m.set({ on: true });
+  const r = await t.m.move();
+  assert.equal(r.moved.length, 0);
+  assert.equal(r.failed.length, 1, 'the rest is not tried without the drive');
+  assert.match(r.failed[0].reason, /unplugged.*still on your Mac/);
+  assert.ok(fs.existsSync(a) && fs.existsSync(b));
+  const half = () => fs.readdirSync(t.dest, { recursive: true }).filter((f) => f.endsWith('.partial'));
+  assert.equal(half().length, 1);
+  const other = path.join(t.dest, '.lcinocare-of-another-mac.partial');
+  fs.writeFileSync(other, 'x');
+  cut = false;
+  t.drive.on = true;
+  assert.equal((await t.m.move()).moved.length, 2);
+  assert.deepEqual(half(), ['.lcinocare-of-another-mac.partial'], 'only its own half copy goes');
+});
