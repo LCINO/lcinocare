@@ -605,3 +605,21 @@ zoomOut
 · proc
 App Hang Alert
 All fine
+Network Check
+Cable
+Router
+Line
+Internet
+{} Mbps
+{} ms
+No answer
+under 1
+{} GHz
+Strong
+Connected
+Not measured
+Works
+Sign in first
+No internet
+DNS
+{}% lost

@@ -24,7 +24,8 @@ privately, honestly, and safe by design.
 - **Menu bar**: battery, temperature, Wi-Fi safety and connected devices at a glance
 - **Screen Cleaning**: a black screen and quiet keys while you wipe your Mac
 - **App Hang Alert**: a notification when an app stops responding, and a button to force it to quit
-- **My Tools**: 29 focused tools, in light or dark
+- **Network Check**: finds where a slow connection gets stuck (Wi-Fi, router, internet line or DNS), and tests the speed when you ask
+- **My Tools**: 30 focused tools, in light or dark
 
 ## Safety by design
 

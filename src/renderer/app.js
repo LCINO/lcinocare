@@ -125,7 +125,7 @@ const MODULE_PARENT = {
   cleanup: 'cleanup', 'cleanup-manager': 'cleanup', 'email-tool': 'cleanup',
   protection: 'protection', protected: 'protection', 'ignore-list': 'protection', 'privacy-tool': 'protection', 'browsers-tool': 'protection', 'security-status': 'protection',
   tools: 'tools', 'shredder-tool': 'tools',
-  performance: 'performance', speed: 'performance', battery: 'performance', ssd: 'performance', heat: 'performance', guard: 'performance', hang: 'performance', 'perf-manager': 'performance',
+  performance: 'performance', speed: 'performance', battery: 'performance', ssd: 'performance', heat: 'performance', guard: 'performance', hang: 'performance', network: 'performance', 'perf-manager': 'performance',
   applications: 'applications', apps: 'applications', 'plugins-tool': 'applications', 'leftovers-tool': 'applications', 'updates-tool': 'applications',
   clutter: 'clutter', files: 'clutter', duplicates: 'clutter', 'similar-images': 'clutter', 'creator-tool': 'clutter', 'developer-tool': 'clutter', 'backups-tool': 'clutter', 'dmg-tool': 'clutter',
   filetherapy: 'filetherapy', 'filetherapy-tool': 'filetherapy',
@@ -181,6 +181,7 @@ const VIEWS = {
   ssd: { title: 'SSD Health', render: renderSsd, paged: true },
   guard: { title: 'Startup Guard', render: renderGuard, paged: true },
   hang: { title: 'App Hang Alert', render: renderHang, paged: true },
+  network: { title: 'Network Check', render: renderNetwork, paged: true },
   heat: { title: 'Heat Check', render: renderHeat, paged: true },
   protected: { title: 'Safety Blocklist', render: renderProtected, head: { icon: 'protected', desc: 'Places LcinoCare will never touch.' }, tabs: PROTECT_TABS },
   history: { title: 'History', render: renderHistory, head: { icon: 'tm', desc: 'Everything LcinoCare has done on this Mac.' } }
@@ -242,6 +243,7 @@ function stopTimers() {
   if (state.healthTimer) { clearInterval(state.healthTimer); state.healthTimer = null; }
   if (state.speedTimer) { clearInterval(state.speedTimer); state.speedTimer = null; }
   if (state.heatTimer) { clearInterval(state.heatTimer); state.heatTimer = null; }
+  if (ncTesting) { ncTesting = false; window.lcino.networkStop(); } // it uses data, so not behind the user's back
 }
 
 // ── scan flow ─────────────────────────────────────────────────────────────
@@ -4031,6 +4033,98 @@ async function renderGuard(quiet = false) {
     if (!off) { go(); return; }
     showModal({ title: `Turn off ${item.name}?`, bodyHtml: `It stops now and no longer starts with your Mac.${item.app ? ` ${esc(item.app)} may lose something it does in the background, such as updating itself.` : ''} You can turn it on again here.`, confirmText: 'Turn Off', onConfirm: go });
   });
+}
+
+// ── Network Check ─────────────────────────────────────────────────────────
+
+const NC_HEAD = { icon: 'network', title: 'Network Check', desc: 'Finds out where a slow connection gets stuck.' };
+const NC_CLASS = { good: 'good', look: 'warn', act: 'bad', info: '' };
+let ncRun = 0;
+let ncTesting = false;
+
+const mbps = (n) => (n < 10 ? n.toFixed(1) : String(Math.round(n)));
+
+// This Mac → router → internet, with a light running along each stretch.
+function ncPath(s) {
+  const worst = (ids) => ['act', 'look', 'good'].find((st) => s?.steps.some((x) => ids.includes(x.id) && x.status === st)) || (s ? 'info' : 'wait');
+  const away = !!s && !s.steps.length;
+  const stretch = (cls, label) => `<div class="nc-way ${cls}"><span>${label}</span><i></i></div>`;
+  const node = (icon, label) => `<div class="nc-node">${MODS.tile(icon, 52)}<b>${label}</b></div>`;
+  return `<div class="nc-path">${node('screen', 'This Mac')}${stretch(away ? 'act' : worst(['wifi', 'cable', 'router']), s?.steps[0]?.id === 'cable' ? 'Cable' : 'Wi-Fi')}${node('router', 'Router')}${stretch(away ? 'info' : worst(['line', 'dns']), 'Line')}${node('globe', 'Internet')}</div>`;
+}
+
+const ncUse = (down) => (down >= 25 ? 'Enough for 4K video.' : down >= 8 ? 'Enough for HD video, but not for 4K.' : down >= 3 ? 'Enough for websites and small videos.' : 'Slow, even for websites with many pictures.');
+function ncUpload(up) {
+  const m = 8000 / up / 60;
+  return m < 1.5 ? 'A 1 GB file uploads in about a minute.' : m < 90 ? `A 1 GB file uploads in about ${Math.round(m)} minutes.` : `A 1 GB file uploads in about ${Math.round(m / 60)} hours.`;
+}
+
+function ncSpeedHtml(t, tests) {
+  const row = (icon, title, text, end) => `<div class="list-row">${MODS.tile(icon)}<div class="lr-text"><b>${title}</b><span>${text}</span></div>${end}</div>`;
+  let rows;
+  if (t === 'run') rows = `<div class="list-row"><div class="spinner"></div><div class="lr-text" role="status"><b>Testing the speed…</b><span>First the download, then the upload. It takes about 20 seconds.</span></div><button class="btn small" id="nc-stop">Stop</button></div>`;
+  else if (t?.ok) {
+    const limit = { wifi: 'The Wi-Fi is the brake here. A cable, or a place closer to the router, can be faster.', line: 'Your Wi-Fi could carry much more, so the limit is your internet plan or the line.' }[t.limit];
+    rows = row('cloud', 'Download', ncUse(t.down), `<span class="lr-size nc-num">${mbps(t.down)} Mbps</span>`)
+      + row('shrink', 'Upload', ncUpload(t.up), `<span class="lr-size nc-num">${mbps(t.up)} Mbps</span>`)
+      + (t.busyMs ? row('tm', 'Delay while the line is busy', t.busyMs > 300 ? 'Video calls can stutter while something else downloads or uploads.' : 'Video calls keep working while something else downloads.', `<span class="state ${t.busyMs > 300 ? 'warn' : 'good'}">${t.busyMs} ms</span>`) : '')
+      + `<div class="list-row"><div class="lr-text"><b>${limit || 'This is what your connection gives now'}</b><span>The test used ${fmtBytes(t.bytes)}. Other devices that use the internet at the same time make the numbers smaller.</span></div><button class="btn small" id="nc-test">Test Again</button></div>`;
+  } else {
+    rows = row('speed', t ? 'The speed could not be measured' : 'How fast is it?', t ? 'The connection may have dropped. Check it, then try again.' : 'Uses 60 to 100 MB on a 30 Mbps line, and more on a faster one. It starts only when you press the button.', '<button class="btn small" id="nc-test">Test Speed</button>');
+  }
+  const old = t?.ok ? tests.slice(1) : tests;
+  return `<section class="kind"><div class="kind-head"><h2>Speed</h2></div>${listCard(rows)}</section>
+    ${old.length ? `<section class="kind"><div class="kind-head"><h2>Earlier tests</h2></div>${listCard(old.map((e) => `<div class="list-row"><div class="lr-text"><b>${mbps(e.down)} Mbps down, ${mbps(e.up)} Mbps up</b></div><span class="lr-size">${agoText(e.at)}</span></div>`).join(''))}</section>` : ''}`;
+}
+
+async function renderNetwork() {
+  const view = $('#view-network');
+  const run = ++ncRun;
+  const mine = () => run === ncRun && currentView === 'network';
+  const foot = { info: 'This page only looks', note: 'It sends short test signals to Apple, Cloudflare and Google, and nothing about you.' };
+  const button = (busy) => `<button class="mgr-done" id="nc-again" ${busy ? 'disabled' : ''}>Check Again</button>`;
+  view.innerHTML = toolPage({ head: NC_HEAD, body: `${ncPath(null)}<div class="nc-wait" role="status">Checking Wi-Fi, router and internet… about 8 seconds</div>`, ...foot, button: button(true) });
+  const s = await window.lcino.networkCheck().catch(() => ({ ok: false }));
+  if (!mine()) return;
+  if (!s.ok) {
+    view.innerHTML = toolPage({ head: NC_HEAD, body: toolBlank('The check did not finish', 'Try again in a moment.'), ...foot, button: button(false) });
+    $('#nc-again').onclick = renderNetwork;
+    return;
+  }
+  const v = s.verdict;
+  const tile = { wifi: 'network', router: 'router', line: 'globe', dns: 'globe' }[v.at] || 'shield';
+  const icon = { wifi: 'network', cable: 'network', router: 'router', line: 'globe', dns: 'files' };
+  const steps = s.steps.map((x) => `
+    <div class="list-row">
+      ${MODS.tile(icon[x.id])}
+      <div class="lr-text"><b>${esc(x.title)}</b><span>${esc(x.detail)}</span>${x.facts ? `<span>${esc(x.facts)}</span>` : ''}</div>
+      <span class="state ${NC_CLASS[x.status]}">${esc(x.value)}</span>
+    </div>`).join('');
+  view.innerHTML = toolPage({
+    head: NC_HEAD,
+    body: `${ncPath(s)}
+      <div class="list-card nc-verdict ${v.status}"><div class="list-row">${MODS.tile(tile)}<div class="lr-text"><b>${esc(v.title)}</b><span>${esc(v.detail)}</span></div></div></div>
+      ${steps ? `<section class="kind"><div class="kind-head"><h2>Step by step</h2></div>${listCard(steps)}</section><div id="nc-speed"></div>` : ''}`,
+    ...foot, button: button(false)
+  });
+  $('#nc-again').onclick = renderNetwork;
+
+  const speed = (t, tests) => {
+    const box = $('#nc-speed');
+    if (!box) return;
+    box.innerHTML = ncSpeedHtml(t, tests);
+    $('#nc-again').disabled = t === 'run'; // both at once would spoil the numbers
+    if ($('#nc-stop')) $('#nc-stop').onclick = () => { ncTesting = false; window.lcino.networkStop(); };
+    if ($('#nc-test')) $('#nc-test').onclick = async () => {
+      ncTesting = true;
+      speed('run', tests);
+      const r = await window.lcino.networkSpeed(s.wireless).catch(() => ({ ok: false }));
+      if (!mine()) return;
+      ncTesting = false;
+      speed(r.stopped ? null : r, r.tests || tests);
+    };
+  };
+  speed(null, s.tests);
 }
 
 // ── App Hang Alert ────────────────────────────────────────────────────────

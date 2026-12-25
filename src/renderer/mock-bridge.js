@@ -375,6 +375,22 @@ window.lcino = {
   dmgMove: () => Promise.resolve({ ok: true, moved: [], failed: [], bytes: 0 }),
   dmgChoose: () => Promise.resolve({ ok: false, canceled: true }),
   onDmgChanged: () => {},
+  networkCheck: () => new Promise((r) => setTimeout(() => {
+    const kind = window.MOCK_NET || 'good';
+    const s = (id, status, title, value, detail, facts = '') => ({ id, status, title, value, detail, facts });
+    const lost = 'Hardly anything got lost on the way.';
+    r({ ok: kind !== 'none', wireless: true,
+      steps: [s('wifi', kind === 'wifi' ? 'act' : 'good', 'Wi-Fi signal', kind === 'wifi' ? 'Weak' : 'Strong', kind === 'wifi' ? 'Too far from the router, or a wall is in the way.' : 'The router reaches this Mac well.', '5 GHz, 650 Mbps link'),
+        s('router', kind === 'wifi' ? 'act' : 'good', 'Router', kind === 'wifi' ? '15% lost' : '3 ms', kind === 'wifi' ? '15% of the test signals got lost.' : lost),
+        s('line', kind === 'line' ? 'act' : 'good', 'Internet line', kind === 'line' ? '30% lost' : '42 ms', kind === 'line' ? '30% of the test signals got lost.' : lost),
+        s('dns', 'good', 'DNS', '18 ms', 'Finds the address of a website before it opens.')],
+      verdict: kind === 'wifi' ? { status: 'act', at: 'wifi', title: 'The Wi-Fi is the problem', detail: 'The signal is too weak where this Mac is. Move closer to the router, or pick its 5 GHz network if it has one.' }
+        : kind === 'line' ? { status: 'act', at: 'line', title: 'The internet line is the problem', detail: 'Your Wi-Fi and router are fine. Check again in a few minutes. If it stays like this, call your internet provider.' }
+          : { status: 'good', at: null, title: 'No problem found', detail: 'Every step answers in time. If it is slow only now and then, check again at that moment.' },
+      tests: [{ at: Date.now() - 86400000, down: 28.4, up: 39.1 }] });
+  }, window.MOCK_NET_WAIT || 300)),
+  networkSpeed: () => new Promise((r) => setTimeout(() => r({ ok: true, down: 31.2, up: 41.8, busyMs: 272, bytes: 59 * MB, limit: 'line', tests: [{ at: Date.now(), down: 31.2, up: 41.8 }, { at: Date.now() - 86400000, down: 28.4, up: 39.1 }] }), 900)),
+  networkStop: () => Promise.resolve({ ok: true }),
   hangStatus: () => Promise.resolve({ ok: true, on: !window.MOCK_HANG_OFF, stuck: window.MOCK_HANG_OFF ? [] : [{ pid: 501, id: 'com.adobe.AfterEffects', name: 'Adobe After Effects 2026', since: Date.now() - 80000, muted: false }],
     muted: [{ id: 'org.blender', name: 'Blender' }], log: [
       { id: 'com.google.Chrome', name: 'Google Chrome', at: Date.now() - 3 * 3600000, ms: 40000, end: 'recovered' }, { id: 'com.figma', name: 'Figma', at: Date.now() - 86400000 * 1.2, ms: 190000, end: 'forced' }] }),

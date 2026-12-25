@@ -512,3 +512,29 @@ html[lang="bn"] .bt-act { width: 86px; } html[lang="bn"] .bt-act button { white-
 @media (max-height: 700px) { .sidebar-footer { padding: 6px 10px 0; } .lang { margin-bottom: 6px; } .look { margin-bottom: 6px; } #nav .nav-item { min-height: 37px; } #nav-pill { height: 37px; } }
 @media (prefers-reduced-motion: reduce) { .look-pill { transition: none; } }
 @media (prefers-color-scheme: dark) { .look { background: rgba(200, 175, 255, .09); } }
+
+/* ── Network Check ── */
+.nc-path { display: flex; align-items: flex-start; padding: 22px 26px 18px; background: var(--card-fill); border: 1px solid var(--card-border); border-radius: 18px; box-shadow: var(--shadow); }
+.nc-node { display: flex; flex-direction: column; align-items: center; gap: 9px; width: 84px; flex-shrink: 0; }
+.nc-node b { font-size: 13px; font-weight: 650; text-align: center; }
+.nc-way { --c: var(--text-3); flex: 1; position: relative; height: 52px; margin: 0 6px; color: var(--c); }
+.nc-way.good { --c: var(--good); }
+.nc-way.look { --c: var(--warn); }
+.nc-way.act { --c: var(--bad); }
+.nc-way.wait { --c: var(--mgr-accent, #be0da3); }
+.nc-way span { position: absolute; left: 0; right: 0; top: 0; text-align: center; font-size: 12px; font-weight: 650; }
+.nc-way i { position: absolute; left: 0; right: 0; top: 24px; height: 4px; border-radius: 4px; overflow: hidden; background: color-mix(in srgb, var(--c) 24%, transparent); }
+.nc-way i::after { content: ''; position: absolute; inset: 0 auto 0 0; width: 34%; border-radius: 4px; background: linear-gradient(90deg, transparent, var(--c)); animation: nc-run 1.5s linear infinite; }
+.nc-way.look i::after { animation-duration: 3.2s; }
+.nc-way.act i { background: repeating-linear-gradient(90deg, var(--c) 0 9px, transparent 9px 17px); }
+.nc-way.act i::after, .nc-way.info i::after { display: none; }
+@keyframes nc-run { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+.nc-wait { text-align: center; font-size: 13.5px; color: var(--text-2); padding: 18px 0; }
+.nc-verdict .lr-text b { font-size: 16px; }
+.nc-verdict .lr-text span { white-space: normal; }
+.nc-verdict.act { border-color: color-mix(in srgb, var(--bad) 45%, transparent); }
+.nc-verdict.look { border-color: color-mix(in srgb, var(--warn) 45%, transparent); }
+.nc-verdict.good { border-color: color-mix(in srgb, var(--good) 40%, transparent); }
+#nc-speed { display: flex; flex-direction: column; gap: inherit; }
+.nc-num { min-width: 96px; font-size: 16px; }
+@media (prefers-reduced-motion: reduce) { .nc-way i::after { animation: none; width: 100%; } }

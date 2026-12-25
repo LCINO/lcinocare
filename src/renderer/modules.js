@@ -38,6 +38,8 @@
     battery: '<rect x="3" y="7.4" width="15.6" height="9.2" rx="2.6" fill="none" stroke="#fff" stroke-width="1.9"/><path d="M21 10.6v2.8M6.6 10.8v2.4M10 10.8v2.4" stroke="#fff" stroke-width="2" stroke-linecap="round"/>',
     drive: '<rect x="6.6" y="6.6" width="10.8" height="10.8" rx="2.4" fill="none" stroke="#fff" stroke-width="1.9"/><path d="M9.6 3.4v3M14.4 3.4v3M9.6 17.6v3M14.4 17.6v3M3.4 9.6h3M3.4 14.4h3M17.6 9.6h3M17.6 14.4h3" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>',
     hang: '<path d="M7 4h10M7 20h10M8 4c0 4 8 5 8 8s-8 4-8 8M16 4c0 4-8 5-8 8s8 4 8 8" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>',
+    network: '<path d="M4 10.200a11.500 11.500 0 0 1 16 0M6.900 13.500a7.300 7.300 0 0 1 10.200 0" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17.400" r="1.700" fill="#fff"/>',
+    router: '<rect x="3.500" y="12.500" width="17" height="7" rx="2.200" fill="none" stroke="#fff" stroke-width="1.9"/><path d="M7.500 16h.01M11 16h.01M7 12.500V6M17 12.500V6" stroke="#fff" stroke-width="2" stroke-linecap="round"/>',
     guard: '<path d="M12 3.600l7 2.600v5.200c0 4.300-2.900 7.500-7 9-4.100-1.500-7-4.700-7-9V6.200z" fill="none" stroke="#fff" stroke-width="1.9" stroke-linejoin="round"/><path d="M12 8v4" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/><path d="M9.500 9.800a3.600 3.600 0 1 0 5 0" fill="none" stroke="#fff" stroke-width="1.900" stroke-linecap="round"/>',
     heat: '<path d="M14.2 13.6V5.8a2.2 2.2 0 0 0-4.4 0v7.8a4.2 4.2 0 1 0 4.4 0z" fill="none" stroke="#fff" stroke-width="1.9" stroke-linejoin="round"/><circle cx="12" cy="17" r="1.9" fill="#fff"/><path d="M12 9.4V16" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>',
     fan: '<path d="M12 12c-2.600-2.400-2.800-7.600.6-8.200 3-.4 3.400 4.200-.6 8.200zM12 12c2.400-2.600 7.600-2.800 8.200.6.4 3-4.200 3.400-8.200-.6zM12 12c2.600 2.400 2.800 7.600-.6 8.200-3 .4-3.400-4.200.6-8.200zM12 12c-2.400 2.600-7.600 2.800-8.200-.6-.4-3 4.200-3.400 8.200.6z" fill="none" stroke="#fff" stroke-width="1.7" stroke-linejoin="round"/>',
@@ -99,7 +101,8 @@
         { icon: 'heat', label: 'Heat Check', sub: 'Chip temperature, fan, and what heats your Mac up', view: 'heat' },
         { icon: 'speed', label: 'Maintenance Tasks', sub: 'Real macOS housekeeping: DNS, RAM, Spotlight, Mail', view: 'perf-manager' },
         { icon: 'guard', label: 'Startup Guard', sub: 'Login items and background helpers, and a warning when an app adds itself', view: 'guard' },
-        { icon: 'hang', label: 'App Hang Alert', sub: 'Get told when an app stops responding, and close it', view: 'hang' }
+        { icon: 'hang', label: 'App Hang Alert', sub: 'Get told when an app stops responding, and close it', view: 'hang' },
+        { icon: 'network', label: 'Network Check', sub: 'Finds out why the internet is slow: Wi-Fi, router or line', view: 'network' }
       ]
     },
     {
@@ -199,6 +202,7 @@
     { icon: 'protected', label: 'Ignore List', desc: 'Files and folders you never want to see in a scan.', view: 'ignore-list' },
     { icon: 'guard', label: 'Startup Guard', desc: 'See and turn off what starts with your Mac, and get told when an app adds itself.', view: 'guard' },
     { icon: 'hang', label: 'App Hang Alert', desc: 'Get told when an app stops responding, and close it by force.', view: 'hang' },
+    { icon: 'network', label: 'Network Check', desc: 'Find out why the internet is slow, and test its speed.', view: 'network' },
     { icon: 'mail', label: 'Email Cleanup', desc: 'Remove the copies Mail keeps of attachments you opened.', view: 'email-tool' },
     { icon: 'globe', label: 'Browser Care', desc: 'Caches and extensions of every browser, in one place.', view: 'browsers-tool' },
     { icon: 'trash', label: 'Trash Bins', desc: 'Empty the Trash of this Mac and of every connected drive.', view: 'cleanup-manager', pane: 'trash' },

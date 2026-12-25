@@ -19,6 +19,7 @@ const leftovers = require('./leftovers');
 const startup = require('./startup');
 const guard = require('./guard');
 const hang = require('./hang');
+const network = require('./network');
 const dmgmover = require('./dmgmover');
 const search = require('./search');
 const snapshots = require('./snapshots');
@@ -552,6 +553,13 @@ function wireIpc() {
   ipcMain.handle('hang:set-on', (_e, on) => hangs.setOn(on));
   ipcMain.handle('hang:mute', (_e, { id, off }) => hangs.mute(String(id), !!off));
   ipcMain.handle('hang:force-quit', (_e, pid) => hangs.forceQuit(Number(pid)));
+
+  // Network Check: where a slow connection gets stuck.
+  const net = network.create({ dataDir: app.getPath('userData') });
+  ipcMain.handle('network:check', () => net.check());
+  ipcMain.handle('network:speed', (_e, wireless) => net.speed(!!wireless));
+  ipcMain.handle('network:stop', () => net.stop());
+  app.on('will-quit', () => net.stop());
 
   ipcMain.handle('guard:status', () => guard.status(app.getPath('userData')));
   ipcMain.handle('guard:keep', (_e, key) => guard.keep(app.getPath('userData'), String(key)));
