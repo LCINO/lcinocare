@@ -90,6 +90,7 @@ function createMenu(ctx) {
   tray.on('right-click', () => {
     tray.popUpContextMenu(Menu.buildFromTemplate([
       { label: 'Open LcinoCare', click: () => ctx.showMain() },
+      { label: 'Clean the Screen', click: () => ctx.cleanScreen() },
       { type: 'separator' },
       { label: 'Quit LcinoCare', click: () => ctx.quit() }
     ]));
@@ -100,7 +101,8 @@ function createMenu(ctx) {
 // around it and nothing invisible catches clicks below it.
 function fitPopover(height) {
   if (!pop || pop.isDestroyed() || !(height > 0)) return;
-  pop.setContentSize(324, Math.min(620, Math.ceil(height)));
+  const room = screen.getDisplayMatching(pop.getBounds()).workArea.height - 16;
+  pop.setContentSize(324, Math.min(room, Math.ceil(height)));
   pop.invalidateShadow();
 }
 

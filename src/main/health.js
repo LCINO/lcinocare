@@ -99,6 +99,12 @@ function systemProfilerPower() {
   });
 }
 
+// "3:12 remaining", until empty or until full. macOS says "(no estimate)" at first.
+function minutesLeft(out) {
+  const m = out.match(/(\d+):(\d\d) remaining/);
+  return m && +m[1] * 60 + +m[2] > 0 ? +m[1] * 60 + +m[2] : null;
+}
+
 async function battery() {
   const pmsetOut = await pmsetBatt();
   if (!pmsetOut || !pmsetOut.includes('Battery')) return { hasBattery: false };
@@ -120,6 +126,7 @@ async function battery() {
     hasBattery: true,
     percent: pctMatch ? parseInt(pctMatch[1], 10) : null,
     charging,
+    minutesLeft: minutesLeft(pmsetOut),
     ...batteryCache.data
   };
 }
@@ -193,4 +200,4 @@ async function snapshot(safeJunkBytes = 0) {
   };
 }
 
-module.exports = { snapshot, memory, disk, battery, cpuPercent, busyPct, parseVmStat };
+module.exports = { snapshot, memory, disk, battery, cpuPercent, busyPct, parseVmStat, minutesLeft };

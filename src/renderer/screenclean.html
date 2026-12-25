@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Screen Cleaning Mode</title>
+  <style>
+    html, body { height: 100%; margin: 0; background: #000; cursor: none; user-select: none; overflow: hidden; }
+    /* dim, so dust and smears stay easy to see */
+    #hint { position: absolute; left: 0; right: 0; bottom: 7vh; text-align: center; font: 500 15px/1.6 -apple-system, BlinkMacSystemFont, sans-serif; color: #8f8a99; }
+    #hint b { color: #d8d3e0; font-weight: 650; }
+    #bar { width: 180px; height: 4px; margin: 14px auto 0; border-radius: 2px; background: #26222d; overflow: hidden; }
+    #bar i { display: block; height: 100%; width: 0; background: #E8029E; }
+    .holding #bar i { width: 100%; transition: width 2s linear; }
+  </style>
+</head>
+<body>
+  <div id="hint">Wipe away. Keys and clicks do nothing now.<br><b>Hold Esc for 2 seconds to finish.</b> It also ends by itself after 3 minutes.<div id="bar"><i></i></div></div>
+  <script>
+    // Same rule as in screenclean.js, which does the ending: Esc, held alone.
+    const hold = (on) => document.body.classList.toggle('holding', on);
+    addEventListener('keydown', (e) => { if (!e.repeat || e.key !== 'Escape') hold(e.key === 'Escape'); e.preventDefault(); });
+    addEventListener('keyup', (e) => { if (e.key === 'Escape') hold(false); });
+    addEventListener('blur', () => hold(false));
+    addEventListener('contextmenu', (e) => e.preventDefault());
+  </script>
+</body>
+</html>

@@ -250,6 +250,7 @@ window.lcino = {
   listProcesses: () => Promise.resolve(MOCK_PROCESSES),
   quitProcesses: () => Promise.resolve([]),
   listApps: () => Promise.resolve(MOCK_APPS),
+  screenClean: () => Promise.resolve({ ok: true }),
   appsUsage: () => Promise.resolve(MOCK_APPS.map((a, i) => ({ path: a.path, openedMs: i % 3 ? Date.now() - i * 45 * 86400000 : null, seenMs: Date.now() - i * 45 * 86400000, running: i === 3, unused: i > 4 }))),
   pluginsScan: () => Promise.resolve({ ok: true, items: [] }),
   inspectApp: (p) => Promise.resolve({
@@ -279,6 +280,7 @@ window.lcino = {
       { view: 'duplicates', title: 'Duplicates', keywords: 'duplicate same copy clone photo video' },
       { view: 'backups-tool', title: 'Device Backups', keywords: 'iphone ipad ios backup mobilesync phone' },
       { view: 'plugins-tool', title: 'Plug-ins & Extensions', keywords: 'plugin extension add-on vst audio driver screen saver keyboard vscode' },
+      { view: 'tools', title: 'Screen Cleaning', keywords: 'clean screen display keyboard wipe black dust smear' },
       { view: 'ignore-list', title: 'Ignore List', keywords: 'ignore exclude skip hide whitelist' },
       { view: 'files', title: 'Large & Old Files', keywords: 'old unused large big huge file video movie' },
       { view: 'apps', title: 'Applications', keywords: 'app uninstall remove leftover' },

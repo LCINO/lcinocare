@@ -1357,6 +1357,7 @@ function renderTools() {
   const open = (tool) => {
     if (tool.action === 'snapshots') openSnapshots();
     else if (tool.action === 'shredder') showView('shredder-tool');
+    else if (tool.action === 'screen') confirmScreenClean();
     else openView(tool.view, tool.pane);
   };
 
@@ -4187,6 +4188,15 @@ async function renderGuard(quiet = false) {
 }
 
 window.lcino.onGuardChanged(() => { if (currentView === 'guard') renderGuard(true); });
+function confirmScreenClean() {
+  showModal({
+    title: 'Clean the screen?',
+    bodyHtml: 'Every screen turns black, so dust and smears are easy to see, and keys do nothing while you wipe.<br><br><b>Hold Esc for 2 seconds to finish.</b> It also ends by itself after 3 minutes. The power, volume and brightness keys keep working.',
+    confirmText: 'Start',
+    onConfirm: () => window.lcino.screenClean()
+  });
+}
+
 window.lcino.onOpenPage((view) => { if (VIEWS[view]) showView(view); });
 
 async function renderProtected() {

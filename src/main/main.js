@@ -38,6 +38,8 @@ const shredder = require('./shredder');
 const similar = require('./similar');
 const fileTherapy = require('./filetherapy');
 const menuBar = require('./menu');
+const around = require('./around');
+const screenClean = require('./screenclean');
 const schedule = require('./schedule');
 const appearance = require('./appearance');
 const { cmpVersion } = require('./updates');
@@ -543,6 +545,16 @@ function wireIpc() {
   ipcMain.handle('menu:fit', (_e, height) => menuBar.fitPopover(Number(height)));
   ipcMain.handle('menu:hide', () => menuBar.hidePopover());
   ipcMain.handle('menu:snapshot', async () => health.snapshot(lastScan ? lastScan.safeBytes : 0));
+  ipcMain.handle('menu:around', async () => {
+    const [near, temp] = await Promise.all([around.read(), heat.now()]);
+    return { wifi: near.wifi, devices: near.devices, heat: temp && { chip: temp.chip, slowed: temp.slowed } };
+  });
+  ipcMain.handle('menu:open-page', (_e, view) => {
+    if (!['battery', 'heat'].includes(view)) return;
+    showMain();
+    openPage(view);
+  });
+  ipcMain.handle('screen:clean', () => cleanScreen());
   ipcMain.handle('menu:quick-clean', async () => {
     if (scanning) return { ok: false, reason: 'A scan is already running.' };
     scanning = true;
@@ -750,7 +762,11 @@ function startUi() {
   uiStarted = true;
   menu();
   wireIpc();
-  menuBar.createMenu({ showMain, quit: () => app.quit() });
+  menuBar.createMenu({ showMain, cleanScreen, quit: () => app.quit() });
+}
+function cleanScreen() {
+  menuBar.hidePopover();
+  return screenClean.start();
 }
 function showMain() {
   startUi();

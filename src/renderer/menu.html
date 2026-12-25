@@ -34,6 +34,23 @@
       </div>
     </div>
 
+    <div class="nears hidden" id="nears">
+      <button class="near hidden" id="n-battery">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7.4" width="15.6" height="9.2" rx="2.6"/><path d="M21 10.6v2.8M6.6 10.8v2.4M10 10.8v2.4"/></svg>
+        <span>Battery</span><b id="n-battery-v"></b><i class="dot" id="n-battery-d"></i>
+      </button>
+      <button class="near hidden" id="n-heat">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.2 13.6V5.8a2.2 2.2 0 0 0-4.4 0v7.8a4.2 4.2 0 1 0 4.4 0zM12 9.4V17"/></svg>
+        <span>Temperature</span><b id="n-heat-v"></b><i class="dot" id="n-heat-d"></i>
+      </button>
+      <button class="near hidden" id="n-wifi">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 9.5a12.500 12.500 0 0 1 17 0M6.700 13a8 8 0 0 1 10.600 0M9.800 16.400a3.400 3.400 0 0 1 4.400 0M12 19.500h.01"/></svg>
+        <span>Wi-Fi</span><b id="n-wifi-v"></b><i class="dot" id="n-wifi-d"></i>
+      </button>
+    </div>
+
+    <div class="devices hidden" id="devices"></div>
+
     <div class="actions">
       <button class="act primary" id="a-clean">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.4" fill="currentColor"/><circle cx="12" cy="12" r="3.2" fill="#a4068a"/></svg>
@@ -50,6 +67,10 @@
       <button class="act" id="a-open">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="4" y="5.4" width="16" height="11" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M9.5 19.5h5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
         Open App
+      </button>
+      <button class="act wide" id="a-screen">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.500" y="4.500" width="17" height="12" rx="2"/><path d="M9 20h6M8 12.500l4.500-4.500M12 13l2.500-2.500"/></svg>
+        Clean the Screen
       </button>
     </div>
 

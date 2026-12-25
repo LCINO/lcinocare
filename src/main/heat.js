@@ -81,9 +81,11 @@ function note(dir, r, now = Date.now()) {
   return list;
 }
 
+const now = async () => parse(await native('heat')); // a reading alone, without a note
+
 async function status(dir, now = Date.now()) {
   const r = parse(await native('heat'));
   return r ? { ok: true, at: now, ...r, advice: advise(r), history: note(dir, r, now) } : { ok: false };
 }
 
-module.exports = { status, parse, advise, note, readHistory, EVERY };
+module.exports = { status, now, parse, advise, note, readHistory, EVERY };

@@ -24,6 +24,7 @@ function quickCleanText(r) {
 function renderMetrics(s) {
   const mem = s.memory || { usedPct: 0, freeBytes: 0, totalBytes: 0 };
   const disk = s.disk || { freeBytes: 0, totalBytes: 0 };
+  renderBattery(s.battery);
   $('#m-cpu').textContent = `${s.cpu}%`;
   $('#b-cpu').style.width = `${Math.min(100, s.cpu)}%`;
   $('#m-mem').textContent = `${mem.usedPct}% used`;
@@ -31,6 +32,75 @@ function renderMetrics(s) {
   $('#m-disk').textContent = `${fmt(disk.freeBytes)} free`;
   $('#b-disk').style.width = `${100 - Math.round((disk.freeBytes / (disk.totalBytes || 1)) * 100)}%`;
 }
+
+// Battery, temperature, Wi-Fi and devices. Device names come from outside, so
+// they are only ever set as text.
+const span = (min) => (min >= 60 ? `${Math.floor(min / 60)} h ${min % 60} min` : `${min} min`);
+function batteryText(b) {
+  if (!b.charging) return `${b.percent}%${b.minutesLeft ? `, ${span(b.minutesLeft)} left` : ''}`;
+  return b.percent >= 100 ? '100%, plugged in' : `${b.percent}%, ${b.minutesLeft ? `full in ${span(b.minutesLeft)}` : 'plugged in'}`;
+}
+function near(id, item) {
+  $(`#n-${id}`).classList.toggle('hidden', !item);
+  if (item) {
+    $(`#n-${id}-v`).textContent = item.value;
+    $(`#n-${id}-d`).className = `dot is-${item.status}`;
+    $(`#n-${id}`).title = item.detail || '';
+  }
+  $('#nears').classList.toggle('hidden', !document.querySelector('.near:not(.hidden)'));
+}
+function renderBattery(b) {
+  if (!b || !b.hasBattery || b.percent == null) return near('battery', null);
+  const low = !b.charging && b.percent <= 20;
+  near('battery', { value: batteryText(b), status: low ? (b.percent <= 10 ? 'act' : 'look') : 'good', detail: 'Open Battery Therapy' });
+}
+
+let wifiDetail = '';
+const DEVICE_ROWS = 4;
+let allDevices = false;
+function renderAround({ wifi, heat, devices }) {
+  near('heat', heat && heat.chip != null ? {
+    value: `${Math.round(heat.chip)}°C${heat.slowed ? ', slowed' : ''}`,
+    status: heat.slowed > 1 ? 'act' : heat.slowed || heat.chip >= 95 ? 'look' : 'good',
+    detail: 'Open Heat Check'
+  } : null);
+  near('wifi', wifi);
+  wifiDetail = wifi ? wifi.detail : '';
+
+  const box = $('#devices');
+  box.classList.toggle('hidden', !devices.length);
+  const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls, textContent: text });
+  const shown = allDevices ? devices : devices.slice(0, DEVICE_ROWS);
+  const rows = shown.map((d) => {
+    const row = el('div', 'dev', '');
+    const low = d.battery != null && d.battery <= 20;
+    const right = d.battery != null ? `${d.battery}%` : d.freeBytes != null ? `${fmt(d.freeBytes)} free` : '';
+    row.append(el('span', 'dev-name', d.name), el('span', 'dev-kind', d.kind), el('b', low ? 'low' : '', low ? `${right}, charge soon` : right));
+    row.title = d.name;
+    return row;
+  });
+  const rest = devices.length - shown.length;
+  if (rest > 0) {
+    const more = el('button', 'dev-more', `Show ${rest} more`);
+    more.onclick = () => { allDevices = true; renderAround({ wifi, heat, devices }); };
+    rows.push(more);
+  }
+  box.replaceChildren(el('div', 'dev-head', 'Connected devices'), ...rows);
+}
+
+async function pollAround() {
+  if (document.visibilityState === 'hidden') return;
+  try {
+    renderAround(bridge ? await bridge.menuAround() : { // demo
+      heat: { chip: 43, slowed: 0 }, wifi: { status: 'good', value: 'Safe · WPA2', detail: 'Safe. What you send over this Wi-Fi is encrypted.' },
+      devices: [{ name: 'Magic Mouse', kind: 'Mouse', battery: 12 }, { name: 'Magic Keyboard', kind: 'Keyboard', battery: 84 }, { name: 'Backup', kind: 'Drive', battery: null, freeBytes: 412e9 }]
+    });
+  } catch { /* transient */ }
+}
+$('#n-battery').onclick = () => { bridge?.menuOpenPage('battery'); bridge?.menuHide(); };
+$('#n-heat').onclick = () => { bridge?.menuOpenPage('heat'); bridge?.menuHide(); };
+$('#n-wifi').onclick = () => { $('#status').textContent = wifiDetail; };
+$('#a-screen').onclick = () => { if (bridge) bridge.screenClean(); else setStatus('Demo mode — run the real app.'); };
 
 async function pollUpdate() {
   if (!bridge || document.visibilityState === 'hidden') return;
@@ -52,7 +122,7 @@ async function poll() {
   if (document.visibilityState === 'hidden') return;
   try {
     if (bridge) renderMetrics(await bridge.menuSnapshot());
-    else renderMetrics({ cpu: 7, memory: { usedPct: 62 }, disk: { freeBytes: 20.5e9, totalBytes: 263.2e9 } }); // demo
+    else renderMetrics({ cpu: 7, memory: { usedPct: 62 }, disk: { freeBytes: 20.5e9, totalBytes: 263.2e9 }, battery: { hasBattery: true, percent: 82, charging: false, minutesLeft: 312 } }); // demo
   } catch { /* transient */ }
 }
 
@@ -149,8 +219,10 @@ window.addEventListener('blur', () => { byUser = false; document.activeElement?.
 if (bridge) new ResizeObserver(() => bridge.menuFit($('.pop').offsetHeight)).observe($('.pop'));
 
 // poll while visible
-document.addEventListener('visibilitychange', () => { poll(); pollUpdate(); });
+document.addEventListener('visibilitychange', () => { allDevices = false; poll(); pollAround(); pollUpdate(); });
 setInterval(poll, 3000);
+setInterval(pollAround, 6000);
 setInterval(pollUpdate, 15000);
 poll();
+pollAround();
 pollUpdate();
