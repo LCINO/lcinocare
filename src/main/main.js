@@ -251,7 +251,7 @@ function runBackgroundScan() {
     notify(summary, () => { clearTimeout(bgQuitTimer); showMain(); });
     // a background scan process has nothing left to do — leave shortly so a
     // notification click can still surface the app
-    bgQuitTimer = setTimeout(() => { if (!win || win.isDestroyed()) app.quit(); }, 15000);
+    bgQuitTimer = setTimeout(() => { if (!uiStarted) app.quit(); }, 15000); // not when it lives in the menu bar
   };
   try {
     scanner.scan(() => {}).then((result) => {
@@ -538,9 +538,10 @@ function wireIpc() {
     }
   });
   ipcMain.handle('app:set-login-item', (_e, open) => {
-    app.setLoginItemSettings({ openAtLogin: !!open });
-    return app.getLoginItemSettings().openAtLogin;
+    try { app.setLoginItemSettings({ openAtLogin: !!open }); } catch (e) { console.warn('[open at login]', String(e)); }
+    return loginState();
   });
+  ipcMain.handle('app:get-login-item', () => loginState());
 
   ipcMain.handle('snapshots:list', () => snapshots.list());
   ipcMain.handle('snapshots:purge', () => snapshots.purge());
@@ -674,19 +675,26 @@ function wireIpc() {
 // Show the main window. A scheduled run starts without any UI, so the first
 // call also sets up the menus, the menu bar companion and the IPC handlers.
 let uiStarted = false;
+function startUi() {
+  if (uiStarted) return;
+  uiStarted = true;
+  menu();
+  wireIpc();
+  menuBar.createMenu({ showMain, quit: () => app.quit() });
+}
 function showMain() {
-  if (!uiStarted) {
-    uiStarted = true;
-    menu();
-    wireIpc();
-    createWindow();
-    menuBar.createMenu({ showMain, quit: () => app.quit() });
-    return;
-  }
+  startUi();
+  app.dock?.show(); // hidden while it only sits in the menu bar after signing in
   if (!win || win.isDestroyed()) { createWindow(); return; }
   if (win.isMinimized()) win.restore();
   win.show();
   win.focus();
+}
+
+// 'on', 'off', or 'ask' when macOS waits for the user to allow it in Settings.
+function loginState() {
+  const s = app.getLoginItemSettings();
+  return s.status === 'requires-approval' ? 'ask' : s.openAtLogin ? 'on' : 'off';
 }
 
 // Show one page, also when its window is only just opening.
@@ -719,7 +727,11 @@ app.whenReady().then(() => {
     return;
   }
 
-  showMain();
+  // Opened by macOS at sign-in: sit in the menu bar, without window or Dock icon.
+  if (app.getLoginItemSettings().wasOpenedAtLogin || process.argv.includes('--menu-bar-only')) {
+    app.dock?.hide();
+    startUi();
+  } else showMain();
   // Note the battery's health, the SSD's wear and the free space once a day, so
   // their pages can show how they change. LcinoCare stays in the menu bar, hence the repeat.
   const dailyNotes = async () => {
@@ -738,7 +750,7 @@ app.whenReady().then(() => {
     notify(guard.message(added), () => { showMain(); openPage('guard'); });
   });
   app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) showMain();
+    if (!win || win.isDestroyed()) showMain(); // the menu bar window does not count
   });
 });
 

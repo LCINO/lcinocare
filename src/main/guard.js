@@ -13,7 +13,7 @@ const path = require('path');
 const startup = require('./startup');
 
 const FILE = 'startup-guard.json';
-const OWN = 'com.lcino.lcinocare-scan'; // our own Care Schedule
+const OWN = 'com.lcino.lcinocare-scan'; // our own Care Schedule; our own login item is left out too
 const DAY = 86400000;
 const EVERY = 10 * 60000;
 const { USER_AGENTS, DISABLED_DIR } = startup;
@@ -96,7 +96,7 @@ async function list({ login = false, folders = FOLDERS } = {}) {
     items.push(...await Promise.all(found.map((n) => describe(path.join(dir, n), scope))));
   }
   const logins = login ? await startup.loginItems() : null;
-  if (logins) items.push(...logins.map((n) => ({ key: `login:${n}`, kind: 'login', scope: 'login', label: n, name: n, app: n, runs: '', by: '', missing: false, when: 'Opens when you sign in' })));
+  if (logins) items.push(...logins.filter((n) => n !== 'LcinoCare').map((n) => ({ key: `login:${n}`, kind: 'login', scope: 'login', label: n, name: n, app: n, runs: '', by: '', missing: false, when: 'Opens when you sign in' })));
   else unread.push('login:');
   return { items, unread, logins: !!logins };
 }

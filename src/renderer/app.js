@@ -3893,7 +3893,7 @@ async function renderGuard(quiet = false) {
   const view = $('#view-guard');
   const run = ++sgRun;
   if (quiet !== true) view.innerHTML = toolWait('', { ...SG_HEAD, desc: 'Watches what starts with your Mac.' }, 'Looking at what starts with your Mac…');
-  const s = await window.lcino.guardStatus().catch(() => ({ ok: false }));
+  const [s, login] = await Promise.all([window.lcino.guardStatus().catch(() => ({ ok: false })), window.lcino.getLoginItem().catch(() => 'off')]);
   if (run !== sgRun || currentView !== 'guard') return;
   if (!s.ok) {
     view.innerHTML = toolPage({ head: { ...SG_HEAD, desc: 'Watches what starts with your Mac.' }, body: toolBlank('The list could not be read', 'Open this page again to retry.') });
@@ -3904,6 +3904,7 @@ async function renderGuard(quiet = false) {
   const rest = active.filter((i) => !i.newAt);
   const section = (title, list, text = '') => (list.length ? `<section class="kind"><div class="kind-head"><h2>${title}</h2></div>${text ? `<p>${text}</p>` : ''}${listCard(list.map((i) => guardRow(i, title === 'New')).join(''))}</section>` : '');
   const body = `
+    ${listCard(`<div class="list-row">${MODS.tile('login')}<div class="lr-text"><b id="sg-login-t">Open LcinoCare at login</b><span>${login === 'ask' ? 'macOS is waiting for you: allow LcinoCare in System Settings under Login Items.' : login === 'on' ? 'After a restart it waits quietly in the menu bar and keeps watching.' : 'Off now. After a restart nothing is watched until you open LcinoCare.'}</span></div>${login === 'ask' ? '<button class="btn small" data-sg-settings>Open Settings</button>' : ''}<button class="switch" id="sg-login" role="switch" aria-checked="${login !== 'off'}" aria-labelledby="sg-login-t"></button></div>`)}
     ${section('New', fresh, 'These added themselves in the last 30 days. Keep what you want, turn off the rest.')}
     ${!fresh.length && s.on ? `<div class="list-card"><div class="list-row">${MODS.tile('guard')}<div class="lr-text"><b>Nothing new</b><span>No app has added itself since ${new Date(s.since).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}.</span></div><span class="state good">All known</span></div></div>` : ''}
     ${section('Opens when you sign in', rest.filter((i) => i.kind === 'login'), 'You change these yourself in System Settings.')}
@@ -3919,6 +3920,14 @@ async function renderGuard(quiet = false) {
       button: `<button class="${s.on ? 'btn' : 'mgr-done'}" id="sg-on">${s.on ? 'Turn Guard Off' : 'Turn Guard On'}</button>`
     });
   });
+  $('#sg-login').onclick = async (e) => {
+    const want = e.currentTarget.getAttribute('aria-checked') !== 'true';
+    e.currentTarget.disabled = true;
+    const now = await window.lcino.setLoginItem(want).catch(() => null);
+    if (want ? now !== 'on' && now !== 'ask' : now !== 'off') toast('macOS did not accept the change. You can set it in System Settings under Login Items.', 'err');
+    await renderGuard(true);
+    $('#sg-login')?.focus();
+  };
   if (s.on) wireNotifyTest(view, 'guard');
   $('#sg-on').onclick = async () => { await window.lcino.guardSetOn(!s.on); renderGuard(true); };
   view.querySelectorAll('[data-sg-settings]').forEach((b) => b.onclick = () => window.lcino.openExternal(SG_SETTINGS));

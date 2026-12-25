@@ -60,6 +60,7 @@ contextBridge.exposeInMainWorld('lcino', {
   startupList: () => ipcRenderer.invoke('startup:list'),
   startupSetDisabled: (payload) => ipcRenderer.invoke('startup:disable', payload),
   quitApp: () => ipcRenderer.invoke('app:quit'),
+  getLoginItem: () => ipcRenderer.invoke('app:get-login-item'),
   setLoginItem: (open) => ipcRenderer.invoke('app:set-login-item', open),
   snapshotsList: () => ipcRenderer.invoke('snapshots:list'),
   snapshotsPurge: () => ipcRenderer.invoke('snapshots:purge'),

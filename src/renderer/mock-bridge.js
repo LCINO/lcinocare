@@ -502,5 +502,6 @@ window.lcino = {
     };
   })(),
   quitApp: () => { window.__mockQuit = (window.__mockQuit || 0) + 1; },
-  setLoginItem: (open) => Promise.resolve(!!open)
+  getLoginItem: () => Promise.resolve(window.MOCK_LOGIN || 'off'),
+  setLoginItem: (open) => { window.MOCK_LOGIN = open ? 'on' : 'off'; return Promise.resolve(window.MOCK_LOGIN); }
 };
