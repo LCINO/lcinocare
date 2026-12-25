@@ -66,13 +66,6 @@ const MOCK_SCAN = {
       ]
     },
     {
-      id: 'mail-attachments', label: 'Mail Attachments', icon: 'files', color: '#c46aff',
-      items: [
-        { id: 'm17', groupId: 'mail-attachments', label: 'Invoice bundles (re-downloaded)', path: '/Users/anamdev/Library/Mail Downloads/invoices', sizeBytes: 214 * MB, safety: 'review', requiresAppQuit: true, processNames: ['Mail'], whatItIs: 'Attachments Mail saved to disk when opened. The originals stay on the mail server.', appImpact: 'Mail re-downloads an attachment the next time you open it.' },
-        { id: 'm18', groupId: 'mail-attachments', label: 'Large media attachments', path: '/Users/anamdev/Library/Mail Downloads/media', sizeBytes: 96 * MB, safety: 'review', requiresAppQuit: true, processNames: ['Mail'], whatItIs: 'Video and image attachments saved when you previewed them.', appImpact: 'Re-downloaded from the server on demand.' }
-      ]
-    },
-    {
       id: 'logs', label: 'Logs', icon: 'doc', color: '#8e8e93',
       items: [
         { id: 'm16', groupId: 'logs', label: 'Application Logs', path: '/Users/anamdev/Library/Logs', sizeBytes: 17 * MB, safety: 'safe', requiresAppQuit: false, processNames: [], whatItIs: 'Diagnostic text logs.', appImpact: 'None.' }
@@ -252,6 +245,18 @@ window.lcino = {
   listApps: () => Promise.resolve(MOCK_APPS),
   screenClean: () => Promise.resolve({ ok: true }),
   appsUsage: () => Promise.resolve(MOCK_APPS.map((a, i) => ({ path: a.path, openedMs: i % 3 ? Date.now() - i * 45 * 86400000 : null, seenMs: Date.now() - i * 45 * 86400000, running: i === 3, unused: i > 4 }))),
+  browsersScan: () => Promise.resolve({ ok: true, items: [
+    { id: 'b1', app: 'Google Chrome', kind: 'cache', label: 'Google Chrome cache', where: '~/Library/Caches/Google/Chrome', note: 'Pages load a little slower at first. Passwords, history, bookmarks and open tabs stay.', sizeBytes: 2.1 * GB, reveal: '/x', files: [{ path: '/x', sizeBytes: 2.1 * GB, processNames: ['Google Chrome'] }] },
+    { id: 'b2', app: 'Google Chrome', kind: 'slow', label: 'Built-in AI model', where: '~/Library/Application Support/Google/Chrome/OptGuideOnDeviceModel', note: 'The browser downloaded it for its own AI features. While those are on, it may download the model again.', sizeBytes: 4 * GB, reveal: '/y', files: [{ path: '/y', sizeBytes: 4 * GB, processNames: ['Google Chrome'] }] },
+    { id: 'b3', app: 'Google Chrome', kind: 'wide', label: 'Sample Ad Blocker', where: 'Version 2.1 · added Jan 5, 2026', note: 'It can read and change what you see on every website.', sizeBytes: 9 * MB, reveal: null, files: [] },
+    { id: 'b4', app: 'Safari', kind: 'ext', label: 'Sample Notes Clipper', where: 'Version 4.0', note: 'It is part of the app Sample Notes and goes when you uninstall that app.', sizeBytes: 0, reveal: '/z', files: [] },
+    { id: 'b5', app: 'Firefox', kind: 'off', label: 'Sample Coupons', where: 'Version 1.0 · added Mar 2, 2025', note: 'It does nothing while it is off, but it still takes space.', sizeBytes: 3 * MB, reveal: null, files: [] }
+  ] }),
+  emailScan: () => Promise.resolve({ ok: true, items: [
+    { id: 'e1', app: 'Mail', kind: 'copy', label: 'Presentation.pdf', where: 'Opened Oct 3, 2026', note: 'The email still has its own attachment, unless you deleted that email.', sizeBytes: 48 * MB, reveal: '/e1', files: [{ path: '/e1', sizeBytes: 48 * MB, processNames: ['Mail'] }] },
+    { id: 'e2', app: 'Mail', kind: 'changed', label: 'Budget.xlsx', where: 'Opened Aug 1, 2026 · changed Aug 2, 2026', note: 'Your changes are in this copy, not in the email.', sizeBytes: 3 * MB, reveal: '/e2', files: [{ path: '/e2', sizeBytes: 3 * MB, processNames: ['Mail'] }] },
+    { id: 'e3', app: 'Mail', kind: 'info', label: 'Emails in Mail', where: 'Attachments 2.1 GB · deleted and junk email 310 MB', note: 'In Mail, open the Mailbox menu to erase deleted and junk email. To keep fewer attachments on this Mac, open Settings in Mail, then Accounts, and change Download Attachments.', sizeBytes: 3.4 * GB, reveal: null, files: [] }
+  ] }),
   pluginsScan: () => Promise.resolve({ ok: true, items: [] }),
   inspectApp: (p) => Promise.resolve({
     name: p.split('/').pop().replace('.app', ''), path: p, bundleId: 'com.example.' + p.split('/').pop().replace('.app', '').toLowerCase().replace(/\s+/g, ''),
@@ -279,6 +284,8 @@ window.lcino = {
       { view: 'clean', title: 'Smart Clean', keywords: 'clean junk cache trash' },
       { view: 'duplicates', title: 'Duplicates', keywords: 'duplicate same copy clone photo video' },
       { view: 'backups-tool', title: 'Device Backups', keywords: 'iphone ipad ios backup mobilesync phone' },
+      { view: 'browsers-tool', title: 'Browser Care', keywords: 'browser chrome safari firefox cache extension' },
+      { view: 'email-tool', title: 'Email Cleanup', keywords: 'email mail attachment outlook' },
       { view: 'plugins-tool', title: 'Plug-ins & Extensions', keywords: 'plugin extension add-on vst audio driver screen saver keyboard vscode' },
       { view: 'tools', title: 'Screen Cleaning', keywords: 'clean screen display keyboard wipe black dust smear' },
       { view: 'ignore-list', title: 'Ignore List', keywords: 'ignore exclude skip hide whitelist' },

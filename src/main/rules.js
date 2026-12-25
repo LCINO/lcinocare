@@ -12,7 +12,6 @@ const GROUPS = [
   { id: 'ai-tools', label: 'AI Tools', icon: 'code', color: '#7a4fe0' },
   { id: 'app-data-bloat', label: 'App Data Bloat', icon: 'layers', color: '#ff9f0a' },
   { id: 'dev-caches', label: 'Developer Caches', icon: 'code', color: '#30d158' },
-  { id: 'mail-attachments', label: 'Mail Attachments', icon: 'files', color: '#c46aff' },
   { id: 'logs', label: 'Logs', icon: 'doc', color: '#8e8e93' }
 ];
 
@@ -623,20 +622,6 @@ const RULES = [
     requiresAppQuit: false,
     whatItIs: 'Diagnostic text logs written by apps. Useful only for debugging; they are rewritten as apps run.',
     appImpact: 'None. Apps create fresh log files as needed.'
-  },
-
-  // ── Mail attachments ────────────────────────────────────────────────────
-  {
-    id: 'mail-downloads',
-    group: 'mail-attachments',
-    label: 'Mail Downloads',
-    safety: 'review',
-    paths: ['~/Library/Mail Downloads'],
-    processNames: ['Mail'],
-    appDisplayName: 'Mail',
-    requiresAppQuit: true,
-    whatItIs: 'Files Mail saved to disk when you opened or re-downloaded attachments. The originals stay on the mail server.',
-    appImpact: 'Mail re-downloads an attachment the next time you open it. Anything you saved elsewhere with "Save As" is not touched.'
   }
 ];
 

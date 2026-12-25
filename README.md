@@ -17,9 +17,11 @@ privately, honestly, and safe by design.
 - **Health**: Battery Therapy, SSD Health, Heat Check, Health Timeline and a Checkup Report
 - **Startup Guard**: tells you when an app makes itself start with your Mac
 - **Applications**: uninstaller, apps not used for 6 months, app updates one by one or all together, File Leftovers, and Plug-ins & Extensions
+- **Browser Care**: caches and extensions of every browser in one place
+- **Email Cleanup**: copies of attachments you opened in Mail; your emails are never touched
 - **Menu bar**: battery, temperature, Wi-Fi safety and connected devices at a glance
 - **Screen Cleaning**: a black screen and quiet keys while you wipe your Mac
-- **My Tools**: 28 focused tools, in light or dark
+- **My Tools**: 29 focused tools, in light or dark
 
 ## Safety by design
 

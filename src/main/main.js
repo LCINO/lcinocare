@@ -26,6 +26,8 @@ const ignore = require('./ignore');
 const trash = require('./trash');
 const iosBackups = require('./iosbackups');
 const plugins = require('./plugins');
+const browsers = require('./browsers');
+const email = require('./email');
 const updates = require('./updates');
 const cloud = require('./cloud');
 const checkup = require('./checkup');
@@ -643,6 +645,8 @@ function wireIpc() {
 
   ipcMain.handle('creator:scan', async () => offer(await creator.scan()));
   ipcMain.handle('developer:scan', async () => offer(await developer.scan()));
+  ipcMain.handle('browsers:scan', async () => offer(await browsers.scan()));
+  ipcMain.handle('email:scan', async () => offer(await email.scan()));
   ipcMain.handle('downloads:scan', async () => offer(await downloads.scan()));
   ipcMain.handle('updates:scan', (_e) => {
     scanning = true;

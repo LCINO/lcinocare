@@ -11,6 +11,8 @@ const features = [
   { view: 'duplicates', title: 'Duplicates', keywords: 'duplicate same copy clone photo video file double' },
   { view: 'filetherapy', title: 'File Therapy', keywords: 'file therapy organize sort tidy downloads desktop documents folder type scattered duplicate copy undo smart rename name untitled shrink compress image photo smaller video mp3 audio convert' },
   { view: 'backups-tool', title: 'Device Backups', keywords: 'iphone ipad ios backup mobilesync phone' },
+  { view: 'browsers-tool', title: 'Browser Care', keywords: 'browser care chrome safari firefox edge brave arc cache extension add-on offline web ai model' },
+  { view: 'email-tool', title: 'Email Cleanup', keywords: 'email mail attachment outlook thunderbird download copy junk' },
   { view: 'plugins-tool', title: 'Plug-ins & Extensions', keywords: 'plugin extension add-on vst audio driver screen saver keyboard vscode' },
   { view: 'tools', title: 'Screen Cleaning', keywords: 'clean screen display keyboard wipe black dust smear' },
   { view: 'ignore-list', title: 'Ignore List', keywords: 'ignore exclude skip hide whitelist' },

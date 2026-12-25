@@ -122,8 +122,8 @@ const state = {
 const MODS = window.LcinoModules;
 const MODULE_PARENT = {
   smart: 'smart',
-  cleanup: 'cleanup', 'cleanup-manager': 'cleanup', clean: 'cleanup',
-  protection: 'protection', protected: 'protection', 'ignore-list': 'protection', 'privacy-tool': 'protection', 'security-status': 'protection',
+  cleanup: 'cleanup', 'cleanup-manager': 'cleanup', 'email-tool': 'cleanup', clean: 'cleanup',
+  protection: 'protection', protected: 'protection', 'ignore-list': 'protection', 'privacy-tool': 'protection', 'browsers-tool': 'protection', 'security-status': 'protection',
   tools: 'tools', 'shredder-tool': 'tools',
   performance: 'performance', speed: 'performance', battery: 'performance', ssd: 'performance', heat: 'performance', guard: 'performance', startup: 'performance', 'perf-manager': 'performance',
   applications: 'applications', apps: 'applications', 'plugins-tool': 'applications', 'leftovers-tool': 'applications', 'updates-tool': 'applications',
@@ -137,7 +137,7 @@ const MODULE_PARENT = {
 
 // Pages that belong together share one row of tabs.
 const APP_TABS = [['apps', 'Uninstaller'], ['updates-tool', 'App Updater'], ['leftovers-tool', 'File Leftovers'], ['plugins-tool', 'Plug-ins & Extensions']];
-const PROTECT_TABS = [['security-status', 'Security Status'], ['privacy-tool', 'Privacy Items'], ['protected', 'Safety Blocklist'], ['ignore-list', 'Ignore List']];
+const PROTECT_TABS = [['security-status', 'Security Status'], ['browsers-tool', 'Browser Care'], ['privacy-tool', 'Privacy Items'], ['protected', 'Safety Blocklist'], ['ignore-list', 'Ignore List']];
 
 const VIEWS = {
   smart: { title: 'Smart Care', render: renderSmart, section: 'view-smart', landing: true },
@@ -169,6 +169,8 @@ const VIEWS = {
   'developer-tool': { title: 'Developer Cleanup', render: () => renderFinder(FINDERS.developer), paged: true },
   'backups-tool': { title: 'Device Backups', render: () => renderFinder(FINDERS.backups), paged: true },
   'plugins-tool': { title: 'Plug-ins & Extensions', render: () => renderFinder(FINDERS.plugins), paged: true },
+  'browsers-tool': { title: 'Browser Care', render: () => renderFinder(FINDERS.browsers), paged: true },
+  'email-tool': { title: 'Email Cleanup', render: () => renderFinder(FINDERS.email), paged: true },
   'ignore-list': { title: 'Ignore List', render: renderIgnoreList, paged: true },
   bubble: { title: 'Space Lens Map', render: renderClutter, section: 'view-clutter', head: { icon: 'spacelens', desc: 'Each bubble is a folder. The bigger it is, the more space it takes.' } },
   duplicates: { title: 'Duplicates', render: renderDuplicates, paged: true },
@@ -303,7 +305,7 @@ async function runScan2() {
   state.dupes = null;
   lo.items = null; // cleaning may have moved some
   for (const f of Object.values(FINDERS)) f.data = null;
-  if (['leftovers-tool', 'creator-tool', 'developer-tool', 'dashboard', 'clean', 'duplicates', 'files', 'smart', 'cleanup-manager', 'perf-manager', 'downloads-tool'].includes(currentView)) showView(currentView);
+  if (Object.values(FINDERS).some((f) => f.view === currentView) || ['leftovers-tool', 'dashboard', 'clean', 'duplicates', 'files', 'smart', 'cleanup-manager', 'perf-manager', 'downloads-tool'].includes(currentView)) showView(currentView);
   toast(`Scan complete in ${(state.scan.durationMs / 1000).toFixed(0)}s — ${fmtBytes(state.scan.safeBytes)} safely cleanable`);
   return { ok: true, cancelled };
 }
@@ -832,6 +834,12 @@ document.addEventListener('DOMContentLoaded', () => new MutationObserver(placeTa
 window.addEventListener('resize', placeTabPills);
 
 const CLUTTER_TABS = [['files', 'Large & Old Files'], ['duplicates', 'Duplicates'], ['creator-tool', 'Creator Cleanup'], ['developer-tool', 'Developer Cleanup'], ['similar-images', 'Similar Images'], ['backups-tool', 'Device Backups']];
+// These tabs lead to two different pages.
+const cleanTabs = (active) => pageTabs([['system', 'System Junk'], ['email', 'Email Cleanup'], ['trash', 'Trash']], active, 'data-clean-tab');
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-clean-tab]');
+  if (b) b.dataset.cleanTab === 'email' ? openView('email-tool') : openView('cleanup-manager', b.dataset.cleanTab);
+});
 const clutterTabs = (active) => pageTabs(CLUTTER_TABS, active, 'data-open-view');
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-open-view]');
@@ -1675,7 +1683,7 @@ async function renderActivity() {
   }));
 }
 
-// ── cleanup manager (System Junk / Mail Attachments / Trash Bins) ─────────
+// ── cleanup manager (System Junk / Trash Bins; Email Cleanup sits between them) ─────────
 
 const cm = { pane: 'system', moduleId: null, sort: 'size' };
 
@@ -1700,7 +1708,6 @@ const GROUP_DESC = {
   'ai-tools': 'Caches and logs of AI apps and AI code editors. Sign-ins, settings and chats are never listed.',
   'app-data-bloat': 'Large app data that can be re-downloaded. Review each one — some apps are using it right now.',
   'dev-caches': 'Package and tool caches. Your projects are untouched; tools download again when needed.',
-  'mail-attachments': 'Attachments Mail saved to disk. The originals stay on the mail server.',
   'logs': 'Diagnostic logs. Apps write fresh ones as they run.',
   'duplicate-copies': 'Identical copies of the same bundle sitting side by side. The two newest are kept — review the rest before removing them.'
 };
@@ -1720,15 +1727,12 @@ async function renderCleanupManager() {
     return;
   }
   const scan = state.scan;
-  const sysGroups = scan.groups.filter((g) => g.id !== 'mail-attachments');
-  const mailGroup = scan.groups.find((g) => g.id === 'mail-attachments')
-    || { id: 'mail-attachments', label: 'Mail Attachments', color: '#c46aff', items: [] };
+  const sysGroups = scan.groups;
 
   if (!state.selectedClean.size) allSafeItems().forEach((i) => state.selectedClean.add(i.path));
   if (cm.moduleId !== 'none' && !sysGroups.some((g) => g.id === cm.moduleId)) cm.moduleId = (sysGroups[0] || {}).id;
 
-  const groupById = (id) => id === 'mail-attachments' ? mailGroup : sysGroups.find((g) => g.id === id);
-  const activeGroup = cm.pane === 'trash' ? null : groupById(cm.pane === 'mail' ? 'mail-attachments' : cm.moduleId);
+  const activeGroup = cm.pane === 'trash' ? null : sysGroups.find((g) => g.id === cm.moduleId);
 
   const selOptions = [
     { id: 'smartly', label: 'Smartly' },
@@ -1777,7 +1781,6 @@ async function renderCleanupManager() {
 
   const HEADS = {
     system: ['cleanup', 'Cleanup', 'Files that apps make for themselves and can make again. Your own files are never listed.', sum(sysGroups.flatMap((g) => g.items)), `${fmtBytes(scan.safeBytes)} safe to remove`],
-    mail: ['mail', 'Mail Attachments', 'Attachments Mail saved on this Mac. The originals stay on the mail server.', sum(mailGroup.items), 'found'],
     trash: ['trash', 'Trash', 'Files you or LcinoCare threw away, on this Mac and on connected drives. They take space until the Trash is emptied.', scan.trash.sizeBytes, trashText(scan.trash)[1]]
   };
   const [hIcon, hTitle, hDesc, hBytes, hSub] = HEADS[cm.pane];
@@ -1796,7 +1799,7 @@ async function renderCleanupManager() {
       : scan.trash.unreadable ? '<p class="footnote">macOS did not let LcinoCare read the Trash, so its size is unknown.</p>'
       : cmEmptyState('The Trash is empty');
   } else {
-    const list = (cm.pane === 'mail' ? [mailGroup] : sysGroups).filter((g) => g.items.length);
+    const list = sysGroups.filter((g) => g.items.length);
     body = list.length ? list.map(groupCard).join('') : cmEmptyState('Nothing to clean');
   }
 
@@ -1812,7 +1815,7 @@ async function renderCleanupManager() {
     view.innerHTML = `
       <div class="page">
         <div class="page-body">
-          ${pageTabs([['system', 'System Junk'], ['mail', 'Mail Attachments'], ['trash', 'Trash']], cm.pane, 'data-cmpane')}
+          ${cleanTabs(cm.pane)}
           ${pageHead({ icon: hIcon, title: hTitle, desc: hDesc, big: cm.pane === 'trash' ? trashText(scan.trash)[0] : fmtBytes(hBytes || 0), sub: hSub, disc: cm.pane === 'trash' ? hBytes || 0 : sum(selectedCleanItems()) })}
           ${fdaBanner()}
           ${body}
@@ -1822,10 +1825,8 @@ async function renderCleanupManager() {
   });
 
   // wiring
-  view.querySelectorAll('[data-cmpane]').forEach((b) => b.onclick = () => { cm.pane = b.dataset.cmpane; renderCleanupManager(); });
   view.querySelectorAll('[data-cmmod]').forEach((el) => el.onclick = () => {
     const id = el.dataset.cmmod;
-    if (id === 'mail-attachments') return; // the only group on its page
     cm.moduleId = cm.moduleId === id ? 'none' : id; // a second click closes it
     renderCleanupManager();
   });
@@ -2217,13 +2218,40 @@ FINDERS.plugins = {
   view: 'plugins-tool', icon: 'applications', title: 'Plug-ins & Extensions', tabs: APP_TABS, scan: () => window.lcino.pluginsScan(),
   desc: 'Small add-ons that stay behind outside your apps: audio plug-ins, drivers, screen savers, keyboards and old copies of code editor extensions.',
   loading: 'Looking for plug-ins and extensions…',
-  empty: 'No plug-ins or old extensions were found. Extensions of web browsers are removed in the browser itself.',
-  footnote: 'Extensions of web browsers are not listed here. Remove those in the browser itself.',
+  empty: 'No plug-ins or old extensions were found. Extensions of web browsers are in Browser Care.',
+  footnote: 'Extensions of web browsers are in Browser Care, under Protection.',
   kinds: [
     { id: 'dead', title: 'No longer work', text: 'macOS does not load these any more, so nothing changes when they go.' },
     { id: 'old', title: 'Old copies of editor extensions', text: 'Safe to remove. Your code editor does not use these copies any more.', all: true },
     { id: 'orphan', title: 'Their app was not found', text: 'No app from the same maker is on this Mac. Check first: the app may be on a drive that is not connected.' },
     { id: 'other', title: 'In working order', text: 'Remove one only if you know you do not use it. An app may count on it.' }
+  ]
+};
+FINDERS.browsers = {
+  view: 'browsers-tool', icon: 'globe', title: 'Browser Care', tabs: PROTECT_TABS, scan: () => window.lcino.browsersScan(),
+  desc: 'What every browser keeps on this Mac, and the extensions inside it. Passwords, bookmarks, history and logins are never listed here.',
+  loading: 'Looking through your browsers…',
+  empty: 'Your browsers keep almost nothing on this Mac, and no extensions were found.',
+  footnote: 'LcinoCare only shows extensions. Turn one off or remove it on the Extensions page of the browser. To clear history or cookies, open Privacy Items.',
+  kinds: [
+    { id: 'cache', title: 'Caches', text: 'Safe to remove. The browser makes these again while you use it.', all: true },
+    { id: 'slow', title: 'Comes back with a download', text: 'Read the line under each one first.' },
+    { id: 'wide', title: 'Extensions that can see every website', text: 'Some need this to work, such as ad blockers and password managers. Keep only the ones you know and use.', plain: true },
+    { id: 'ext', title: 'Other extensions', text: 'Remove the ones you no longer use.', plain: true },
+    { id: 'off', title: 'Extensions that are turned off', text: 'You are not using these now, so they are the first to remove.', plain: true }
+  ]
+};
+FINDERS.email = {
+  view: 'email-tool', icon: 'mail', title: 'Email Cleanup', tabsHtml: () => cleanTabs('email'), scan: () => window.lcino.emailScan(),
+  desc: 'Mail saves a copy of every attachment you open. These copies stay on this Mac. Your emails themselves are never touched.',
+  loading: 'Looking for attachments you opened…',
+  empty: 'No copies of opened attachments were found.',
+  footnote: 'Attachments opened in the last 24 hours are left out, because you may still be working on them.',
+  kinds: [
+    { id: 'copy', title: 'Copies of attachments you opened', text: 'Mail makes a new copy when you open the attachment again.', all: true },
+    { id: 'changed', title: 'Copies you may have changed', text: 'These were edited after you opened them. Save the ones you need to another folder first.' },
+    { id: 'cache', title: 'Caches', text: 'Safe to remove. The email app makes these again.' },
+    { id: 'info', title: 'Your emails', text: 'Shown so you know the size. LcinoCare does not touch them.' }
   ]
 };
 FINDERS.backups = {
@@ -2247,7 +2275,7 @@ async function scanFinder(cr) {
   if (currentView === cr.view) renderFinder(cr);
 }
 
-const finderTabs = (cr) => (cr.tabs ? pageTabs(cr.tabs, cr.view, 'data-open-view') : clutterTabs(cr.view));
+const finderTabs = (cr) => (cr.tabsHtml ? cr.tabsHtml() : cr.tabs ? pageTabs(cr.tabs, cr.view, 'data-open-view') : clutterTabs(cr.view));
 
 function renderFinder(cr) {
   const view = $(`#view-${cr.view}`);
@@ -2266,25 +2294,27 @@ function renderFinder(cr) {
     <label class="list-row item">
       ${i.files.length ? `<span class="lr-check"><input type="checkbox" class="cr-check" data-id="${esc(i.id)}" aria-label="Select ${esc(i.label)}" ${cr.selected.has(i.id) ? 'checked' : ''} /></span>` : '<span class="lr-check"></span>'}
       <div class="lr-text"><b>${esc(i.label)} <em>${esc(i.app)}</em></b><span>${esc(i.where)}${i.files.length > 1 ? ` · ${i.files.length} items` : ''}</span><span>${esc(i.note)}</span></div>
-      <button class="mi-sparkle" data-reveal="${esc(i.reveal)}" title="Show in Finder" aria-label="Show in Finder">${Icons.glyph('folder', 16, 'currentColor')}</button>
+      ${i.reveal ? `<button class="mi-sparkle" data-reveal="${esc(i.reveal)}" title="Show in Finder" aria-label="Show in Finder">${Icons.glyph('folder', 16, 'currentColor')}</button>` : ''}
       ${i.files.length ? ignoreBtn(i.files.map((f) => f.path), `${i.label} (${i.app})`) : ''}
-      <div class="lr-size">${fmtBytes(i.sizeBytes)}</div>
+      <div class="lr-size">${i.sizeBytes ? fmtBytes(i.sizeBytes) : ''}</div>
     </label>`;
   const groups = cr.kinds.map((k) => {
     const list = items.filter((i) => i.kind === k.id);
     return list.length ? `
       <section class="kind">
-        <div class="kind-head"><h2>${k.title}</h2>${k.all ? '<button class="mgr-select" id="cr-all">Select All</button>' : ''}<b>${fmtBytes(list.reduce((s, i) => s + i.sizeBytes, 0))}</b></div>
+        <div class="kind-head"><h2>${k.title}</h2>${k.all ? '<button class="mgr-select" id="cr-all">Select All</button>' : ''}<b>${k.plain ? list.length : fmtBytes(list.reduce((s, i) => s + i.sizeBytes, 0))}</b></div>
         <p>${k.text}</p>
         <div class="list-card">${list.map(row).join('')}</div>
       </section>` : '';
   }).join('');
-  const empty = cr.data.ok
+  const empty = cr.data.ok && cr.data.blocked
+    ? `<div class="blank">${MODS.tile(cr.icon, 52)}<b>LcinoCare could not look everywhere</b><span>macOS keeps some of these folders closed. Allow LcinoCare under Full Disk Access, then quit and reopen it.</span><button class="btn2" data-open-fda>Open Settings</button></div>`
+    : cr.data.ok
     ? `<div class="blank">${MODS.tile('shield', 52)}<b>Nothing to clean</b><span>${esc(cr.empty)}</span></div>`
     : `<div class="blank">${MODS.tile(cr.icon, 52)}<b>Could not check</b><span>The search stopped unexpectedly. Try Rescan.</span></div>`;
   const limits = [
     cr.data.elsewhere ? 'Your backups are kept on another drive, so they do not use space on this Mac.' : '',
-    cr.data.blocked ? 'macOS did not let LcinoCare open some of your folders, so this list may be incomplete.' : '',
+    cr.data.blocked && items.length ? 'macOS did not let LcinoCare open some of your folders, so this list may be incomplete. Allow it under Full Disk Access to see the rest.' : '',
     cr.data.complete === false ? 'Your home folder is very large, so only part of it was searched.' : ''
   ].filter(Boolean).join(' ');
   const total = items.filter((i) => i.files.length).reduce((s, i) => s + i.sizeBytes, 0);

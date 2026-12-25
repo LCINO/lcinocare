@@ -71,9 +71,13 @@ const HOME_BLOCK_PREFIXES = [
   'Library/Application Support/SyncServices'
 ].map((p) => p.toLowerCase());
 
-// The one opening in Library/Containers: folders inside Safari's own cache
-// folder. The cache folder itself and the rest of the container stay locked.
-const SAFARI_CACHES = 'library/containers/com.apple.safari/data/library/caches/';
+// The two openings in Library/Containers: folders inside Safari's own cache
+// folder, and the copies Mail makes of attachments you open. Those two folders
+// themselves and the rest of the containers stay locked.
+const CONTAINER_OPENINGS = [
+  'library/containers/com.apple.safari/data/library/caches/',
+  'library/containers/com.apple.mail/data/library/mail downloads/'
+];
 
 // Any path segment matching these is protected, wherever it sits: version
 // control internals and media libraries whose insides must stay intact.
@@ -136,7 +140,7 @@ function isProtectedLocation(p) {
   if (!isUnderHome(abs)) return true;
   const rel = path.relative(HOME_REAL, abs).toLowerCase();
   if (HOME_BLOCK_EXACT.includes(rel)) return true;
-  if (!rel.startsWith(SAFARI_CACHES) && HOME_BLOCK_PREFIXES.some((pre) => rel === pre || rel.startsWith(pre + path.sep))) return true;
+  if (!CONTAINER_OPENINGS.some((o) => rel.startsWith(o)) && HOME_BLOCK_PREFIXES.some((pre) => rel === pre || rel.startsWith(pre + path.sep))) return true;
   return rel.split(path.sep).some((seg) => SEGMENT_BLOCK.some((test) => test(seg)));
 }
 

@@ -42,6 +42,8 @@ contextBridge.exposeInMainWorld('lcino', {
   listApps: () => ipcRenderer.invoke('apps:list'),
   appsUsage: () => ipcRenderer.invoke('apps:usage'),
   pluginsScan: () => ipcRenderer.invoke('plugins:scan'),
+  browsersScan: () => ipcRenderer.invoke('browsers:scan'),
+  emailScan: () => ipcRenderer.invoke('email:scan'),
   inspectApp: (appPath) => ipcRenderer.invoke('apps:inspect', appPath),
   uninstallApp: (payload) => ipcRenderer.invoke('apps:uninstall', payload),
   leftoversScan: () => ipcRenderer.invoke('leftovers:scan'),

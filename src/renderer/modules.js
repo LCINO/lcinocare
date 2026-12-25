@@ -30,6 +30,7 @@
     trash: '<path d="M5.5 7h13M10 7V5.2A1.2 1.2 0 0 1 11.2 4h1.6A1.2 1.2 0 0 1 14 5.2V7m3.5 0l-.8 11.2a2 2 0 0 1-2 1.8H9.3a2 2 0 0 1-2-1.8L6.5 7" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>',
     files: '<path d="M13.6 3.5H8a2.4 2.4 0 0 0-2.4 2.4v12.2A2.4 2.4 0 0 0 8 20.5h8a2.4 2.4 0 0 0 2.4-2.4V8.3z" fill="none" stroke="#fff" stroke-width="1.9" stroke-linejoin="round"/><path d="M13.6 3.5v4.8h4.8" fill="none" stroke="#fff" stroke-width="1.9" stroke-linejoin="round"/>',
     duplicates: '<rect x="8.5" y="8.5" width="11" height="11" rx="2.6" fill="none" stroke="#fff" stroke-width="1.9"/><path d="M15.5 4.5h-8a3 3 0 0 0-3 3v8" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/>',
+    globe: '<circle cx="12" cy="12" r="8.4" fill="none" stroke="#fff" stroke-width="1.9"/><path d="M3.8 12h16.4M12 3.6c2.600 2.400 3.700 5.200 3.700 8.400s-1.100 6-3.700 8.400c-2.600-2.400-3.700-5.200-3.700-8.400s1.100-6 3.700-8.400z" fill="none" stroke="#fff" stroke-width="1.7" stroke-linejoin="round"/>',
     mail: '<path d="M4 6h16v12H4zM4.500 7L12 13l7.500-6" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
     shield: '<path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6zM9 12l2 2 4-4" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
     screen: '<rect x="3.500" y="4.500" width="17" height="12" rx="2" fill="none" stroke="#fff" stroke-width="1.9"/><path d="M9 20h6M8 12.500l4.500-4.500M12 13l2.500-2.500" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/>',
@@ -65,7 +66,7 @@
       scanTo: 'cleanup-manager',
       rows: [
         { icon: 'trash', label: 'System Junk', view: 'cleanup-manager' },
-        { icon: 'mail', label: 'Mail Attachments', view: 'cleanup-manager', pane: 'mail' },
+        { icon: 'mail', label: 'Email Cleanup', view: 'email-tool' },
         { icon: 'trash', label: 'Trash Bins', view: 'cleanup-manager', pane: 'trash' }
       ]
     },
@@ -77,6 +78,7 @@
       rows: [
         { icon: 'shield', label: 'Security Status', sub: 'XProtect, FileVault, Firewall — the real state', view: 'security-status' },
         { icon: 'shield', label: 'Safety Blocklist', sub: 'System zones that can never be touched', view: 'protected' },
+        { icon: 'globe', label: 'Browser Care', sub: 'Caches and extensions of every browser', view: 'browsers-tool' },
         { icon: 'protected', label: 'Privacy Items', sub: 'History, cookies and storage left by browsers', view: 'privacy-tool' },
         { icon: 'trash', label: 'Trash-Only Deletion', sub: 'Nothing is erased without a second confirm', view: 'protected' },
         { icon: 'login', label: 'App Quit Checks', sub: 'Apps quit gracefully before any cleanup', view: 'protected' }
@@ -195,7 +197,8 @@
     { icon: 'guard', label: 'Startup Guard', desc: 'Get told when an app makes itself start with your Mac.', view: 'guard' },
     { icon: 'login', label: 'Login Items', desc: 'Manage apps that open automatically when you start your Mac.', view: 'perf-manager', pane: 'login' },
     { icon: 'tools', label: 'Background Items', desc: 'Manage background apps and processes running on your Mac.', view: 'perf-manager', pane: 'background' },
-    { icon: 'mail', label: 'Mail Attachments', desc: 'Remove locally stored email attachments to free space.', view: 'cleanup-manager', pane: 'mail' },
+    { icon: 'mail', label: 'Email Cleanup', desc: 'Remove the copies Mail keeps of attachments you opened.', view: 'email-tool' },
+    { icon: 'globe', label: 'Browser Care', desc: 'Caches and extensions of every browser, in one place.', view: 'browsers-tool' },
     { icon: 'trash', label: 'Trash Bins', desc: 'Empty the Trash of this Mac and of every connected drive.', view: 'cleanup-manager', pane: 'trash' },
     { icon: 'tm', label: 'Time Machine Snapshots', desc: 'Review and purge local Time Machine snapshots.', action: 'snapshots' },
     { icon: 'speed', label: 'Maintenance Tasks', desc: 'Flush DNS, free RAM, reindex Spotlight, speed up Mail and more.', view: 'perf-manager', pane: 'maintenance' },
