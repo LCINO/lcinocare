@@ -168,6 +168,18 @@ window.lcino = {
   trashEmpty: () => Promise.resolve({ ok: true }),
   health: () => new Promise((r) => setTimeout(() => r(MOCK_HEALTH), 120)),
   findDuplicates: () => Promise.resolve({ groups: [], wastedBytes: 0 }),
+  timeline: () => {
+    const now = Date.now();
+    const day = (ago) => { const d = new Date(now - ago * 86400000); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+    const n = window.MOCK_NEW_TL ? 1 : 130;
+    const wave = (i, k) => (i * k) % 13;
+    const days = Array.from({ length: n }, (_, i) => ({ day: day(n - 1 - i), total: 228 * GB, free: (62 - (i % 60) * 0.7 + wave(i, 7) * 0.25) * GB, hot: 48 + wave(i, 5) * 2.4 + (i % 31 === 9 ? 27 : 0), slow: i % 31 === 9, os: i < 100 ? '27.2' : '27.3' }));
+    const writes = days.slice(1).map((d, i) => ({ day: d.day, bytes: (18 + wave(i, 11) * 4) * GB }));
+    const events = window.MOCK_NEW_TL ? [] : [
+      { at: now - 9 * 86400000, kind: 'clean', count: 214, bytes: 24.2 * GB }, { at: now - 9 * 86400000 + 60000, kind: 'trash', count: 0, bytes: 0 }, { at: now - 16 * 86400000, kind: 'uninstall', count: 1, bytes: 3.1 * GB },
+      { at: now - 21 * 86400000, kind: 'organize', count: 48, bytes: 0 }, { at: now - 29 * 86400000, kind: 'macos', from: '27.2', to: '27.3', count: 1, bytes: 0 }, { at: now - 69 * 86400000, kind: 'clean', count: 96, bytes: 17.5 * GB }];
+    return Promise.resolve({ ok: true, now, days, daysToFull: window.MOCK_NEW_TL ? null : 26, wear: days.map((d, i) => ({ day: d.day, usedPct: i < 80 ? 2 : 3, written: 1e13 + i })), writes: window.MOCK_NEW_TL ? [] : writes, battery: [], events });
+  },
   heatStatus: () => {
     const at = Date.now();
     const mode = window.MOCK_HEAT;

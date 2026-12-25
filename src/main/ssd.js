@@ -39,9 +39,9 @@ const log = async () => parseLog(await native('ssd-health'));
 
 const dayMs = (day) => { const [y, m, d] = day.split('-').map(Number); return Date.UTC(y, m - 1, d); };
 
-// What was written on each of the last 30 days. Days without a note share
+// What was written on each of the last days. Days without a note share
 // the amount found after them equally.
-function perDay(history) {
+function perDay(history, limit = 30) {
   const out = [];
   for (let i = 1; i < history.length; i++) {
     const days = Math.round((dayMs(history[i].day) - dayMs(history[i - 1].day)) / DAY);
@@ -49,7 +49,7 @@ function perDay(history) {
     if (days < 1 || bytes < 0) continue; // the drive was replaced
     for (let d = days - 1; d >= 0; d--) out.push({ day: new Date(dayMs(history[i].day) - d * DAY).toISOString().slice(0, 10), bytes: bytes / days });
   }
-  return out.slice(-30);
+  return out.slice(-limit);
 }
 
 // How many years at least, at the pace of the noted days. The drive reports
@@ -89,10 +89,12 @@ function advise(s, disk, years = null) {
   return out;
 }
 
+const readHistory = (dir) => daily.read(dir, FILE, (h) => h.written > 0);
+
 async function status(dir, now = Date.now()) {
   const [s, disk] = await Promise.all([log(), health.disk().catch(() => null)]);
   if (!s) return { ok: false };
-  const history = daily.note(dir, FILE, daily.read(dir, FILE, (h) => h.written > 0), { written: s.written, usedPct: s.usedPct }, now);
+  const history = daily.note(dir, FILE, readHistory(dir), { written: s.written, usedPct: s.usedPct }, now);
   const days = perDay(history);
   return { ok: true, ...s, days, since: history[0].day, advice: advise(s, disk, yearsLeft(s, days)) };
 }
@@ -116,4 +118,4 @@ async function writes() {
   return { ok: !!out, apps: writesByApp(out, procs) };
 }
 
-module.exports = { status, writes, log, parseLog, perDay, yearsLeft, advise, writesByApp };
+module.exports = { status, writes, log, readHistory, parseLog, perDay, yearsLeft, advise, writesByApp };

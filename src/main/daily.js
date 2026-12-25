@@ -13,6 +13,9 @@ const dayOf = (ms) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
+// midnight at the start of a noted day
+const dayMs = (day) => { const [y, m, d] = day.split('-').map(Number); return new Date(y, m - 1, d).getTime(); };
+
 function read(dir, file, valid) {
   try {
     const list = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'));
@@ -35,4 +38,4 @@ function note(dir, file, list, values, now = Date.now()) {
   return next;
 }
 
-module.exports = { read, note };
+module.exports = { read, note, dayOf, dayMs };

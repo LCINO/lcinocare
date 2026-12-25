@@ -29,6 +29,7 @@ contextBridge.exposeInMainWorld('lcino', {
   ssdStatus: () => ipcRenderer.invoke('ssd:status'),
   ssdWrites: () => ipcRenderer.invoke('ssd:writes'),
   heatStatus: () => ipcRenderer.invoke('heat:status'),
+  timeline: () => ipcRenderer.invoke('timeline:get'),
   listProcesses: () => ipcRenderer.invoke('processes:list'),
   quitProcesses: (pids) => ipcRenderer.invoke('processes:quit', pids),
 

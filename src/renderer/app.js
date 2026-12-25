@@ -124,7 +124,7 @@ const MODULE_PARENT = {
   spacelens: 'spacelens', bubble: 'spacelens',
   cloud: 'cloud',
   tools: 'tools', 'downloads-tool': 'tools',
-  activity: 'activity', checkup: 'activity', dashboard: 'activity', history: 'activity'
+  activity: 'activity', timeline: 'activity', checkup: 'activity', dashboard: 'activity', history: 'activity'
 };
 
 // Pages that belong together share one row of tabs.
@@ -145,6 +145,7 @@ const VIEWS = {
   tools: { title: 'My Tools', render: renderTools, section: 'view-land-tools', landing: true },
   activity: { title: 'My Activity', render: renderActivity, section: 'view-land-activity', landing: true },
   checkup: { title: 'Checkup Report', render: renderCheckup, head: { icon: 'activity', desc: 'Storage, battery, memory, security and backup on one page.' } },
+  timeline: { title: 'Health Timeline', render: renderTimeline, paged: true },
   dashboard: { title: 'Dashboard', render: renderDashboard, head: { icon: 'speed', desc: 'How your Mac is doing right now.' } },
   clean: { title: 'Smart Clean', render: renderClean, head: { icon: 'cleanup', desc: 'Everything the last scan found, in one list.' } },
   'cleanup-manager': { title: 'Cleanup', render: renderCleanupManager, paged: true },
@@ -1510,6 +1511,17 @@ async function renderActivity() {
 
       <div class="act-card act-schedule">
         <div class="as-head">
+          <span class="act-cta-ico">${MODS.glyph('timeline', 20, '#fff')}</span>
+          <div>
+            <div class="as-title">Health Timeline</div>
+            <div class="as-sub">Free space, heat, SSD wear and everything you cleaned, over weeks and months.</div>
+          </div>
+          <button class="act-go act-checkup" data-act-go="timeline">Open Timeline</button>
+        </div>
+      </div>
+
+      <div class="act-card act-schedule">
+        <div class="as-head">
           <span class="act-cta-ico">${MODS.glyph('tm', 20, '#fff')}</span>
           <div>
             <div class="as-title">Care Schedule</div>
@@ -1540,10 +1552,7 @@ async function renderActivity() {
         ${hist.length ? hist.slice(0, 6).map((h) => `
           <div class="act-row">
             <span class="act-dot ${h.kind === 'clean' ? 'clean' : h.kind === 'trash' ? 'trash' : 'app'}"></span>
-            <span class="act-text">${h.kind === 'clean' ? `Moved ${h.count} item${h.count === 1 ? '' : 's'} to Trash`
-              : h.kind === 'trash' ? 'Emptied the Trash'
-              : h.kind === 'uninstall' ? `Uninstalled ${h.count} app${h.count === 1 ? '' : 's'}`
-              : FT_KINDS[h.kind] ? FT_KINDS[h.kind].text(h.count) : esc(h.kind)}</span>
+            <span class="act-text">${esc(activityText(h))}</span>
             <span class="act-when">${fmtDate(Date.parse(h.at))}</span>
             ${h.freedBytes ? `<span class="act-size">${fmtBytes(h.freedBytes)}</span>` : ''}
           </div>`).join('')
@@ -3401,33 +3410,43 @@ function batteryArt(b) {
 const dayMs = (day) => { const [y, m, d] = day.split('-').map(Number); return new Date(y, m - 1, d).getTime(); };
 const dayText = (day) => new Date(dayMs(day)).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
+// One line over time, used by Battery Therapy, Heat Check and Health Timeline.
+// points: [{ at, v, tip }]; a pause longer than `gap` breaks the line; `bands`
+// are shaded stretches [from, to]; `marks` are moments [{ at, tip }].
+function lineChart({ points, low, high, tick, when, aria, gap = Infinity, bands = [], marks = [], from = points[0].at, to = points.at(-1).at }) {
+  const W = 900, H = 170, L = 52, R = 18, T = 14, B = 28;
+  const x = (at) => +(L + ((at - from) / Math.max(1, to - from)) * (W - L - R)).toFixed(1);
+  const y = (v) => +(T + ((high - Math.min(high, Math.max(low, v))) / (high - low)) * (H - T - B)).toFixed(1);
+  const runs = [];
+  points.forEach((p, i) => { if (!i || p.at - points[i - 1].at > gap) runs.push([]); runs.at(-1).push(`${x(p.at)},${y(p.v)}`); });
+  const dot = (p) => { const [cx, cy] = p.split(','); return `<circle class="t-dot" cx="${cx}" cy="${cy}" r="4"/>`; };
+  return `
+    <div class="list-card trend">
+      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(aria)}">
+        ${bands.map(([a, b]) => `<rect class="t-slow" x="${x(a) - 3}" y="${T}" width="${(x(b) - x(a) + 6).toFixed(1)}" height="${H - T - B}" rx="3"/>`).join('')}
+        ${[high, (high + low) / 2, low].map((v) => `<path class="t-grid" d="M${L} ${y(v)}H${W - R}"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${tick(v)}</text>`).join('')}
+        ${runs.map((r) => (r.length > 1 ? `<path class="t-area" d="M${r.join('L')}V${H - B}H${r[0].split(',')[0]}Z"/><path class="t-line" pathLength="1" d="M${r.join('L')}"/>` : '')).join('')}
+        ${points.length <= 40 ? runs.flat().map(dot).join('') : runs.filter((r) => r.length === 1).flat().map(dot).join('')}
+        ${points.length <= 400 ? points.map((p) => `<circle class="t-hit" cx="${x(p.at)}" cy="${y(p.v)}" r="9"><title>${esc(p.tip)}</title></circle>`).join('') : ''}
+        ${marks.map((m) => `<g class="t-mark"><path d="M${x(m.at)} ${T}V${H - B}"/><circle cx="${x(m.at)}" cy="${T}" r="6"/><title>${esc(m.tip)}</title></g>`).join('')}
+        <text x="${L}" y="${H - 6}">${when(from)}</text><text x="${W - R}" y="${H - 6}" text-anchor="end">${when(to)}</text>
+      </svg>
+    </div>`;
+}
+
 function batteryTrend(history) {
-  const head = '<div class="kind-head"><h2>Health over time</h2></div>';
+  const head = '<div class="kind-head"><h2>Battery health over time</h2></div>';
   if (history.length < 2) {
     return `<section class="kind">${head}<p>${history.length ? `First reading noted: ${history[0].capacityPct}%. ` : ''}LcinoCare notes the battery's health once a day. The line starts here after the second day, and becomes useful after a few weeks.</p></section>`;
   }
-  const W = 900, H = 170, L = 44, R = 18, T = 14, B = 28;
   const first = history[0], last = history.at(-1);
-  const t0 = dayMs(first.day), t1 = dayMs(last.day);
   const low = Math.max(0, Math.floor((Math.min(...history.map((h) => h.capacityPct)) - 1) / 10) * 10);
-  const x = (h) => L + ((dayMs(h.day) - t0) / (t1 - t0)) * (W - L - R);
-  const y = (v) => T + ((100 - v) / (100 - low)) * (H - T - B);
-  const pts = history.map((h) => `${x(h).toFixed(1)},${y(h.capacityPct).toFixed(1)}`);
   const diff = last.capacityPct - first.capacityPct;
   const step = Math.abs(diff) === 1 ? 'point' : 'points';
   const text = diff < 0 ? `Down ${-diff} ${step} since ${dayText(first.day)}.` : diff > 0 ? `Up ${diff} ${step} since ${dayText(first.day)}. macOS corrects this number now and then.` : `No change since ${dayText(first.day)}.`;
   return `
     <section class="kind">${head}<p>${text}</p>
-      <div class="list-card trend">
-        <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Battery health from ${first.capacityPct}% on ${dayText(first.day)} to ${last.capacityPct}% on ${dayText(last.day)}">
-          ${[100, (100 + low) / 2, low].map((v) => `<path class="t-grid" d="M${L} ${y(v)}H${W - R}"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v}%</text>`).join('')}
-          <path class="t-area" d="M${pts[0]}L${pts.join('L')}V${H - B}H${L}Z"/>
-          <path class="t-line" pathLength="1" d="M${pts.join('L')}"/>
-          ${history.length <= 40 ? history.map((h) => `<circle class="t-dot" cx="${x(h).toFixed(1)}" cy="${y(h.capacityPct).toFixed(1)}" r="4"/>`).join('') : ''}
-          ${history.length <= 400 ? history.map((h) => `<circle class="t-hit" cx="${x(h).toFixed(1)}" cy="${y(h.capacityPct).toFixed(1)}" r="11"><title>${dayText(h.day)}: ${h.capacityPct}%${h.cycles != null ? `, ${h.cycles} cycles` : ''}</title></circle>`).join('') : ''}
-          <text x="${L}" y="${H - 6}">${dayText(first.day)}</text><text x="${W - R}" y="${H - 6}" text-anchor="end">${dayText(last.day)}</text>
-        </svg>
-      </div>
+      ${lineChart({ points: history.map((h) => ({ at: dayMs(h.day), v: h.capacityPct, tip: `${dayText(h.day)}: ${h.capacityPct}%${h.cycles != null ? `, ${h.cycles} cycles` : ''}` })), low, high: 100, tick: (v) => `${v}%`, when: (ms) => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }), aria: `Battery health from ${first.capacityPct}% on ${dayText(first.day)} to ${last.capacityPct}% on ${dayText(last.day)}` })}
     </section>`;
 }
 
@@ -3548,19 +3567,23 @@ function chipArt(left) {
 }
 
 function dailyWrites(days, since) {
-  const head = '<div class="kind-head"><h2>Written each day</h2></div>';
+  const head = '<div class="kind-head"><h2>Written to the SSD each day</h2></div>';
   if (!days.length) {
     return `<section class="kind">${head}<p>LcinoCare started counting on ${dayText(since)}. The first bar appears tomorrow. After a week you also see how many years the drive lasts at your pace.</p></section>`;
   }
-  const max = Math.max(...days.map((d) => d.bytes), 1);
   const avg = days.reduce((s, d) => s + d.bytes, 0) / days.length;
+  const most = Math.max(...days.map((d) => d.bytes));
+  // over three months a bar stands for a week, or they get too thin to read
+  const bars = days.length <= 92 ? days : Array.from({ length: Math.ceil(days.length / 7) }, (_, i) => days.slice(i * 7, i * 7 + 7))
+    .map((w) => ({ day: w[0].day, week: true, bytes: w.reduce((s, d) => s + d.bytes, 0) / w.length }));
+  const max = Math.max(...bars.map((d) => d.bytes), 1);
   return `
     <section class="kind">${head}<p>${days.length > 1 ? `${fmtBytes(avg)} a day on average.` : `${fmtBytes(avg)} on ${dayText(days[0].day)}.`}</p>
       <div class="list-card day-bars">
-        <div class="db-plot" role="img" aria-label="Between ${fmtBytes(Math.min(...days.map((d) => d.bytes)))} and ${fmtBytes(max)} written a day">
-          ${days.map((d) => `<span title="${dayText(d.day)}: ${fmtBytes(d.bytes)}"><i style="height:${Math.max(2, (d.bytes / max) * 100)}%"></i></span>`).join('')}
+        <div class="db-plot" role="img" aria-label="Between ${fmtBytes(Math.min(...days.map((d) => d.bytes)))} and ${fmtBytes(most)} written a day" style="gap:${bars.length > 45 ? 2 : 5}px">
+          ${bars.map((d) => `<span title="${d.week ? 'Week of ' : ''}${dayText(d.day)}: ${fmtBytes(d.bytes)}${d.week ? ' a day' : ''}"><i style="height:${Math.max(2, (d.bytes / max) * 100)}%"></i></span>`).join('')}
         </div>
-        <div class="db-axis"><span>${dayText(days[0].day)}</span>${days.length > 1 ? `<span>most in a day: ${fmtBytes(max)}</span><span>${dayText(days.at(-1).day)}</span>` : ''}</div>
+        <div class="db-axis"><span>${dayText(days[0].day)}</span>${days.length > 1 ? `<span>most in a day: ${fmtBytes(most)}</span><span>${dayText(days.at(-1).day)}</span>` : ''}</div>
       </div>
     </section>`;
 }
@@ -3635,31 +3658,16 @@ function heatDay(s) {
   if (s.chip === null && !all.length) return '';
   const head = '<div class="kind-head"><h2>Last 24 hours</h2></div>';
   if (all.length < 3) return `<section class="kind">${head}<p>LcinoCare notes the temperature every 5 minutes while it is open or in the menu bar. The line appears in about 10 minutes.</p></section>`;
-  const W = 900, H = 170, L = 44, R = 18, T = 14, B = 28;
-  const t0 = all[0].at, t1 = all.at(-1).at;
   const high = Math.max(80, Math.ceil(Math.max(...all.map((h) => h.chip)) / 20) * 20);
-  const x = (at) => L + ((at - t0) / Math.max(1, t1 - t0)) * (W - L - R);
-  const y = (v) => T + ((high - Math.max(20, v)) / (high - 20)) * (H - T - B);
-  // a pause of over 12 minutes means the Mac slept or LcinoCare was closed
-  const runs = [];
-  all.forEach((h, i) => { if (!i || h.at - all[i - 1].at > 12 * 60000) runs.push([]); runs.at(-1).push(h); });
+  const GAP = 12 * 60000; // a longer pause: the Mac slept or LcinoCare was closed
   const slowRuns = [];
-  all.forEach((h, i) => { if (!h.slowed) return; if (!i || !all[i - 1].slowed || h.at - all[i - 1].at > 12 * 60000) slowRuns.push([h.at, h.at]); slowRuns.at(-1)[1] = h.at; });
-  const p = (h) => `${x(h.at).toFixed(1)},${y(h.chip).toFixed(1)}`;
+  all.forEach((h, i) => { if (!h.slowed) return; if (!i || !all[i - 1].slowed || h.at - all[i - 1].at > GAP) slowRuns.push([h.at, h.at]); slowRuns.at(-1)[1] = h.at; });
   const slow = all.filter((h) => h.slowed);
   const peak = all.reduce((a, b) => (b.chip > a.chip ? b : a));
   const slowText = slow.length ? ` Heat slowed the Mac down in ${slow.length} of ${all.length} readings, last at ${clock(slow.at(-1).at)}.` : ' Heat did not slow the Mac down in any reading.';
   return `
     <section class="kind">${head}<p>Hottest: ${Math.round(peak.chip)}°C at ${clock(peak.at)}.${slowText}</p>
-      <div class="list-card trend">
-        <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Chip temperature from ${clock(t0)} to ${clock(t1)}">
-          ${slowRuns.map(([a, b]) => `<rect class="t-slow" x="${(x(a) - 3).toFixed(1)}" y="${T}" width="${(x(b) - x(a) + 6).toFixed(1)}" height="${H - T - B}" rx="3"/>`).join('')}
-          ${[high, (high + 20) / 2, 20].map((v) => `<path class="t-grid" d="M${L} ${y(v)}H${W - R}"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v}°</text>`).join('')}
-          ${runs.map((r) => (r.length > 1 ? `<path class="t-area" d="M${p(r[0])}L${r.map(p).join('L')}V${H - B}H${x(r[0].at).toFixed(1)}Z"/><path class="t-line" pathLength="1" d="M${r.map(p).join('L')}"/>` : `<circle class="t-dot" cx="${x(r[0].at).toFixed(1)}" cy="${y(r[0].chip).toFixed(1)}" r="3"/>`)).join('')}
-          ${all.map((h) => `<circle class="t-hit" cx="${x(h.at).toFixed(1)}" cy="${y(h.chip).toFixed(1)}" r="8"><title>${clock(h.at)}: ${Math.round(h.chip)}°C${h.slowed ? ', slowed by heat' : ''}</title></circle>`).join('')}
-          <text x="${L}" y="${H - 6}">${clock(t0)}</text><text x="${W - R}" y="${H - 6}" text-anchor="end">${clock(t1)}</text>
-        </svg>
-      </div>
+      ${lineChart({ points: all.map((h) => ({ at: h.at, v: h.chip, tip: `${clock(h.at)}: ${Math.round(h.chip)}°C${h.slowed ? ', slowed by heat' : ''}` })), low: 20, high, tick: (v) => `${v}°`, when: clock, gap: GAP, bands: slowRuns, aria: `Chip temperature from ${clock(all[0].at)} to ${clock(all.at(-1).at)}` })}
     </section>`;
 }
 
@@ -3723,6 +3731,104 @@ async function renderHeat() {
   };
   state.heatTimer = setInterval(tick, 3000);
   apps();
+}
+
+// ── Health Timeline ───────────────────────────────────────────────────────
+
+const TL_HEAD = { icon: 'timeline', title: 'Health Timeline', desc: 'How your Mac changes over weeks and months.' };
+const TL_RANGES = [[30, '30 days'], [90, '3 months'], [365, '1 year']];
+const tl = { data: null, range: 30, run: 0 };
+
+const activityText = (h) => (h.kind === 'clean' ? `Moved ${h.count} item${h.count === 1 ? '' : 's'} to Trash`
+  : h.kind === 'trash' ? 'Emptied the Trash'
+    : h.kind === 'uninstall' ? `Uninstalled ${h.count} app${h.count === 1 ? '' : 's'}`
+      : h.kind === 'macos' ? `Updated macOS from ${h.from} to ${h.to}`
+        : FT_KINDS[h.kind] ? FT_KINDS[h.kind].text(h.count) : h.kind);
+const activityIcon = (h) => ({ clean: 'cleanup', trash: 'trash', uninstall: 'applications', macos: 'smart' }[h.kind] || (FT_KINDS[h.kind] ? 'filetherapy' : 'activity'));
+
+const inDays = (n) => (n < 14 ? `${n} day${n === 1 ? '' : 's'}` : n < 60 ? `${Math.round(n / 7)} weeks` : `${Math.round(n / 30)} months`);
+
+function drawTimeline() {
+  const view = $('#view-timeline');
+  const d = tl.data;
+  const start = d.now - tl.range * 86400000;
+  const within = (list) => list.filter((x) => dayMs(x.day) >= start);
+  const days = within(d.days), wear = within(d.wear), writes = within(d.writes), battery = within(d.battery);
+  const events = d.events.filter((e) => e.at >= start);
+  const last = days.at(-1);
+  const signed = (b) => `${b < 0 ? '−' : '+'}${fmtBytes(Math.abs(b))}`;
+  const change = days.length > 1 ? last.free - days[0].free : null;
+  const cleaned = events.reduce((s, e) => s + e.bytes, 0);
+  const hot = days.filter((x) => x.hot);
+  const peak = hot.length ? hot.reduce((a, b) => (b.hot > a.hot ? b : a)) : null;
+  const slow = days.filter((x) => x.slow).length;
+  const worn = wear.at(-1);
+  const wornBy = wear.length > 1 ? worn.usedPct - wear[0].usedPct : 0;
+
+  const cards = [
+    ['Free space', fmtBytes(last.free), change === null ? `of ${fmtBytes(last.total)}` : Math.abs(change) < 104857600 ? 'About the same as before' : `${signed(change)} since ${dayText(days[0].day)}`],
+    ['Cleaned', cleaned ? fmtBytes(cleaned) : 'Nothing yet', 'moved to the Trash by LcinoCare'],
+    ['Hottest', peak ? `${Math.round(peak.hot)}°C` : 'Not noted yet', peak ? `on ${dayText(peak.day)}${slow ? `. Slowed by heat on ${slow} day${slow === 1 ? '' : 's'}` : ''}` : 'comes in while LcinoCare runs'],
+    worn ? ['SSD wear', `${worn.usedPct}% used`, wornBy > 0 ? `${wornBy} point${wornBy === 1 ? '' : 's'} more than on ${dayText(wear[0].day)}` : wear.length > 1 ? `No change since ${dayText(wear[0].day)}` : `First noted on ${dayText(worn.day)}`] : null
+  ].filter(Boolean);
+
+  // too short to draw: say it once instead of under every heading
+  let charts = `<section class="kind"><div class="kind-head"><h2>Lines over time</h2></div><p>LcinoCare notes your free space, heat and SSD wear once a day. It started on ${dayText(d.days[0].day)}, so the first lines appear tomorrow.</p></section>`;
+  if (days.length > 1) {
+    const G = 1073741824;
+    const top = Math.max(...days.map((x) => x.free)) / G;
+    const step = [5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000].find((s) => s * 2 >= top * 1.05) || Math.ceil(top);
+    const from = dayMs(days[0].day), to = dayMs(last.day);
+    const at = (x) => dayMs(x.day);
+    const when = (ms) => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    const gap = 4 * 86400000;
+    const cleanups = events.filter((e) => e.bytes >= 104857600 && e.at >= from && e.at < to + 86400000);
+    const full = d.daysToFull !== null
+      ? `<b class="tl-warn">At this pace the disk is full in about ${inDays(d.daysToFull)}.</b> `
+      : '';
+    charts = `
+      <section class="kind"><div class="kind-head"><h2>Free space</h2></div><p>${full}${cleanups.length ? 'The marks show when you cleaned up.' : full ? '' : 'Room left on your Mac, noted once a day.'}</p>
+        ${lineChart({ points: days.map((x) => ({ at: at(x), v: x.free / G, tip: `${dayText(x.day)}: ${fmtBytes(x.free)} free` })), low: 0, high: step * 2, tick: (v) => `${v} GB`, when, gap, aria: `Free space from ${fmtBytes(days[0].free)} to ${fmtBytes(last.free)}`, marks: cleanups.map((e) => ({ at: Math.min(to, e.at), tip: `${when(e.at)}: ${activityText(e)}, ${fmtBytes(e.bytes)}` })) })}
+      </section>
+      ${hot.length > 1 ? `<section class="kind"><div class="kind-head"><h2>Hottest moment of each day</h2></div>
+        ${lineChart({ points: hot.map((x) => ({ at: at(x), v: x.hot, tip: `${dayText(x.day)}: ${Math.round(x.hot)}°C${x.slow ? ', slowed by heat' : ''}` })), low: 20, high: peak.hot > 100 ? 120 : 100, tick: (v) => `${v}°`, when, gap, from, to, aria: `Between ${Math.round(Math.min(...hot.map((x) => x.hot)))} and ${Math.round(peak.hot)} degrees`, bands: hot.filter((x) => x.slow).map((x) => [at(x), at(x)]) })}
+      </section>` : ''}
+      ${writes.length ? dailyWrites(writes, wear[0].day) : ''}
+      ${battery.length > 1 ? batteryTrend(battery) : ''}`;
+  }
+
+  view.innerHTML = toolPage({
+    head: { ...TL_HEAD, disc: 0 },
+    body: `
+      <div class="chips" role="group" aria-label="Time span">${TL_RANGES.map(([n, label]) => `<button class="chip-btn" data-tl="${n}" aria-pressed="${n === tl.range}">${label}</button>`).join('')}</div>
+      <div class="list-card totals t${cards.length}">${cards.map(([k, v, s]) => `<div><em>${k}</em><b>${esc(v)}</b><span>${esc(s)}</span></div>`).join('')}</div>
+      ${charts}
+      <section class="kind"><div class="kind-head"><h2>What happened</h2></div>
+        ${events.length ? listCard(events.slice(0, 40).map((e) => `
+          <div class="list-row">
+            ${MODS.tile(activityIcon(e), 34)}
+            <div class="lr-text"><b>${esc(activityText(e))}</b><span>${new Date(e.at).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</span></div>
+            ${e.bytes ? `<span class="lr-size">${fmtBytes(e.bytes)}</span>` : ''}
+          </div>`).join('')) : `<p>Nothing in this time. Cleanups, uninstalled apps, File Therapy and macOS updates show up here.</p>`}
+      </section>`,
+    info: 'Kept on this Mac only', note: 'One small note a day, for up to three years.',
+    button: '<button class="mgr-done" id="tl-checkup">Run Checkup</button>'
+  });
+  $('#tl-checkup').onclick = () => showView('checkup');
+  view.querySelectorAll('[data-tl]').forEach((b) => b.onclick = () => { tl.range = +b.dataset.tl; keepScroll(view, drawTimeline); });
+}
+
+async function renderTimeline() {
+  const run = ++tl.run;
+  $('#view-timeline').innerHTML = toolWait('', { ...TL_HEAD, disc: 0 }, 'Reading the notes…');
+  const data = await window.lcino.timeline().catch(() => null);
+  if (run !== tl.run || currentView !== 'timeline') return;
+  if (!data || !data.ok) {
+    $('#view-timeline').innerHTML = toolPage({ head: { ...TL_HEAD, disc: 0 }, body: toolBlank('The notes could not be read', 'Open this page again to retry.') });
+    return;
+  }
+  tl.data = data;
+  drawTimeline();
 }
 
 async function renderProtected() {

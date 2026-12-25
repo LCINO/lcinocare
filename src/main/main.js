@@ -13,6 +13,7 @@ const processesMod = require('./processes');
 const battery = require('./battery');
 const ssd = require('./ssd');
 const heat = require('./heat');
+const timeline = require('./timeline');
 const uninstaller = require('./uninstaller');
 const leftovers = require('./leftovers');
 const startup = require('./startup');
@@ -342,6 +343,7 @@ function wireIpc() {
   ipcMain.handle('ssd:status', () => ssd.status(app.getPath('userData')));
   ipcMain.handle('ssd:writes', () => ssd.writes());
   ipcMain.handle('heat:status', () => heat.status(app.getPath('userData')));
+  ipcMain.handle('timeline:get', () => timeline.get(app.getPath('userData')));
   ipcMain.handle('processes:list', () => processesMod.listTop());
   ipcMain.handle('processes:quit', (_e, pids) => processesMod.quitProcesses(pids));
 
@@ -698,10 +700,11 @@ app.whenReady().then(() => {
   }
 
   showMain();
-  // Note the battery's health and the SSD's wear once a day, so their pages can
-  // show how they change. LcinoCare stays in the menu bar, hence the repeat.
+  // Note the battery's health, the SSD's wear and the free space once a day, so
+  // their pages can show how they change. LcinoCare stays in the menu bar, hence the repeat.
   const dailyNotes = async () => {
     await Promise.allSettled([battery, ssd].map((m) => m.status(app.getPath('userData'))));
+    await timeline.note(app.getPath('userData')).catch(() => null);
     setTimeout(dailyNotes, 6 * 3600 * 1000);
   };
   setTimeout(dailyNotes, 30 * 1000);

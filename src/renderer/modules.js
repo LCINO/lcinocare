@@ -36,6 +36,7 @@
     drive: '<rect x="6.6" y="6.6" width="10.8" height="10.8" rx="2.4" fill="none" stroke="#fff" stroke-width="1.9"/><path d="M9.6 3.4v3M14.4 3.4v3M9.6 17.6v3M14.4 17.6v3M3.4 9.6h3M3.4 14.4h3M17.6 9.6h3M17.6 14.4h3" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>',
     heat: '<path d="M14.2 13.6V5.8a2.2 2.2 0 0 0-4.4 0v7.8a4.2 4.2 0 1 0 4.4 0z" fill="none" stroke="#fff" stroke-width="1.9" stroke-linejoin="round"/><circle cx="12" cy="17" r="1.9" fill="#fff"/><path d="M12 9.4V16" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>',
     fan: '<path d="M12 12c-2.600-2.400-2.800-7.600.6-8.200 3-.4 3.400 4.200-.6 8.200zM12 12c2.400-2.600 7.600-2.800 8.200.6.4 3-4.200 3.400-8.200-.6zM12 12c2.600 2.400 2.800 7.600-.6 8.200-3 .4-3.400-4.200.6-8.200zM12 12c-2.400 2.600-7.600 2.800-8.200-.6-.4-3 4.200-3.400 8.200.6z" fill="none" stroke="#fff" stroke-width="1.7" stroke-linejoin="round"/>',
+    timeline: '<path d="M4 4.500v15h16" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M7.600 14.600l3.600-4 3 2.600 4.800-6" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>',
     speed: '<circle cx="12" cy="12" r="8.4" fill="none" stroke="#fff" stroke-width="1.9"/><path d="M12 12l3.4-3.8" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="1.5" fill="#fff"/>',
     tm: '<circle cx="12" cy="12" r="8.4" fill="none" stroke="#fff" stroke-width="1.9"/><path d="M12 7.4V12l3.2 2.6" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>'
   };
@@ -175,6 +176,7 @@
     { icon: 'battery', label: 'Battery Therapy', desc: 'How worn your battery is, and which apps use the most energy.', view: 'battery' },
     { icon: 'drive', label: 'SSD Health', desc: 'How worn the drive inside your Mac is, and how long it can last.', view: 'ssd' },
     { icon: 'heat', label: 'Heat Check', desc: 'See if your Mac runs hot, and which app is behind it.', view: 'heat' },
+    { icon: 'timeline', label: 'Health Timeline', desc: 'Free space, heat and SSD wear over weeks and months.', view: 'timeline' },
     { icon: 'trash', label: 'System Junk', desc: 'Caches, logs and leftovers that clog up storage.', view: 'cleanup-manager' },
     { icon: 'applications', label: 'Uninstaller', desc: 'Correctly remove apps with all related files.', view: 'apps' },
     { icon: 'duplicates', label: 'Duplicate Finder', desc: 'Remove duplicate files stored in different locations.', view: 'duplicates' },
