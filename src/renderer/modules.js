@@ -33,6 +33,7 @@
     mail: '<path d="M4 6h16v12H4zM4.500 7L12 13l7.500-6" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
     shield: '<path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6zM9 12l2 2 4-4" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
     battery: '<rect x="3" y="7.4" width="15.6" height="9.2" rx="2.6" fill="none" stroke="#fff" stroke-width="1.9"/><path d="M21 10.6v2.8M6.6 10.8v2.4M10 10.8v2.4" stroke="#fff" stroke-width="2" stroke-linecap="round"/>',
+    drive: '<rect x="6.6" y="6.6" width="10.8" height="10.8" rx="2.4" fill="none" stroke="#fff" stroke-width="1.9"/><path d="M9.6 3.4v3M14.4 3.4v3M9.6 17.6v3M14.4 17.6v3M3.4 9.6h3M3.4 14.4h3M17.6 9.6h3M17.6 14.4h3" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>',
     speed: '<circle cx="12" cy="12" r="8.4" fill="none" stroke="#fff" stroke-width="1.9"/><path d="M12 12l3.4-3.8" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="1.5" fill="#fff"/>',
     tm: '<circle cx="12" cy="12" r="8.4" fill="none" stroke="#fff" stroke-width="1.9"/><path d="M12 7.4V12l3.2 2.6" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>'
   };
@@ -85,6 +86,7 @@
       rows: [
         { icon: 'speed', label: 'Speed & Memory', sub: 'Live CPU and memory usage, honest numbers', view: 'speed' },
         { icon: 'battery', label: 'Battery Therapy', sub: 'Battery wear, energy-hungry apps and what blocks sleep', view: 'battery' },
+        { icon: 'drive', label: 'SSD Health', sub: 'Wear of the built-in drive, and what writes to it', view: 'ssd' },
         { icon: 'speed', label: 'Maintenance Tasks', sub: 'Real macOS housekeeping: DNS, RAM, Spotlight, Mail', view: 'perf-manager', pane: 'maintenance' },
         { icon: 'login', label: 'Login Items', sub: 'Apps that open when you sign in', view: 'perf-manager', pane: 'login' },
         { icon: 'tools', label: 'Background Items', sub: 'Launch agents and daemons', view: 'perf-manager', pane: 'background' }
@@ -168,6 +170,7 @@
   const TOOLS = [
     { icon: 'activity', label: 'Checkup Report', desc: 'The state of your Mac on one page: storage, battery, memory, security.', view: 'checkup' },
     { icon: 'battery', label: 'Battery Therapy', desc: 'How worn your battery is, and which apps use the most energy.', view: 'battery' },
+    { icon: 'drive', label: 'SSD Health', desc: 'How worn the drive inside your Mac is, and how long it can last.', view: 'ssd' },
     { icon: 'trash', label: 'System Junk', desc: 'Caches, logs and leftovers that clog up storage.', view: 'cleanup-manager' },
     { icon: 'applications', label: 'Uninstaller', desc: 'Correctly remove apps with all related files.', view: 'apps' },
     { icon: 'duplicates', label: 'Duplicate Finder', desc: 'Remove duplicate files stored in different locations.', view: 'duplicates' },

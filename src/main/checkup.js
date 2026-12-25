@@ -8,6 +8,7 @@
 const { execFile } = require('child_process');
 const health = require('./health');
 const protection = require('./protection');
+const ssd = require('./ssd');
 
 const GB = 1073741824;
 
@@ -50,7 +51,7 @@ async function driveHealth(ask = () => run('/usr/sbin/diskutil', ['info', '/']),
 }
 
 async function collect(junkBytes = null) {
-  const [snap, sec, sip, smart, pressure, auto, dest, tm, hw, os] = await Promise.all([
+  const [snap, sec, sip, smart, pressure, auto, dest, tm, hw, os, wear] = await Promise.all([
     health.snapshot(junkBytes || 0).catch(() => null),
     protection.status().catch(() => null),
     run('/usr/bin/csrutil', ['status']),
@@ -60,7 +61,8 @@ async function collect(junkBytes = null) {
     run('/usr/bin/tmutil', ['destinationinfo']),
     run('/usr/bin/plutil', ['-convert', 'xml1', '-o', '-', '/Library/Preferences/com.apple.TimeMachine.plist']),
     run('/usr/sbin/system_profiler', ['SPHardwareDataType', '-json'], 20000),
-    run('/usr/bin/sw_vers', ['-productVersion'])
+    run('/usr/bin/sw_vers', ['-productVersion']),
+    ssd.log().catch(() => null)
   ]);
   // Model and chip only: the same answer holds the serial number, which has no
   // place in a report people may pass on.
@@ -75,6 +77,7 @@ async function collect(junkBytes = null) {
     uptimeSeconds: snap ? snap.uptimeSeconds : null,
     pressure: parseInt(pressure.stdout, 10) || null,
     smart,
+    ssd: wear ? { usedPct: wear.usedPct, failing: wear.failing } : null,
     junkBytes,
     filevault: sec && sec.filevault.available ? sec.filevault.on : null,
     firewall: sec && sec.firewall.available ? sec.firewall.on : null,
@@ -125,8 +128,12 @@ function evaluate(r) {
       heavy ? { label: 'Go to Cleanup', view: 'cleanup' } : null));
   }
 
-  if (r.smart === 'Verified') storage.push(item('drive', 'Drive health', 'good', 'Healthy', "The drive's own self-check reports no problem."));
-  else if (r.smart && /fail/i.test(r.smart)) storage.push(item('drive', 'Drive health', 'act', 'Failing', 'The drive reports that it is failing. Back up your files now and have the Mac looked at.', settings('com.apple.Time-Machine-Settings.extension')));
+  const failing = (r.smart && /fail/i.test(r.smart)) || r.ssd?.failing;
+  const lifeLeft = r.ssd ? Math.max(0, 100 - r.ssd.usedPct) : null;
+  const wear = { label: 'See SSD Health', view: 'ssd' };
+  if (!failing && lifeLeft !== null && lifeLeft <= 20) storage.push(item('drive', 'Drive health', 'look', `${lifeLeft}% life left`, 'The SSD has used up most of the wear it was built for. Keep a backup.', wear));
+  else if (r.smart === 'Verified' && !failing) storage.push(item('drive', 'Drive health', 'good', 'Healthy', `The drive's own self-check reports no problem.${lifeLeft !== null ? ` ${lifeLeft}% of its life is left.` : ''}`));
+  else if (failing) storage.push(item('drive', 'Drive health', 'act', 'Failing', 'The drive reports that it is failing. Back up your files now and have the Mac looked at.', settings('com.apple.Time-Machine-Settings.extension')));
   else storage.push(notChecked('drive', 'Drive health', 'The drive did not report its health.'));
 
   const power = [];

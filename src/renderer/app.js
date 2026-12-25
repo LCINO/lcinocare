@@ -43,6 +43,7 @@ const nextGradId = () => `grad${++gradSeq}`;
 
 function fmtBytes(b) {
   if (b == null || isNaN(b)) return '—';
+  if (b >= 1099511627776) return `${(b / 1099511627776).toFixed(1)} TB`;
   if (b >= 1073741824) return `${(b / 1073741824).toFixed(1)} GB`;
   if (b >= 1048576) return `${(b / 1048576).toFixed(0)} MB`;
   if (b >= 1024) return `${(b / 1024).toFixed(0)} KB`;
@@ -115,7 +116,7 @@ const MODULE_PARENT = {
   cleanup: 'cleanup', 'cleanup-manager': 'cleanup', clean: 'cleanup',
   protection: 'protection', protected: 'protection', 'privacy-tool': 'protection', 'security-status': 'protection',
   tools: 'tools', 'shredder-tool': 'tools',
-  performance: 'performance', speed: 'performance', battery: 'performance', startup: 'performance', 'perf-manager': 'performance',
+  performance: 'performance', speed: 'performance', battery: 'performance', ssd: 'performance', startup: 'performance', 'perf-manager': 'performance',
   applications: 'applications', apps: 'applications', 'leftovers-tool': 'applications', 'updates-tool': 'applications',
   clutter: 'clutter', files: 'clutter', duplicates: 'clutter', 'similar-images': 'clutter', 'creator-tool': 'clutter', 'developer-tool': 'clutter',
   filetherapy: 'filetherapy', 'filetherapy-tool': 'filetherapy',
@@ -162,6 +163,7 @@ const VIEWS = {
   apps: { title: 'Uninstaller', render: renderApps, head: { icon: 'applications', desc: 'Remove apps you no longer use, together with the files they left behind.' }, tabs: APP_TABS },
   speed: { title: 'Speed & Memory', render: renderSpeed, head: { icon: 'speed', desc: 'See which apps use the most of your Mac right now.' } },
   battery: { title: 'Battery Therapy', render: renderBattery, paged: true },
+  ssd: { title: 'SSD Health', render: renderSsd, paged: true },
   startup: { title: 'Startup', render: renderStartup, head: { icon: 'login', desc: 'What starts on its own when you sign in.' } },
   protected: { title: 'Safety Blocklist', render: renderProtected, head: { icon: 'protected', desc: 'Places LcinoCare will never touch.' }, tabs: PROTECT_TABS },
   history: { title: 'History', render: renderHistory, head: { icon: 'tm', desc: 'Everything LcinoCare has done on this Mac.' } }
@@ -3517,6 +3519,89 @@ async function renderBattery() {
   if (!mine()) return;
   bt.energy = e;
   keepScroll($('#view-battery'), drawBattery);
+}
+
+// ── SSD Health ────────────────────────────────────────────────────────────
+
+const SD_HEAD = { icon: 'drive', title: 'SSD Health', desc: 'How worn the drive inside your Mac is, and what writes to it.' };
+let sdRun = 0;
+
+// A chip in the top panel; the glow is the life that is left.
+function chipArt(left) {
+  return `<div class="chip-art" role="img" aria-label="${left}% of its life left"><i class="pins"></i><i class="pins side"></i><div class="chip-top"><i style="--life:${left / 100}"></i></div></div>`;
+}
+
+function dailyWrites(days, since) {
+  const head = '<div class="kind-head"><h2>Written each day</h2></div>';
+  if (!days.length) {
+    return `<section class="kind">${head}<p>LcinoCare started counting on ${dayText(since)}. The first bar appears tomorrow. After a week you also see how many years the drive lasts at your pace.</p></section>`;
+  }
+  const max = Math.max(...days.map((d) => d.bytes), 1);
+  const avg = days.reduce((s, d) => s + d.bytes, 0) / days.length;
+  return `
+    <section class="kind">${head}<p>${days.length > 1 ? `${fmtBytes(avg)} a day on average.` : `${fmtBytes(avg)} on ${dayText(days[0].day)}.`}</p>
+      <div class="list-card day-bars">
+        <div class="db-plot" role="img" aria-label="Between ${fmtBytes(Math.min(...days.map((d) => d.bytes)))} and ${fmtBytes(max)} written a day">
+          ${days.map((d) => `<span title="${dayText(d.day)}: ${fmtBytes(d.bytes)}"><i style="height:${Math.max(2, (d.bytes / max) * 100)}%"></i></span>`).join('')}
+        </div>
+        <div class="db-axis"><span>${dayText(days[0].day)}</span>${days.length > 1 ? `<span>most in a day: ${fmtBytes(max)}</span><span>${dayText(days.at(-1).day)}</span>` : ''}</div>
+      </div>
+    </section>`;
+}
+
+async function renderSsd() {
+  const view = $('#view-ssd');
+  const run = ++sdRun;
+  view.innerHTML = toolWait('', SD_HEAD, 'Asking the drive…');
+  const [s, w] = await Promise.all([
+    window.lcino.ssdStatus().catch(() => ({ ok: false })),
+    window.lcino.ssdWrites().catch(() => ({ ok: false, apps: [] }))
+  ]);
+  if (run !== sdRun || currentView !== 'ssd') return;
+  const button = '<button class="mgr-done" id="sd-again">Check Again</button>';
+  const foot = { info: 'This page only looks', note: 'Nothing on the drive is changed.', button };
+  if (!s.ok) {
+    view.innerHTML = toolPage({ head: SD_HEAD, body: toolBlank('The drive did not answer', 'This Mac does not share the wear of its drive, or was busy for a moment.'), ...foot });
+    $('#sd-again').onclick = renderSsd;
+    return;
+  }
+  const chip = { good: 'good', look: 'warn', act: 'bad' };
+  const icon = { life: 'drive', errors: 'shield', spare: 'tools', heat: 'activity', space: 'spacelens' };
+  const top = Math.max(1, ...w.apps.map((a) => a.bytes));
+  const left = Math.max(0, 100 - s.usedPct);
+  view.innerHTML = toolPage({
+    head: { ...SD_HEAD, big: `${left}%`, sub: 'of its planned life left', art: chipArt(left) },
+    body: `
+      ${listCard(s.advice.map((a, i) => `
+        <div class="list-row">
+          ${MODS.tile(icon[a.id])}
+          <div class="lr-text"><b>${esc(a.title)}</b><span>${esc(a.detail)}</span></div>
+          <span class="state ${chip[a.status]}">${esc(a.value)}</span>
+          ${a.fix ? `<button class="btn2" data-sd-fix="${i}">${esc(a.fix.label)}</button>` : ''}
+        </div>`).join(''))}
+      <section class="kind"><div class="kind-head"><h2>Since the drive was new</h2></div>
+        <div class="list-card totals">
+          <div><b>${fmtBytes(s.written)}</b><span>written</span></div>
+          <div><b>${fmtBytes(s.read)}</b><span>read. Reading does not wear it.</span></div>
+          <div><b>${s.hours.toLocaleString('en-US')} h</b><span>at work. Sleep and idle time hardly count.</span></div>
+        </div>
+      </section>
+      ${dailyWrites(s.days, s.since)}
+      <section class="kind"><div class="kind-head"><h2>Writing the most</h2></div><p>Since each app was opened, on all drives. Only apps running now are counted.</p>
+        ${listCard(!w.ok || !w.apps.length ? `<div class="list-row"><div class="lr-text"><span>${w.ok ? 'No running app has written much.' : 'macOS did not answer. Press Check Again.'}</span></div></div>` : w.apps.map((a) => `
+          <div class="list-row">
+            ${MODS.tile(a.system ? 'smart' : a.isApp ? 'applications' : 'code', 34)}
+            <div class="lr-text"><b>${esc(a.name)}</b><div class="bar"><i style="width:${Math.max(2, (a.bytes / top) * 100)}%"></i></div>${a.system ? '<span>Parts of macOS running for you, such as Spotlight, Photos and iCloud.</span>' : a.isApp ? '' : '<span>A background tool, not an app with a window.</span>'}</div>
+            <span class="lr-size">${fmtBytes(a.bytes)}</span>
+          </div>`).join(''))}
+      </section>`,
+    ...foot
+  });
+  $('#sd-again').onclick = renderSsd;
+  view.querySelectorAll('[data-sd-fix]').forEach((el) => el.onclick = () => {
+    const f = s.advice[+el.dataset.sdFix].fix;
+    if (f.url) window.lcino.openExternal(f.url); else openView(f.view);
+  });
 }
 
 async function renderProtected() {

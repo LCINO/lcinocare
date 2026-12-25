@@ -168,6 +168,21 @@ window.lcino = {
   trashEmpty: () => Promise.resolve({ ok: true }),
   health: () => new Promise((r) => setTimeout(() => r(MOCK_HEALTH), 120)),
   findDuplicates: () => Promise.resolve({ groups: [], wastedBytes: 0 }),
+  ssdStatus: () => new Promise((r) => setTimeout(() => r(window.MOCK_NO_SSD ? { ok: false } : {
+    ok: true, usedPct: window.MOCK_WORN ? 104 : 2, written: 29.3e12, read: 55.7e12, hours: 1074, spare: 100, errors: 0, tempC: 40, failing: false, since: '2026-11-20',
+    days: window.MOCK_NEW_SSD ? [] : [31, 28, 44, 19, 22, 61, 38, 35, 27, 90, 41, 33, 29, 18, 24, 37, 45, 52, 30, 26, 21, 48, 39, 34, 28, 71, 43, 36, 25, 32].map((g, i) => ({ day: new Date(Date.UTC(2026, 10, 26 + i)).toISOString().slice(0, 10), bytes: g * GB })),
+    advice: [
+      window.MOCK_WORN ? { id: 'life', status: 'act', title: 'Wear', value: '104% used', detail: 'It has reached the wear it was built for. It can keep working, but keep a backup at all times.', fix: { label: 'Open Settings', url: 'x-apple.systempreferences:com.apple.Time-Machine-Settings.extension' } }
+        : { id: 'life', status: 'good', title: 'Wear', value: '2% used', detail: 'An SSD wears a little with everything written to it. This one has plenty left. At the pace of the last weeks it lasts well over 10 more years.', fix: null },
+      { id: 'errors', status: 'good', title: 'Data errors', value: 'None', detail: 'Everything written could be read back.', fix: null },
+      { id: 'spare', status: 'good', title: 'Spare blocks', value: '100% left', detail: 'Reserve parts that replace worn ones.', fix: null },
+      { id: 'heat', status: 'good', title: 'Temperature', value: '40°C', detail: 'A normal temperature for an SSD.', fix: null },
+      { id: 'space', status: 'look', title: 'Free space', value: '13.7 GB free', detail: 'A nearly full SSD is slower and wears faster, because it keeps rewriting the same few places.', fix: { label: 'See What Fills It', view: 'bubble' } }
+    ]
+  }), 150)),
+  ssdWrites: () => Promise.resolve({ ok: true, apps: [
+    { name: 'macOS', isApp: false, system: true, bytes: 8.4 * GB }, { name: 'Google Chrome', isApp: true, system: false, bytes: 3 * GB },
+    { name: 'Final Cut Pro', isApp: true, system: false, bytes: 1.2 * GB }, { name: 'node', isApp: false, system: false, bytes: 190 * MB }] }),
   batteryStatus: () => new Promise((r) => setTimeout(() => r(window.MOCK_NO_BATTERY ? { ok: true, hasBattery: false } : {
     ok: true, hasBattery: true, percent: 72, pluggedIn: false, charging: false, capacityPct: 91, condition: 'Normal', cycles: 214, ratedCycles: 1000, tempC: 31.2, minutesLeft: 387, watts: -8.4,
     lowPower: { battery: false, mains: false },

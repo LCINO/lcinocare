@@ -411,3 +411,25 @@ label.mgr-item { cursor: pointer; }
 .bt-act { width: 62px; flex-shrink: 0; text-align: right; }
 .lr-text .bar { height: 7px; margin: 5px 0 3px; border-radius: 4px; background: var(--track); overflow: hidden; }
 .lr-text .bar i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, #6F3FD0, #C2268F); }
+
+/* ── SSD Health ── */
+.chip-art { position: relative; flex-shrink: 0; width: 96px; height: 96px; margin-right: 10px; transform: perspective(500px) rotateX(24deg) rotateY(-18deg) rotateZ(5deg); filter: drop-shadow(0 18px 14px rgba(8, 0, 22, .6)); }
+.pins { position: absolute; inset: 0 17px; background: repeating-linear-gradient(90deg, #D9C8F5 0 6px, transparent 6px 14px); border-radius: 3px; }
+.pins.side { inset: 17px 0; background: repeating-linear-gradient(180deg, #B49BE0 0 6px, transparent 6px 14px); }
+.chip-top { position: absolute; inset: 9px; border-radius: 17px; background: linear-gradient(150deg, #7357BC, #2A1552 60%, #3C2370); box-shadow: inset 0 1px 1px rgba(255, 255, 255, .55), inset 0 -3px 5px rgba(0, 0, 0, .45); }
+.chip-top::before { content: ''; position: absolute; inset: 8px; border-radius: 11px; background: #160729; box-shadow: inset 0 3px 7px rgba(0, 0, 0, .75); }
+.chip-top i { position: absolute; left: 8px; right: 8px; bottom: 8px; height: calc((100% - 16px) * var(--life)); min-height: 5px; border-radius: 11px; background: linear-gradient(160deg, #FF8AD6, #D42AA4 45%, #8A0E7C); box-shadow: inset 0 2px 2px rgba(255, 255, 255, .45), 0 0 16px rgba(230, 60, 180, .4); }
+.enter .chip-top i { animation: chip-fill 1.1s var(--ease) backward; }
+@keyframes chip-fill { from { height: 5px; } }
+.totals { display: grid; grid-template-columns: repeat(3, 1fr); }
+.totals div { padding: 15px 18px; } .totals div + div { border-left: 1px solid var(--line); }
+.totals b { display: block; font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.totals span { font-size: 12.5px; line-height: 1.4; color: var(--text-2); }
+.day-bars { padding: 16px 18px 11px; }
+.db-plot { display: flex; align-items: flex-end; gap: 5px; height: 120px; border-bottom: 1px solid var(--line); }
+.db-plot span { flex: 1; max-width: 46px; height: 100%; display: flex; align-items: flex-end; }
+.db-plot i { display: block; width: 100%; border-radius: 5px 5px 0 0; background: linear-gradient(180deg, #C2268F, #6F3FD0); transform-origin: bottom; }
+.db-plot span:hover i { filter: brightness(1.2); }
+.enter .db-plot i { animation: bar-grow .8s var(--ease) backward; }
+@keyframes bar-grow { from { transform: scaleY(0); } }
+.db-axis { display: flex; justify-content: space-between; padding-top: 7px; font-size: 12px; color: var(--text-2); }

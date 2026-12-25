@@ -6,11 +6,8 @@
 // health in LcinoCare's own folder. A Mac without a battery is a normal case.
 
 const { execFile } = require('child_process');
-const fs = require('fs');
-const path = require('path');
+const daily = require('./daily');
 const health = require('./health');
-
-const KEEP_DAYS = 1100; // about three years of daily notes
 
 function run(cmd, args, timeout = 10000) {
   return new Promise((resolve) => {
@@ -57,34 +54,12 @@ function parseLowPower(out) {
   return { battery: mode('Battery Power'), mains: mode('AC Power') };
 }
 
-const dayOf = (ms) => {
-  const d = new Date(ms);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};
-const historyFile = (dir) => path.join(dir, 'battery-history.json');
+const FILE = 'battery-history.json';
+const readHistory = (dir) => daily.read(dir, FILE, (h) => h.capacityPct > 0 && h.capacityPct <= 100);
 
-function readHistory(dir) {
-  try {
-    const list = JSON.parse(fs.readFileSync(historyFile(dir), 'utf8'));
-    return Array.isArray(list) ? list.filter((h) => h && /^\d{4}-\d\d-\d\d$/.test(h.day) && h.capacityPct > 0 && h.capacityPct <= 100) : [];
-  } catch { return []; }
-}
-
-// One note per day; a later reading on the same day replaces the earlier one.
 function note(dir, b, now = Date.now()) {
   const list = readHistory(dir);
-  if (!b.hasBattery || b.capacityPct == null) return list;
-  const day = dayOf(now);
-  const last = list.at(-1);
-  if (last && last.day === day && last.capacityPct === b.capacityPct && last.cycles === b.cycles) return list;
-  const next = [...list.filter((h) => h.day !== day), { day, capacityPct: b.capacityPct, cycles: b.cycles }]
-    .sort((x, y) => (x.day < y.day ? -1 : 1)).slice(-KEEP_DAYS);
-  try {
-    fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(`${historyFile(dir)}.tmp`, JSON.stringify(next));
-    fs.renameSync(`${historyFile(dir)}.tmp`, historyFile(dir));
-  } catch { /* the page still works without the note */ }
-  return next;
+  return b.hasBattery && b.capacityPct != null ? daily.note(dir, FILE, list, { capacityPct: b.capacityPct, cycles: b.cycles }, now) : list;
 }
 
 async function read() {
