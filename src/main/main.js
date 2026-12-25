@@ -35,6 +35,7 @@ const similar = require('./similar');
 const fileTherapy = require('./filetherapy');
 const menuBar = require('./menu');
 const schedule = require('./schedule');
+const appearance = require('./appearance');
 const { cmpVersion } = require('./updates');
 
 app.setName('LcinoCare');
@@ -82,6 +83,18 @@ function offer(result, into = offeredPaths, depth = 0) {
 // the Shredder will ever accept.
 const pickedForShred = new Set();
 
+const pageColor = () => (nativeTheme.shouldUseDarkColors ? '#130B22' : '#F6F5FA');
+
+// Light, dark or the same as macOS, for all windows at once.
+function setAppearance(mode) {
+  if (!appearance.MODES.includes(mode)) return nativeTheme.themeSource;
+  nativeTheme.themeSource = mode;
+  appearance.write(app.getPath('userData'), mode);
+  menu(); // moves the tick
+  if (win && !win.isDestroyed()) win.webContents.send('lcino:appearance', mode);
+  return mode;
+}
+
 function createWindow() {
   win = new BrowserWindow({
     width: 1220,
@@ -92,7 +105,7 @@ function createWindow() {
     titleBarStyle: 'hiddenInset',
     trafficLightPosition: { x: 16, y: 16 },
     // shown until the page paints; the same colors as theme.css
-    backgroundColor: nativeTheme.shouldUseDarkColors ? '#130B22' : '#F6F5FA',
+    backgroundColor: pageColor(),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -128,6 +141,9 @@ function menu() {
     {
       label: 'View',
       submenu: [
+        { label: 'Appearance', submenu: [['light', 'Light'], ['dark', 'Dark'], ['system', 'Same as macOS']].map(([mode, label]) => (
+          { label, type: 'radio', checked: nativeTheme.themeSource === mode, click: () => setAppearance(mode) })) },
+        { type: 'separator' },
         { role: 'reload' }, { role: 'toggleDevTools' }, { type: 'separator' },
         { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }
       ]
@@ -663,6 +679,9 @@ function wireIpc() {
     try { return (await nativeImage.createThumbnailFromPath(p, { width: 80, height: 80 })).toDataURL(); } catch { return null; }
   });
 
+  ipcMain.handle('appearance:get', () => nativeTheme.themeSource);
+  ipcMain.handle('appearance:set', (_e, mode) => setAppearance(mode));
+
   ipcMain.handle('app:info', () => ({
     name: 'LcinoCare',
     slogan: 'Therapy for Your Mac',
@@ -715,6 +734,8 @@ app.whenReady().then(() => {
       .then((icon) => { if (!icon.isEmpty()) app.dock.setIcon(icon); })
       .catch(() => { /* keep Electron's icon in dev */ });
   }
+  nativeTheme.themeSource = appearance.read(app.getPath('userData'));
+  nativeTheme.on('updated', () => { if (win && !win.isDestroyed()) win.setBackgroundColor(pageColor()); });
   autoUpdaterRef = setupAutoUpdater();
 
   app.on('second-instance', (_e, argv) => {

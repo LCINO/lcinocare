@@ -2115,7 +2115,7 @@ async function scanLeftovers() {
 function renderLeftovers() {
   const view = $('#view-land-leftovers');
   const tabs = pageTabs(APP_TABS, 'leftovers-tool', 'data-open-view');
-  const head = { icon: 'files', title: 'File Leftovers', desc: 'Folders of apps that are not on this Mac. Check each one first: the app may be on a drive that is not connected, or you may want its data back.' };
+  const head = { icon: 'files', title: 'File Leftovers', desc: 'Folders of apps that are not on this Mac. Check each one first: the app may be on a drive that is not connected, or the folder may hold work you want to keep.' };
   if (!lo.items) {
     view.innerHTML = toolWait(tabs, { ...head, disc: 0 }, 'Comparing Library folders with the apps on this Mac…');
     scanLeftovers();
@@ -2129,7 +2129,7 @@ function renderLeftovers() {
       ${mgrTile(i.label)}
       <div class="mi-info">
         <div class="mi-name">${esc(i.label)} <span class="mm-badge dim">${esc(i.location)}</span></div>
-        <div class="mi-sub">${esc(i.bundleId)} · changed ${fmtDate(i.mtimeMs)}</div>
+        <div class="mi-sub">${i.bundleId ? esc(i.bundleId) : 'No app with this name'} · changed ${fmtDate(i.mtimeMs)}</div>
       </div>
       <button class="mi-sparkle" data-reveal="${esc(i.path)}" title="Show in Finder" aria-label="Show in Finder">${Icons.glyph('folder', 16, 'currentColor')}</button>
       <div class="mi-size">${fmtBytes(i.sizeBytes)}</div>
@@ -4094,6 +4094,28 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.addEventListener('click', (e) => {
     if (!$('#search-wrap').contains(e.target)) $('#search-results').classList.add('hidden');
   });
+
+  // light, dark, or the same as macOS
+  const look = $('#look');
+  const looks = [...look.querySelectorAll('[data-look]')];
+  const showLook = (mode) => {
+    look.dataset.on = mode;
+    looks.forEach((b) => { b.setAttribute('aria-checked', b.dataset.look === mode); b.tabIndex = b.dataset.look === mode ? 0 : -1; });
+  };
+  const pickLook = (b) => { showLook(b.dataset.look); window.lcino.appearanceSet(b.dataset.look).then(showLook, () => toast('The appearance could not be changed.', 'err')); };
+  looks.forEach((b, i) => {
+    b.onclick = () => pickLook(b);
+    b.onkeydown = (e) => {
+      const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+      if (!step) return;
+      e.preventDefault();
+      const next = looks[(i + step + looks.length) % looks.length];
+      next.focus();
+      pickLook(next);
+    };
+  });
+  showLook(await window.lcino.appearanceGet().catch(() => 'system'));
+  window.lcino.onAppearance(showLook);
 
   const info = await window.lcino.appInfo();
   $('#sidebar-version').innerHTML = `LcinoCare v${esc(info.version)}<br>${esc(info.slogan)}`;

@@ -25,7 +25,15 @@
         </div>
       </div>
       <nav id="nav"></nav>
-      <div class="sidebar-footer" id="sidebar-version"></div>
+      <div class="sidebar-footer">
+        <div class="look" id="look" role="radiogroup" aria-label="Appearance">
+          <i class="look-pill" aria-hidden="true"></i>
+          <button role="radio" data-look="light" aria-label="Light" title="Light"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.800v2.400M12 18.800v2.400M2.800 12h2.400M18.800 12h2.400M5.500 5.500l1.700 1.700M16.800 16.800l1.700 1.700M18.500 5.500l-1.700 1.700M7.200 16.800l-1.700 1.700"/></svg></button>
+          <button role="radio" data-look="dark" aria-label="Dark" title="Dark"><svg viewBox="0 0 24 24"><path d="M20 14.200A8.300 8.300 0 0 1 9.800 4a8.300 8.300 0 1 0 10.200 10.200z"/></svg></button>
+          <button role="radio" data-look="system" aria-label="Same as macOS" title="Same as macOS"><svg viewBox="0 0 24 24"><rect x="3" y="4.500" width="18" height="12" rx="2.200"/><path d="M9 20h6M12 16.500V20"/></svg></button>
+        </div>
+        <div id="sidebar-version"></div>
+      </div>
     </aside>
     <main id="main">
       <header id="topbar">

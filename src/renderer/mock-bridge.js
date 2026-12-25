@@ -285,6 +285,9 @@ window.lcino = {
     { at: new Date(Date.now() - 86400000).toISOString(), kind: 'trash', count: 0, freedBytes: null, paths: [] }
   ]),
   reveal: () => {},
+  appearanceGet: () => Promise.resolve('system'),
+  appearanceSet: (mode) => Promise.resolve(mode),
+  onAppearance: () => {},
   appInfo: () => Promise.resolve({ name: 'LcinoCare', slogan: 'Therapy for Your Mac', version: '1.0.0', electron: '44.5.1', node: '22.20.0', platform: 'darwin arm64' }),
   appRunning: () => Promise.resolve([]),
   quitApps: () => Promise.resolve([]),

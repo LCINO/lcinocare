@@ -144,6 +144,51 @@ test('leftovers are folders no app, agent or helper on this Mac explains', async
   assert.ok(r.items.every((i) => i.safety === 'review' && i.sizeBytes > 0));
 });
 
+test('a folder with a plain name is a leftover only with proof that its app is gone', async () => {
+  const old = new Date(Date.now() - 40 * 864e5);
+  const folder = (name, files, when = old) => {
+    const dir = H(`Library/Application Support/${name}`);
+    files.forEach((f) => mk(`Library/Application Support/${name}/${f}`));
+    [...files, ''].forEach((f) => fs.utimesSync(path.join(dir, f), when, when));
+    return dir;
+  };
+  const electron = ['Cookies', 'Local State', 'Network Persistent State'];
+  mk('Apps/Kept.app/Contents/Info.plist', plist('com.kept.Kept'));
+  // An Electron app whose data folder is named after package.json, inside app.asar.
+  mk('Apps/Long Name.app/Contents/Info.plist', plist('com.long.Name'));
+  const pkg = JSON.stringify({ name: 'shorty' });
+  const list = Buffer.from(JSON.stringify({ files: { 'package.json': { size: pkg.length, offset: '0' } } }));
+  const sizes = Buffer.alloc(16);
+  [4, list.length + 8, list.length + 4, list.length].forEach((n, i) => sizes.writeUInt32LE(n, i * 4));
+  mk('Apps/Long Name.app/Contents/Resources/app.asar', Buffer.concat([sizes, list, Buffer.from(pkg)]));
+
+  const gone = [folder('GoneChat', electron), folder('Fetcher', ['settings'])];
+  gone.push(path.dirname(mk('Library/Logs/GoneChat/main.log')));
+  mk('Library/Preferences/org.gone.Fetcher.plist');
+  folder('Kept', electron);
+  folder('kept-helper', electron);
+  folder('shorty', electron);
+  folder('Electron', electron); // shared by every unpackaged Electron app
+  folder('BusyDevApp', electron, new Date()); // written to today
+  folder('Knowledge', ['db']); // no proof that an app made it
+
+  const r = await leftovers.scan(opts);
+  assert.deepEqual(r.items.filter((i) => !i.bundleId).map((i) => i.path).sort(), gone.sort());
+});
+
+test('the appearance is remembered, and only known ones are accepted', () => {
+  const appearance = require('../src/main/appearance');
+  const dir = H('Look');
+  fs.mkdirSync(dir);
+  assert.equal(appearance.read(dir), 'system');
+  assert.equal(appearance.write(dir, 'dark'), true);
+  assert.equal(appearance.read(dir), 'dark');
+  assert.equal(appearance.write(dir, 'pink'), false);
+  assert.equal(appearance.read(dir), 'dark');
+  fs.writeFileSync(path.join(dir, 'appearance.json'), 'broken');
+  assert.equal(appearance.read(dir), 'system');
+});
+
 test('nothing is a leftover when the installed apps cannot be read', async () => {
   for (const root of ['NoSuchFolder', 'EmptyApps']) {
     if (root === 'EmptyApps') fs.mkdirSync(H(root));
