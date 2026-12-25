@@ -96,4 +96,12 @@ function createMenu(ctx) {
   });
 }
 
-module.exports = { createMenu, togglePopover, hidePopover, isTrayAlive };
+// The window is exactly as tall as what it shows, so macOS draws the shadow
+// around it and nothing invisible catches clicks below it.
+function fitPopover(height) {
+  if (!pop || pop.isDestroyed() || !(height > 0)) return;
+  pop.setContentSize(324, Math.min(620, Math.ceil(height)));
+  pop.invalidateShadow();
+}
+
+module.exports = { createMenu, fitPopover, togglePopover, hidePopover, isTrayAlive };

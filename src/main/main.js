@@ -509,6 +509,7 @@ function wireIpc() {
   ipcMain.handle('app:quit', () => app.quit());
   ipcMain.handle('app:show', () => showMain());
 
+  ipcMain.handle('menu:fit', (_e, height) => menuBar.fitPopover(Number(height)));
   ipcMain.handle('menu:hide', () => menuBar.hidePopover());
   ipcMain.handle('menu:snapshot', async () => health.snapshot(lastScan ? lastScan.safeBytes : 0));
   ipcMain.handle('menu:quick-clean', async () => {

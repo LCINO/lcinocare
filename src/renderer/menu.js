@@ -28,7 +28,7 @@ function renderMetrics(s) {
   $('#b-cpu').style.width = `${Math.min(100, s.cpu)}%`;
   $('#m-mem').textContent = `${mem.usedPct}% used`;
   $('#b-mem').style.width = `${mem.usedPct}%`;
-  $('#m-disk').textContent = fmt(disk.freeBytes);
+  $('#m-disk').textContent = `${fmt(disk.freeBytes)} free`;
   $('#b-disk').style.width = `${100 - Math.round((disk.freeBytes / (disk.totalBytes || 1)) * 100)}%`;
 }
 
@@ -136,6 +136,16 @@ document.addEventListener('keydown', (e) => {
   try { if (bridge) v = (await bridge.appInfo()).version; } catch { /* demo */ }
   $('#ver').textContent = `LcinoCare v${v}`;
 })();
+
+// macOS selects the first button when the window opens, and then Space or Enter
+// would start a clean-up. Only Tab or a click may select one.
+let byUser = false;
+document.addEventListener('keydown', (e) => { if (e.key === 'Tab') byUser = true; }, true);
+document.addEventListener('pointerdown', () => { byUser = true; }, true);
+document.addEventListener('focusin', (e) => { if (!byUser) e.target.blur(); });
+window.addEventListener('blur', () => { byUser = false; document.activeElement?.blur(); });
+
+if (bridge) new ResizeObserver(() => bridge.menuFit($('.pop').offsetHeight)).observe($('.pop'));
 
 // poll while visible
 document.addEventListener('visibilitychange', () => { poll(); pollUpdate(); });

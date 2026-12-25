@@ -9,28 +9,37 @@ const fs = require('fs');
 const path = require('path');
 
 const HOME = os.homedir();
-let lastCpuSample = os.cpus();
 
-function sampleCpu() {
-  const before = lastCpuSample;
-  const after = os.cpus();
-  lastCpuSample = after;
+// How busy the processor was between two looks at its counters.
+function busyPct(before, after) {
   let idle = 0;
   let total = 0;
   for (let i = 0; i < after.length; i++) {
-    const a = before[i].times;
+    const a = before[i]?.times;
     const b = after[i].times;
+    if (!a) continue;
     idle += b.idle - a.idle;
     total += (b.user - a.user) + (b.nice - a.nice) + (b.sys - a.sys) + (b.idle - a.idle) + (b.irq - a.irq);
   }
-  return total > 0 ? Math.min(100, Math.round(((total - idle) / total) * 100)) : 0;
+  return total > 0 ? Math.max(0, Math.min(100, Math.round(((total - idle) / total) * 100))) : 0;
 }
 
-// Warm up a first sample so the next call reports a real delta.
-sampleCpu();
-
+// Two looks close together give a random number, and two far apart an old
+// average. So: share a reading that is under a second old, measure from the last
+// look when that was a few seconds ago, and otherwise take a fresh half second.
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+let cpu = null; // { at, counters, pct }
+let cpuNow = null;
 function cpuPercent() {
-  return sampleCpu();
+  if (cpu && Date.now() - cpu.at < 1000) return Promise.resolve(cpu.pct);
+  cpuNow ||= (async () => {
+    let from = cpu && Date.now() - cpu.at < 8000 ? cpu.counters : null;
+    if (!from) { from = os.cpus(); await pause(500); }
+    const counters = os.cpus();
+    cpu = { at: Date.now(), counters, pct: busyPct(from, counters) };
+    return cpu.pct;
+  })().finally(() => { cpuNow = null; });
+  return cpuNow;
 }
 
 // Memory in use, counted the way Activity Monitor does: app memory + wired +
@@ -198,12 +207,10 @@ function formatGB(bytes) {
 }
 
 async function snapshot(safeJunkBytes = 0) {
-  const d = await disk();
-  const m = await memory();
-  const b = await battery();
+  const [d, m, b, busy] = await Promise.all([disk(), memory(), battery(), cpuPercent()]);
   const score = healthScore({ disk: d, memory: m, battery: b, safeJunkBytes });
   return {
-    cpu: cpuPercent(),
+    cpu: busy,
     memory: m,
     disk: d,
     battery: b,
@@ -212,4 +219,4 @@ async function snapshot(safeJunkBytes = 0) {
   };
 }
 
-module.exports = { snapshot, memory, disk, battery, parseVmStat };
+module.exports = { snapshot, memory, disk, battery, cpuPercent, busyPct, parseVmStat };

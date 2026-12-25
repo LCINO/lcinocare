@@ -84,6 +84,7 @@ contextBridge.exposeInMainWorld('lcino', {
   menuSnapshot: () => ipcRenderer.invoke('menu:snapshot'),
   menuQuickClean: () => ipcRenderer.invoke('menu:quick-clean'),
   appShow: () => ipcRenderer.invoke('app:show'),
+  menuFit: (height) => ipcRenderer.invoke('menu:fit', height),
   menuHide: () => ipcRenderer.invoke('menu:hide'),
   checkupRun: () => ipcRenderer.invoke('checkup:run'),
   checkupSavePdf: () => ipcRenderer.invoke('checkup:save-pdf'),
