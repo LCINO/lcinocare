@@ -5,7 +5,7 @@
 // large files, duplicate runtime bundles, and sizes the Trash. All sizes come
 // from `du -sk` (fast native code) instead of a JS walk.
 
-const { spawn, execFile } = require('child_process');
+const { spawn } = require('child_process');
 const { disk: diskUsage, size: formatGB } = require('./space');
 const crypto = require('crypto');
 const fs = require('fs');
@@ -18,6 +18,7 @@ const { isProtected } = require('./cleaner');
 const { blockedFolders } = require('./permissions');
 const ignore = require('./ignore');
 const trash = require('./trash');
+const lastUsed = require('./lastused');
 
 const HOME = os.homedir();
 const DU = '/usr/bin/du';
@@ -208,26 +209,12 @@ async function findLargeFiles(minBytes, onCount) {
 // When each file was last put to use. Spotlight knows when it was opened and
 // when it was added; a download keeps the date its maker gave it, so the date
 // it arrived counts too. `opened` is null when macOS never saw it opened.
-const MDLS_BATCH = 100;
 async function addLastUsed(files) {
-  const jobs = [];
-  for (let i = 0; i < files.length; i += MDLS_BATCH) {
-    const batch = files.slice(i, i + MDLS_BATCH);
-    jobs.push(async () => {
-      const out = scanAbort ? '' : await new Promise((resolve) => {
-        execFile('/usr/bin/mdls', ['-raw', '-name', 'kMDItemLastUsedDate', '-name', 'kMDItemDateAdded', ...batch.map((f) => f.path)],
-          { timeout: 20000, maxBuffer: 4 * 1048576 }, (_e, so) => resolve(String(so || '')));
-      });
-      const values = out.split('\0').map((v) => Date.parse(v.trim().replace(/^(\S+) (\S+) \+0000$/, '$1T$2Z')) || 0);
-      const known = values.length === batch.length * 2; // a file that went away shifts the rest
-      batch.forEach((f, k) => {
-        const [opened, added] = known ? [values[k * 2], values[k * 2 + 1]] : [0, 0];
-        f.openedMs = opened || null;
-        f.usedMs = Math.max(opened, added, f.mtimeMs, f.bornMs || 0);
-      });
-    });
-  }
-  await pool(jobs, 4);
+  const dates = await lastUsed.read(files.map((f) => f.path), () => scanAbort);
+  files.forEach((f, i) => {
+    f.openedMs = dates[i].opened || null;
+    f.usedMs = Math.max(dates[i].opened, dates[i].added, f.mtimeMs, f.bornMs || 0);
+  });
 }
 
 // A digest of everything inside a file or folder: relative names, types, link

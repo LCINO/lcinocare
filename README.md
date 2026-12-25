@@ -16,8 +16,8 @@ privately, honestly, and safe by design.
 - **File Therapy**: sort files, smart names, duplicates, smaller images, video to MP3, all with undo
 - **Health**: Battery Therapy, SSD Health, Heat Check, Health Timeline and a Checkup Report
 - **Startup Guard**: tells you when an app makes itself start with your Mac
-- **Applications**: uninstaller, app updates and File Leftovers
-- **My Tools**: 25 focused tools, in light or dark
+- **Applications**: uninstaller, apps not used for 6 months, app updates one by one or all together, File Leftovers, and Plug-ins & Extensions
+- **My Tools**: 27 focused tools, in light or dark
 
 ## Safety by design
 

@@ -25,6 +25,7 @@ const downloads = require('./downloads');
 const ignore = require('./ignore');
 const trash = require('./trash');
 const iosBackups = require('./iosbackups');
+const plugins = require('./plugins');
 const updates = require('./updates');
 const cloud = require('./cloud');
 const checkup = require('./checkup');
@@ -86,6 +87,8 @@ function offer(result, into = offeredPaths, depth = 0) {
 // iPhone and iPad backups the last search found. Their folder is on the
 // blocklist; these exact folders are the only way in.
 const backupPaths = new Set();
+// Add-ons in /Library the last search found. Finder moves these.
+const sharedPlugins = new Set();
 
 // Files the user picked in the Shredder's own file dialog — the only paths
 // the Shredder will ever accept.
@@ -326,7 +329,8 @@ function wireIpc() {
   ipcMain.handle('scan:clean', async (_e, items) => {
     const { results, freedBytes } = await cleaner.clean(items, {
       offered: offeredPaths,
-      allowPaths: [...backupPaths],
+      allowPaths: [...backupPaths, ...sharedPlugins],
+      trash: (p) => (sharedPlugins.has(p) ? plugins.trashShared(p) : shell.trashItem(p)),
       onProgress: (done, total, p) => emitProgress({ stage: 'cleaning', done, total, detail: p })
     });
     const moved = results.filter((r) => r.ok);
@@ -378,6 +382,8 @@ function wireIpc() {
     search.buildFrom(lastScan, appsCache);
     return offer(appsCache);
   });
+
+  ipcMain.handle('apps:usage', async () => uninstaller.usage(appsCache || await uninstaller.listApps()));
 
   ipcMain.handle('apps:inspect', async (_e, appPath) => {
     const info = await uninstaller.inspect(appPath);
@@ -585,6 +591,13 @@ function wireIpc() {
       }
     }
     return { results };
+  });
+
+  ipcMain.handle('plugins:scan', async () => {
+    const r = offer(await plugins.scan());
+    sharedPlugins.clear();
+    for (const f of r.items.flatMap((i) => i.files)) if (f.shared) sharedPlugins.add(f.path);
+    return r;
   });
 
   ipcMain.handle('backups:scan', async () => {

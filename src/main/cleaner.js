@@ -203,7 +203,7 @@ function findRunningApps(processNames, ps = ['/bin/ps', '-Ao', 'pid=,comm=']) {
   });
 }
 
-async function clean(items, { onProgress = () => {}, allowPaths = [], offered = null } = {}) {
+async function clean(items, { onProgress = () => {}, allowPaths = [], offered = null, trash = (p) => shell().trashItem(p) } = {}) {
   // allowPaths — a very narrow, caller-justified exception to the blocklist.
   // Used ONLY by the Privacy tool for two exact Safari files (History.db,
   // Cookies.binarycookies): the blocklist protects users from catastrophic
@@ -251,7 +251,7 @@ async function clean(items, { onProgress = () => {}, allowPaths = [], offered = 
     }
     try {
       await fspAccess(item.path);
-      await shell().trashItem(item.path);
+      await trash(item.path);
       freedBytes += item.sizeBytes || 0;
       results.push({ ...base, ok: true });
     } catch (err) {

@@ -229,4 +229,4 @@ async function scan(opts = {}) {
   return { ok: true, items, totalBytes: items.reduce((s, i) => s + i.sizeBytes, 0) };
 }
 
-module.exports = { scan, bundleIdOf };
+module.exports = { scan, bundleIdOf, installed, belongsToSomething };

@@ -126,7 +126,7 @@ const MODULE_PARENT = {
   protection: 'protection', protected: 'protection', 'ignore-list': 'protection', 'privacy-tool': 'protection', 'security-status': 'protection',
   tools: 'tools', 'shredder-tool': 'tools',
   performance: 'performance', speed: 'performance', battery: 'performance', ssd: 'performance', heat: 'performance', guard: 'performance', startup: 'performance', 'perf-manager': 'performance',
-  applications: 'applications', apps: 'applications', 'leftovers-tool': 'applications', 'updates-tool': 'applications',
+  applications: 'applications', apps: 'applications', 'plugins-tool': 'applications', 'leftovers-tool': 'applications', 'updates-tool': 'applications',
   clutter: 'clutter', files: 'clutter', duplicates: 'clutter', 'similar-images': 'clutter', 'creator-tool': 'clutter', 'developer-tool': 'clutter', 'backups-tool': 'clutter',
   filetherapy: 'filetherapy', 'filetherapy-tool': 'filetherapy',
   spacelens: 'spacelens', bubble: 'spacelens',
@@ -136,7 +136,7 @@ const MODULE_PARENT = {
 };
 
 // Pages that belong together share one row of tabs.
-const APP_TABS = [['apps', 'Uninstaller'], ['updates-tool', 'App Updater'], ['leftovers-tool', 'File Leftovers']];
+const APP_TABS = [['apps', 'Uninstaller'], ['updates-tool', 'App Updater'], ['leftovers-tool', 'File Leftovers'], ['plugins-tool', 'Plug-ins & Extensions']];
 const PROTECT_TABS = [['security-status', 'Security Status'], ['privacy-tool', 'Privacy Items'], ['protected', 'Safety Blocklist'], ['ignore-list', 'Ignore List']];
 
 const VIEWS = {
@@ -168,6 +168,7 @@ const VIEWS = {
   'creator-tool': { title: 'Creator Cleanup', render: () => renderFinder(FINDERS.creator), paged: true },
   'developer-tool': { title: 'Developer Cleanup', render: () => renderFinder(FINDERS.developer), paged: true },
   'backups-tool': { title: 'Device Backups', render: () => renderFinder(FINDERS.backups), paged: true },
+  'plugins-tool': { title: 'Plug-ins & Extensions', render: () => renderFinder(FINDERS.plugins), paged: true },
   'ignore-list': { title: 'Ignore List', render: renderIgnoreList, paged: true },
   bubble: { title: 'Space Lens Map', render: renderClutter, section: 'view-clutter', head: { icon: 'spacelens', desc: 'Each bubble is a folder. The bigger it is, the more space it takes.' } },
   duplicates: { title: 'Duplicates', render: renderDuplicates, paged: true },
@@ -187,6 +188,7 @@ const VIEWS = {
 function openView(name, pane) {
   if (name === 'cleanup-manager' && pane) cm.pane = pane;
   if (name === 'perf-manager' && pane) pm.pane = pane;
+  if (name === 'apps' && pane) state.appFilter = pane;
   if (name === 'filetherapy-tool' && pane) ft.pane = pane;
   showView(name);
 }
@@ -528,6 +530,7 @@ function showTrashConfirm(items) {
       await runScan2({ silent: true });
       if (freedBytes > 0) {
         showCelebration(freedBytes, okCount, () => showEmptyTrash(freedBytes));
+        if (failed.length) toast(`${failed.length} not moved. ${failed[0].reason}`, 'err');
       } else {
         toast(failed.length ? `Nothing moved — ${failed[0].reason}` : 'Items were already gone.', failed.length ? 'err' : 'ok');
       }
@@ -2209,6 +2212,19 @@ const FINDERS = {
     ]
   }
 };
+FINDERS.plugins = {
+  view: 'plugins-tool', icon: 'applications', title: 'Plug-ins & Extensions', tabs: APP_TABS, scan: () => window.lcino.pluginsScan(),
+  desc: 'Small add-ons that stay behind outside your apps: audio plug-ins, drivers, screen savers, keyboards and old copies of code editor extensions.',
+  loading: 'Looking for plug-ins and extensions…',
+  empty: 'No plug-ins or old extensions were found. Extensions of web browsers are removed in the browser itself.',
+  footnote: 'Extensions of web browsers are not listed here. Remove those in the browser itself.',
+  kinds: [
+    { id: 'dead', title: 'No longer work', text: 'macOS does not load these any more, so nothing changes when they go.' },
+    { id: 'old', title: 'Old copies of editor extensions', text: 'Safe to remove. Your code editor does not use these copies any more.', all: true },
+    { id: 'orphan', title: 'Their app was not found', text: 'No app from the same maker is on this Mac. Check first: the app may be on a drive that is not connected.' },
+    { id: 'other', title: 'In working order', text: 'Remove one only if you know you do not use it. An app may count on it.' }
+  ]
+};
 FINDERS.backups = {
   view: 'backups-tool', icon: 'drive', title: 'Device Backups', scan: () => window.lcino.backupsScan(),
   desc: 'iPhone and iPad backups that Finder keeps on this Mac. A backup can be the only copy of your photos and messages, so look at the name and date first.',
@@ -2230,10 +2246,12 @@ async function scanFinder(cr) {
   if (currentView === cr.view) renderFinder(cr);
 }
 
+const finderTabs = (cr) => (cr.tabs ? pageTabs(cr.tabs, cr.view, 'data-open-view') : clutterTabs(cr.view));
+
 function renderFinder(cr) {
   const view = $(`#view-${cr.view}`);
   if (!cr.data) {
-    view.innerHTML = `<div class="page"><div class="page-body">${clutterTabs(cr.view)}${pageHead({ ...cr, disc: 0 })}<div class="blank"><div class="spinner"></div><span>${esc(cr.loading)}</span></div></div></div>`;
+    view.innerHTML = `<div class="page"><div class="page-body">${finderTabs(cr)}${pageHead({ ...cr, disc: 0 })}<div class="blank"><div class="spinner"></div><span>${esc(cr.loading)}</span></div></div></div>`;
     scanFinder(cr);
     return;
   }
@@ -2273,10 +2291,10 @@ function renderFinder(cr) {
   view.innerHTML = `
     <div class="page">
       <div class="page-body">
-        ${clutterTabs(cr.view)}
+        ${finderTabs(cr)}
         ${pageHead({ ...cr, big: fmtBytes(total), sub: 'found', disc: sumBytes(chosen()) })}
         ${limits ? `<p class="footnote">${limits}</p>` : ''}
-        ${items.length ? groups : empty}
+        ${items.length ? groups + (cr.footnote ? `<p class="footnote">${cr.footnote}</p>` : '') : empty}
       </div>
       ${pageFoot(...footText(), `<button class="btn2 big" id="cr-rescan">Rescan</button><button class="mgr-done" id="cr-clean" ${chosen().length ? '' : 'disabled'}>Move to Trash</button>`)}
     </div>`;
@@ -2295,7 +2313,7 @@ function renderFinder(cr) {
   }));
   const all = view.querySelector('#cr-all');
   if (all) all.onclick = () => {
-    const ids = items.filter((i) => i.kind === 'rebuild').map((i) => i.id);
+    const ids = items.filter((i) => i.kind === cr.kinds.find((k) => k.all).id).map((i) => i.id);
     const on = !ids.every((id) => cr.selected.has(id));
     ids.forEach((id) => (on ? cr.selected.add(id) : cr.selected.delete(id)));
     boxes.forEach((cb) => { cb.checked = cr.selected.has(cb.dataset.id); });
@@ -2593,7 +2611,8 @@ function renderShredder() {
 
 // ── app updater tool ─────────────────────────────────────────────────────
 
-const ut = { data: null, busy: null, progress: '' }; // busy: path of the app being updated
+// busy: path of the app being updated. all: the Update All run, { done, total, stop }.
+const ut = { data: null, busy: null, progress: '', all: null };
 
 const UT_HEAD = { icon: 'applications', title: 'App Updater', desc: 'New versions, read straight from each app developer. LcinoCare can install them for you.' };
 
@@ -2624,12 +2643,15 @@ function renderUpdates() {
       ${block('Update available', outdated)}
       ${block('Up to date', fresh)}
       ${noFeed ? `<p class="footnote">${noFeed} other app${noFeed === 1 ? ' does' : 's do'} not say where to check for updates. ${noFeed === 1 ? 'It updates itself' : 'They update themselves'} or through the App Store.</p>` : ''}`,
-    info: outdated.length ? `${outdated.length} update${outdated.length > 1 ? 's' : ''} available` : 'Everything we could check is up to date', note: `${withFeed} app${withFeed === 1 ? '' : 's'} checked.`,
-    button: '<button class="btn2 big" id="ut-rescan">Check Again</button>'
+    info: ut.all ? `Updating ${ut.all.done + 1} of ${ut.all.total}` : outdated.length ? `${outdated.length} update${outdated.length > 1 ? 's' : ''} available` : 'Everything we could check is up to date', note: `${withFeed} app${withFeed === 1 ? '' : 's'} checked.`,
+    button: ut.all ? `<button class="btn2 big" id="ut-stop" ${ut.all.stop ? 'disabled' : ''}>${ut.all.stop ? 'Stopping…' : 'Stop After This One'}</button>`
+      : `<button class="btn2 big" id="ut-rescan" ${ut.busy ? 'disabled' : ''}>Check Again</button>${outdated.length > 1 ? `<button class="mgr-done" id="ut-all" ${ut.busy ? 'disabled' : ''}>Update All</button>` : ''}`
   });
 
   view.querySelectorAll('[data-ut-install]').forEach((b) => b.onclick = () => confirmAppUpdate(b.dataset.utInstall));
-  $('#ut-rescan').onclick = () => { if (!ut.busy) runUpdatesScan(); };
+  if ($('#ut-rescan')) $('#ut-rescan').onclick = () => { if (!ut.busy) runUpdatesScan(); };
+  if ($('#ut-all')) $('#ut-all').onclick = () => confirmUpdateAll(outdated);
+  if ($('#ut-stop')) $('#ut-stop').onclick = () => { ut.all.stop = true; renderUpdates(); };
 }
 
 function confirmAppUpdate(appPath) {
@@ -2643,25 +2665,72 @@ function confirmAppUpdate(appPath) {
   });
 }
 
+async function confirmUpdateAll(list) {
+  if (ut.busy) return;
+  const open = await window.lcino.appRunning(list.map((a) => a.name)).catch(() => []);
+  if (ut.busy) return;
+  showModal({
+    title: `Update ${list.length} apps?`,
+    bodyHtml: `LcinoCare updates them one after another: ${list.map((a) => `<b>${esc(a.name)}</b>`).join(', ')}. Each download is checked to come from the same developer first, and the old versions go to the Trash.<br><br>
+      ${open.length ? `<b>${open.map((r) => esc(r.display || r.name)).join(', ')}</b> ${open.length > 1 ? 'are' : 'is'} open and will be closed and opened again. <b>Save your work first.</b>` : 'If you open one of them meanwhile, it will be closed and opened again.'}`,
+    confirmText: 'Update All',
+    onConfirm: () => updateAll(list)
+  });
+}
+
+// One at a time. An app that can't be updated is left as it was, and the rest go on.
+async function updateAll(list) {
+  if (ut.busy || ut.all) return;
+  ut.all = { done: 0, total: list.length, stop: false };
+  const results = [];
+  for (const a of list) {
+    if (ut.all.stop) break;
+    results.push({ a, r: await applyAppUpdate(a) });
+    ut.all.done += 1;
+  }
+  const stopped = ut.all.stop;
+  ut.all = null;
+  renderUpdates();
+  const ok = results.filter((x) => x.r.ok);
+  const failed = results.filter((x) => !x.r.ok);
+  const left = list.length - results.length;
+  const access = failed.some((x) => x.r.code === 'permission');
+  showModal({
+    title: failed.length || left ? `${ok.length} of ${list.length} apps updated` : `All ${ok.length} apps updated`,
+    bodyHtml: ok.map(({ a, r }) => `<div class="mt-line ok">✓ <b>${esc(a.name)}</b> is now ${esc(r.version)}</div>`).join('')
+      + failed.map(({ a, r }) => `<div class="mt-line err">✕ <b>${esc(a.name)}</b> was not changed. ${esc(r.reason)}</div>`).join('')
+      + (left ? `<div class="mt-line">${left} not started${stopped ? ', because you stopped' : ''}.</div>` : ''),
+    confirmText: access ? 'Open Settings' : 'Done',
+    onConfirm: () => { if (access) window.lcino.openExternal(APP_MANAGEMENT); }
+  });
+  if (!access) $('#modal-cancel').classList.add('hidden');
+}
+
+const APP_MANAGEMENT = 'x-apple.systempreferences:com.apple.preference.security?Privacy_AppBundles';
+
 async function installAppUpdate(a) {
   if (ut.busy) return;
+  const r = await applyAppUpdate(a);
+  if (r.ok) { toast(`${a.name} is now ${r.version} ✓`); return; }
+  const fix = {
+    permission: ['Open Settings', () => window.lcino.openExternal(APP_MANAGEMENT)],
+    manual: [`Open ${a.name}`, () => window.lcino.updatesOpenApp(a.path)]
+  }[r.code] || ['Try Again', () => installAppUpdate(a)];
+  showModal({ title: `${a.name} was not updated`, bodyHtml: esc(r.reason), confirmText: fix[0], onConfirm: fix[1] });
+}
+
+async function applyAppUpdate(a) {
   ut.busy = a.path;
   ut.progress = 'Starting…';
   renderUpdates();
-  const r = await window.lcino.updatesInstall(a.path);
+  const r = await window.lcino.updatesInstall(a.path).catch(() => ({ ok: false, code: 'failed', reason: 'Something went wrong, so the update was not installed.' }));
   ut.busy = null;
   if (r.ok) {
     Object.assign(a, { version: r.version, hasUpdate: false });
     ut.data.updates = ut.data.apps.filter((x) => x.hasUpdate).length;
-    toast(`${a.name} is now ${r.version} ✓`);
   }
   renderUpdates();
-  if (r.ok) return;
-  const fix = {
-    permission: ['Open Settings', () => window.lcino.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_AppBundles')],
-    manual: [`Open ${a.name}`, () => window.lcino.updatesOpenApp(a.path)]
-  }[r.code] || ['Try Again', () => installAppUpdate(a)];
-  showModal({ title: `${a.name} was not updated`, bodyHtml: esc(r.reason), confirmText: fix[0], onConfirm: fix[1] });
+  return r;
 }
 
 window.lcino.onAppUpdateProgress?.((e) => {
@@ -3239,7 +3308,9 @@ function appInitialTile(name) {
   return `<span class="app-ico" style="background:linear-gradient(145deg, hsl(${hue} 78% 62%), hsl(${(hue + 24) % 360} 74% 44%))">${esc(name.charAt(0).toUpperCase())}</span>`;
 }
 
-const APP_SORTS = { name: 'Name', size: 'Size', date: 'Install Date' };
+const APP_SORTS = { name: 'Name', size: 'Size', date: 'Install Date', used: 'Last Opened' };
+// macOS has no opening date for many apps, so that is said and not guessed.
+const appUsedText = (a) => (a.running ? 'Open now' : a.openedMs ? `Last opened ${fmtDate(a.openedMs)}` : a.seenMs ? `No opening date, last sign of use ${fmtDate(a.seenMs)}` : '');
 
 // Vendor name from a bundle id: "com.google.Chrome" → "Google".
 const VENDOR_NAMES = { apple: 'Apple', google: 'Google', microsoft: 'Microsoft', adobe: 'Adobe', jetbrains: 'JetBrains', mozilla: 'Mozilla', anthropic: 'Anthropic' };
@@ -3261,6 +3332,7 @@ async function renderApps() {
     return;
   }
   const insp = state.inspected;
+  state.appUsage = state.apps.some((x) => 'unused' in x);
   view.innerHTML = `
     <div class="card">
       <div class="apps-head">
@@ -3276,11 +3348,12 @@ async function renderApps() {
             ${appInitialTile(a.name)}
             <div class="info">
               <div class="app-name">${esc(a.name)} <span class="app-ver" data-ver="${esc(a.path)}"></span></div>
-              <div class="path"><span class="loc-badge">${esc(a.location)}</span> <span class="app-added" data-added="${esc(a.path)}" style="color:var(--text-3);font-size:11px"></span></div>
+              <div class="path"><span class="loc-badge">${esc(a.location)}</span> <span class="app-added" data-added="${esc(a.path)}" style="color:var(--text-3);font-size:11px"></span> <span class="app-used" data-used="${esc(a.path)}">${a.seenMs || a.running ? `· ${appUsedText(a)}` : ''}</span></div>
             </div>
             <div class="size" data-size="${esc(a.path)}"><span class="skel" style="width:52px"></span></div>
             <button class="btn small" data-inspect="${esc(a.path)}">Inspect</button>
           </div>`).join('')}
+        <div class="blank hidden" id="apps-none">${MODS.tile('shield', 52)}<b>No unused apps</b><span>Every app here was opened, or showed signs of use, in the last 6 months.</span></div>
       </div>
       </div>
     </div>
@@ -3300,6 +3373,7 @@ async function renderApps() {
       const a = val(ra), b = val(rb);
       if (key === 'size') return (b.sizeBytes ?? -1) - (a.sizeBytes ?? -1);
       if (key === 'date') return (b.addedMs ?? -1) - (a.addedMs ?? -1);
+      if (key === 'used') return (a.running - b.running) || (a.seenMs ?? Infinity) - (b.seenMs ?? Infinity); // longest ago first
       return String(a.name).localeCompare(String(b.name));
     });
     rows.forEach((r) => list.appendChild(r));
@@ -3319,6 +3393,7 @@ async function renderApps() {
   const filter = () => state.appFilter || 'all';
   const matches = (a, f) => {
     if (f === 'all') return true;
+    if (f === 'unused') return !!a.unused;
     const [kind, val] = f.split(':');
     if (kind === 'store') return val === 'mas' ? a.appStore === true : a.appStore === false;
     if (kind === 'vendor') return appVendor(a) === val;
@@ -3330,8 +3405,9 @@ async function renderApps() {
     $('#app-list').querySelectorAll('.app-row').forEach((row) => {
       row.classList.toggle('hidden', !matches(byPath.get(row.dataset.app) || {}, filter()));
     });
+    $('#apps-none').classList.toggle('hidden', !(filter() === 'unused' && state.appUsage && !state.apps.some((a) => a.unused)));
   };
-  const renderFilters = (metaReady) => {
+  const renderFilters = (ready) => {
     const nav = $('#apps-filters');
     if (!nav) return;
     const count = (f) => state.apps.filter((a) => matches(a, f)).length;
@@ -3345,20 +3421,36 @@ async function renderApps() {
     const locations = [...new Set(state.apps.map((a) => a.location).filter(Boolean))];
     nav.innerHTML = `
       ${item('all', 'All Applications')}
+      ${state.appUsage ? `<button class="af-item ${filter() === 'unused' ? 'active' : ''}" data-filter="unused" title="Not opened for 6 months"><span>Unused 6 Months</span><span class="af-count">${count('unused')}</span></button>` : ''}
       <div class="af-head">Stores</div>
-      ${metaReady ? item('store:mas', 'App Store') + item('store:other', 'Other') : '<div class="af-wait">Reading…</div>'}
+      ${ready ? item('store:mas', 'App Store') + item('store:other', 'Other') : '<div class="af-wait">Reading…</div>'}
       <div class="af-head">Vendors</div>
-      ${metaReady ? vendors.map(({ v }) => item(`vendor:${v}`, v)).join('') : '<div class="af-wait">Reading…</div>'}
+      ${ready ? vendors.map(({ v }) => item(`vendor:${v}`, v)).join('') : '<div class="af-wait">Reading…</div>'}
       <div class="af-head">Location</div>
       ${locations.map((l) => item(`loc:${l}`, l)).join('')}`;
     nav.querySelectorAll('[data-filter]').forEach((b) => b.onclick = () => {
       state.appFilter = b.dataset.filter;
-      renderFilters(metaReady);
+      renderFilters(ready);
       applyFilter();
     });
   };
   renderFilters(false);
   applyFilter();
+
+  let metaReady = false;
+  window.lcino.appsUsage().then((list) => {
+    const byPath = new Map(list.map((u) => [u.path, u]));
+    for (const a of state.apps) Object.assign(a, byPath.get(a.path));
+    state.appUsage = true;
+    if (currentView !== 'apps' || !$('#apps-none')) return;
+    view.querySelectorAll('[data-used]').forEach((el) => {
+      const text = appUsedText(byPath.get(el.dataset.used) || {});
+      el.textContent = text ? `· ${text}` : '';
+    });
+    if (state.appSort === 'used') sortRows();
+    renderFilters(metaReady);
+    applyFilter();
+  }).catch(() => { /* the list works without it */ });
 
   // Inspect works right away — it no longer waits for every size to load.
   view.querySelectorAll('[data-inspect]').forEach((b) => {
@@ -3406,6 +3498,7 @@ async function renderApps() {
   });
   await Promise.all(metaWorkers);
   if (state.appSort === 'date') sortRows();
+  metaReady = true;
   if (currentView === 'apps') { renderFilters(true); applyFilter(); }
 
   // 2) sizes (du — slower, fills in progressively)

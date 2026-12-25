@@ -40,6 +40,8 @@ contextBridge.exposeInMainWorld('lcino', {
   quitProcesses: (pids) => ipcRenderer.invoke('processes:quit', pids),
 
   listApps: () => ipcRenderer.invoke('apps:list'),
+  appsUsage: () => ipcRenderer.invoke('apps:usage'),
+  pluginsScan: () => ipcRenderer.invoke('plugins:scan'),
   inspectApp: (appPath) => ipcRenderer.invoke('apps:inspect', appPath),
   uninstallApp: (payload) => ipcRenderer.invoke('apps:uninstall', payload),
   leftoversScan: () => ipcRenderer.invoke('leftovers:scan'),

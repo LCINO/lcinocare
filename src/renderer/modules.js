@@ -106,8 +106,10 @@
       scanTo: 'apps',
       rows: [
         { icon: 'applications', label: 'App Updater', sub: 'Check the update feeds apps publish themselves', view: 'updates-tool' },
-        { icon: 'applications', label: 'App Uninstaller', sub: 'Remove apps with all of their leftovers', view: 'apps' },
-        { icon: 'files', label: 'File Leftovers', sub: 'Cast-off files from apps already deleted', view: 'leftovers-tool' }
+        { icon: 'applications', label: 'App Uninstaller', sub: 'Remove apps with all of their leftovers', view: 'apps', pane: 'all' },
+        { icon: 'timeline', label: 'Unused Apps', sub: 'Apps you have not opened for 6 months', view: 'apps', pane: 'unused' },
+        { icon: 'files', label: 'File Leftovers', sub: 'Cast-off files from apps already deleted', view: 'leftovers-tool' },
+        { icon: 'tools', label: 'Plug-ins & Extensions', sub: 'Audio plug-ins, drivers and old editor extensions', view: 'plugins-tool' }
       ]
     },
     {
@@ -181,7 +183,9 @@
     { icon: 'heat', label: 'Heat Check', desc: 'See if your Mac runs hot, and which app is behind it.', view: 'heat' },
     { icon: 'timeline', label: 'Health Timeline', desc: 'Free space, heat and SSD wear over weeks and months.', view: 'timeline' },
     { icon: 'trash', label: 'System Junk', desc: 'Caches, logs and leftovers that clog up storage.', view: 'cleanup-manager' },
-    { icon: 'applications', label: 'Uninstaller', desc: 'Correctly remove apps with all related files.', view: 'apps' },
+    { icon: 'applications', label: 'Uninstaller', desc: 'Correctly remove apps with all related files.', view: 'apps', pane: 'all' },
+    { icon: 'timeline', label: 'Unused Apps', desc: 'Apps you have not opened for 6 months.', view: 'apps', pane: 'unused' },
+    { icon: 'tools', label: 'Plug-ins & Extensions', desc: 'Find add-ons that no longer work or that nothing uses.', view: 'plugins-tool' },
     { icon: 'duplicates', label: 'Duplicate Finder', desc: 'Remove duplicate files stored in different locations.', view: 'duplicates' },
     { icon: 'files', label: 'Large & Old Files', desc: 'Find big files, and files you have not used for 6 months or more.', view: 'files' },
     { icon: 'drive', label: 'Device Backups', desc: 'See the iPhone and iPad backups on this Mac and remove old ones.', view: 'backups-tool' },

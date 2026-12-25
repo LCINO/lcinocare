@@ -1,7 +1,7 @@
 {
   "name": "lcinocare",
   "productName": "LcinoCare",
-  "version": "1.26.0",
+  "version": "1.27.0",
   "description": "Therapy for Your Mac — storage health, junk cleaning, and system care for macOS.",
   "main": "src/main/main.js",
   "author": "LCINO",
@@ -54,6 +54,9 @@
       "hardenedRuntime": true,
       "gatekeeperAssess": false,
       "type": "distribution",
+      "extendInfo": {
+        "NSAppleEventsUsageDescription": "LcinoCare asks Finder to move the plug-ins you choose to the Trash or to empty it, and reads your list of login items."
+      },
       "entitlements": "build/entitlements.mac.plist",
       "entitlementsInherit": "build/entitlements.mac.plist",
       "notarize": false

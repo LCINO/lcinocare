@@ -2,13 +2,14 @@
 
 // LcinoCare — app inventory, leftover detection, and clean uninstall.
 
-const { spawn } = require('child_process');
+const { spawn, execFile } = require('child_process');
 const fs = require('fs');
 const fsp = require('fs/promises');
 const os = require('os');
 const path = require('path');
 const { isProtected } = require('./cleaner');
 const ignore = require('./ignore');
+const lastUsed = require('./lastused');
 
 const HOME = os.homedir();
 const APP_DIRS = ['/Applications', path.join(HOME, 'Applications')];
@@ -254,4 +255,33 @@ async function appMeta(appPath) {
   return { icon, version, addedMs, bundleId, appStore };
 }
 
-module.exports = { listApps, inspect, uninstall, isUninstallable, findLeftovers, runningPids, duSize, appMeta };
+// Apps nobody opened for half a year. macOS has no opening date for many apps,
+// also for ones in daily use, so for those the newest file the app keeps in the
+// Library has to be old as well. An app with something running is in use.
+const UNUSED_MS = 183 * 864e5;
+const TRACES = (id, name) => [
+  ...[id, name].filter(Boolean).flatMap((n) => ['Application Support', 'Caches', 'Logs', 'HTTPStorages', 'WebKit'].map((d) => path.join(d, n))),
+  ...(id ? [`Preferences/${id}.plist`, `Saved Application State/${id}.savedState`, `Containers/${id}`, `Containers/${id}/Data/Library/Preferences/${id}.plist`] : [])
+];
+
+async function usage(apps, { home = HOME, now = Date.now(), read = lastUsed.read, ps = ['/bin/ps', '-Axo', 'comm='] } = {}) {
+  const running = await new Promise((resolve) => {
+    execFile(ps[0], ps.slice(1), { maxBuffer: 8 * 1048576 }, (_e, out) => resolve(String(out || '').split('\n')));
+  });
+  const dates = await read(apps.map((a) => a.path));
+  return Promise.all(apps.map(async (a, i) => {
+    // macOS keeps app extensions running while their app is closed
+    const isRunning = running.some((l) => l.startsWith(a.path + '/') && !/\.appex\//i.test(l));
+    const { opened, added } = dates[i];
+    let seen = opened;
+    if (!opened) {
+      const id = await plutilExtract(path.join(a.path, 'Contents', 'Info.plist'), 'CFBundleIdentifier');
+      const times = await Promise.all([a.path, ...TRACES(id, a.name).map((t) => path.join(home, 'Library', t))]
+        .map((p) => fsp.stat(p).then((st) => Math.max(st.mtimeMs, p === a.path ? st.birthtimeMs : 0), () => 0)));
+      seen = Math.max(added, ...times);
+    }
+    return { path: a.path, openedMs: opened || null, seenMs: seen || null, running: isRunning, unused: !isRunning && seen > 0 && now - seen > UNUSED_MS };
+  }));
+}
+
+module.exports = { usage, listApps, inspect, uninstall, isUninstallable, findLeftovers, runningPids, duSize, appMeta };

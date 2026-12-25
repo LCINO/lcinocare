@@ -240,6 +240,7 @@ button.list-row:hover, label.list-row:hover { background: var(--row-hover); }
 .tab[aria-pressed="true"] { color: var(--accent); }
 .tab-pill { position: absolute; left: 0; top: 0; border-radius: 11px; background: var(--pill); box-shadow: var(--shadow-pill); transition: transform .4s var(--ease), width .4s var(--ease); }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.app-used { color: var(--text-2); font-size: 11.5px; }
 .chips-label { align-self: center; font-size: 13px; color: var(--text-2); }
 .chip-btn { min-height: 34px; padding: 0 15px; border: 1px solid var(--card-border); border-radius: 17px; background: var(--card); font: inherit; font-weight: 600; color: var(--text-2); cursor: pointer; }
 .chip-btn[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }

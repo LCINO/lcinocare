@@ -11,6 +11,7 @@ const features = [
   { view: 'duplicates', title: 'Duplicates', keywords: 'duplicate same copy clone photo video file double' },
   { view: 'filetherapy', title: 'File Therapy', keywords: 'file therapy organize sort tidy downloads desktop documents folder type scattered duplicate copy undo smart rename name untitled shrink compress image photo smaller video mp3 audio convert' },
   { view: 'backups-tool', title: 'Device Backups', keywords: 'iphone ipad ios backup mobilesync phone' },
+  { view: 'plugins-tool', title: 'Plug-ins & Extensions', keywords: 'plugin extension add-on vst audio driver screen saver keyboard vscode' },
   { view: 'ignore-list', title: 'Ignore List', keywords: 'ignore exclude skip hide whitelist' },
   { view: 'files', title: 'Large & Old Files', keywords: 'old unused large big huge file video movie size mb gb finder' },
   { view: 'apps', title: 'Applications', keywords: 'app application uninstall remove leftover residual program software' },

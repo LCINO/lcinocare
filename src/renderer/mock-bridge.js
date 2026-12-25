@@ -250,6 +250,8 @@ window.lcino = {
   listProcesses: () => Promise.resolve(MOCK_PROCESSES),
   quitProcesses: () => Promise.resolve([]),
   listApps: () => Promise.resolve(MOCK_APPS),
+  appsUsage: () => Promise.resolve(MOCK_APPS.map((a, i) => ({ path: a.path, openedMs: i % 3 ? Date.now() - i * 45 * 86400000 : null, seenMs: Date.now() - i * 45 * 86400000, running: i === 3, unused: i > 4 }))),
+  pluginsScan: () => Promise.resolve({ ok: true, items: [] }),
   inspectApp: (p) => Promise.resolve({
     name: p.split('/').pop().replace('.app', ''), path: p, bundleId: 'com.example.' + p.split('/').pop().replace('.app', '').toLowerCase().replace(/\s+/g, ''),
     version: '4.2.1', sizeBytes: 2.3 * GB, running: false, pids: [],
@@ -276,6 +278,7 @@ window.lcino = {
       { view: 'clean', title: 'Smart Clean', keywords: 'clean junk cache trash' },
       { view: 'duplicates', title: 'Duplicates', keywords: 'duplicate same copy clone photo video' },
       { view: 'backups-tool', title: 'Device Backups', keywords: 'iphone ipad ios backup mobilesync phone' },
+      { view: 'plugins-tool', title: 'Plug-ins & Extensions', keywords: 'plugin extension add-on vst audio driver screen saver keyboard vscode' },
       { view: 'ignore-list', title: 'Ignore List', keywords: 'ignore exclude skip hide whitelist' },
       { view: 'files', title: 'Large & Old Files', keywords: 'old unused large big huge file video movie' },
       { view: 'apps', title: 'Applications', keywords: 'app uninstall remove leftover' },
