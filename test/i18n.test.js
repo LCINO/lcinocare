@@ -91,6 +91,7 @@ test('notifications are Bengali to the end', () => {
     dmg.message({ moved: [{ name: 'App.dmg' }], failed: [], bytes: 2e9 }), dmg.message({ moved: [{}, {}], failed: [], bytes: 2e9 }),
     dmg.message({ moved: [], failed: [{ name: 'App.dmg', reason: 'The other drive was unplugged while it was being copied. The file is still on your Mac.' }] })
   ];
+  sent.push(require('../src/main/hang').message({ name: 'Slack' }));
   for (const m of sent) for (const text of [m.title, m.body]) {
     assert.doesNotMatch(bengali(text).replace(/Updater|Google LLC|Slack|Zoom|App\.dmg|DMG|Mac|GB/g, ''), /[A-Za-z]{2}|[\u0980-\u09ff]\. /, bengali(text));
   }

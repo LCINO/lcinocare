@@ -37,6 +37,7 @@
     screen: '<rect x="3.500" y="4.500" width="17" height="12" rx="2" fill="none" stroke="#fff" stroke-width="1.9"/><path d="M9 20h6M8 12.500l4.500-4.500M12 13l2.500-2.500" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/>',
     battery: '<rect x="3" y="7.4" width="15.6" height="9.2" rx="2.6" fill="none" stroke="#fff" stroke-width="1.9"/><path d="M21 10.6v2.8M6.6 10.8v2.4M10 10.8v2.4" stroke="#fff" stroke-width="2" stroke-linecap="round"/>',
     drive: '<rect x="6.6" y="6.6" width="10.8" height="10.8" rx="2.4" fill="none" stroke="#fff" stroke-width="1.9"/><path d="M9.6 3.4v3M14.4 3.4v3M9.6 17.6v3M14.4 17.6v3M3.4 9.6h3M3.4 14.4h3M17.6 9.6h3M17.6 14.4h3" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>',
+    hang: '<path d="M7 4h10M7 20h10M8 4c0 4 8 5 8 8s-8 4-8 8M16 4c0 4-8 5-8 8s8 4 8 8" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>',
     guard: '<path d="M12 3.600l7 2.600v5.200c0 4.300-2.900 7.500-7 9-4.100-1.500-7-4.700-7-9V6.200z" fill="none" stroke="#fff" stroke-width="1.9" stroke-linejoin="round"/><path d="M12 8v4" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/><path d="M9.500 9.800a3.600 3.600 0 1 0 5 0" fill="none" stroke="#fff" stroke-width="1.900" stroke-linecap="round"/>',
     heat: '<path d="M14.2 13.6V5.8a2.2 2.2 0 0 0-4.4 0v7.8a4.2 4.2 0 1 0 4.4 0z" fill="none" stroke="#fff" stroke-width="1.9" stroke-linejoin="round"/><circle cx="12" cy="17" r="1.9" fill="#fff"/><path d="M12 9.4V16" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>',
     fan: '<path d="M12 12c-2.600-2.400-2.800-7.600.6-8.200 3-.4 3.400 4.200-.6 8.200zM12 12c2.400-2.600 7.600-2.800 8.200.6.4 3-4.200 3.400-8.200-.6zM12 12c2.600 2.400 2.800 7.600-.6 8.200-3 .4-3.400-4.200.6-8.200zM12 12c-2.400 2.600-7.600 2.800-8.200-.6-.4-3 4.200-3.400 8.200.6z" fill="none" stroke="#fff" stroke-width="1.7" stroke-linejoin="round"/>',
@@ -97,7 +98,8 @@
         { icon: 'drive', label: 'SSD Health', sub: 'Wear of the built-in drive, and what writes to it', view: 'ssd' },
         { icon: 'heat', label: 'Heat Check', sub: 'Chip temperature, fan, and what heats your Mac up', view: 'heat' },
         { icon: 'speed', label: 'Maintenance Tasks', sub: 'Real macOS housekeeping: DNS, RAM, Spotlight, Mail', view: 'perf-manager' },
-        { icon: 'guard', label: 'Startup Guard', sub: 'Login items and background helpers, and a warning when an app adds itself', view: 'guard' }
+        { icon: 'guard', label: 'Startup Guard', sub: 'Login items and background helpers, and a warning when an app adds itself', view: 'guard' },
+        { icon: 'hang', label: 'App Hang Alert', sub: 'Get told when an app stops responding, and close it', view: 'hang' }
       ]
     },
     {
@@ -196,6 +198,7 @@
     { icon: 'move', label: 'DMG Mover', desc: 'Moves the DMGs you build to another drive, one folder per project.', view: 'dmg-tool' },
     { icon: 'protected', label: 'Ignore List', desc: 'Files and folders you never want to see in a scan.', view: 'ignore-list' },
     { icon: 'guard', label: 'Startup Guard', desc: 'See and turn off what starts with your Mac, and get told when an app adds itself.', view: 'guard' },
+    { icon: 'hang', label: 'App Hang Alert', desc: 'Get told when an app stops responding, and close it by force.', view: 'hang' },
     { icon: 'mail', label: 'Email Cleanup', desc: 'Remove the copies Mail keeps of attachments you opened.', view: 'email-tool' },
     { icon: 'globe', label: 'Browser Care', desc: 'Caches and extensions of every browser, in one place.', view: 'browsers-tool' },
     { icon: 'trash', label: 'Trash Bins', desc: 'Empty the Trash of this Mac and of every connected drive.', view: 'cleanup-manager', pane: 'trash' },

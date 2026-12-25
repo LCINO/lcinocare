@@ -28,6 +28,7 @@ const features = [
   { view: 'battery', title: 'Battery Therapy', keywords: 'battery therapy health charge cycle capacity energy power drain sleep awake low power temperature ব্যাটারি চার্জ সাইকেল ঘুম' },
   { view: 'ssd', title: 'SSD Health', keywords: 'ssd health drive disk wear life written tbw smart temperature lifespan ড্রাইভ ডিস্ক ক্ষয় আয়ু হার্ডডিস্ক এসএসডি' },
   { view: 'guard', title: 'Startup Guard', keywords: 'startup guard login items background items new login item launch agent daemon background autostart boot sign in open at login alert notify block স্টার্টআপ চালু লগইন ব্যাকগ্রাউন্ড নিজে থেকে বন্ধ' },
+  { view: 'hang', title: 'App Hang Alert', keywords: 'app hang alert not responding stuck frozen freeze force quit beach ball spinning crash kill আটকে হ্যাং ফ্রিজ সাড়া জোর করে বন্ধ' },
   { view: 'perf-manager', title: 'Maintenance', keywords: 'maintenance tasks dns flush ram spotlight reindex mail speed up মেইনটেন্যান্স যত্ন মেমোরি খালি র‍্যাম' },
   { view: 'heat', title: 'Heat Check', keywords: 'heat check hot temperature thermal throttle slow fan noise rpm chip cpu cool warm গরম তাপমাত্রা ঠান্ডা ফ্যান হিট' },
   { view: 'timeline', title: 'Health Timeline', keywords: 'health timeline history trend change over time weeks months free space graph chart টাইমলাইন হিস্ট্রি সপ্তাহ মাস গ্রাফ খালি জায়গা' },

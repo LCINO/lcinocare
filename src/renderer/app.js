@@ -125,7 +125,7 @@ const MODULE_PARENT = {
   cleanup: 'cleanup', 'cleanup-manager': 'cleanup', 'email-tool': 'cleanup',
   protection: 'protection', protected: 'protection', 'ignore-list': 'protection', 'privacy-tool': 'protection', 'browsers-tool': 'protection', 'security-status': 'protection',
   tools: 'tools', 'shredder-tool': 'tools',
-  performance: 'performance', speed: 'performance', battery: 'performance', ssd: 'performance', heat: 'performance', guard: 'performance', 'perf-manager': 'performance',
+  performance: 'performance', speed: 'performance', battery: 'performance', ssd: 'performance', heat: 'performance', guard: 'performance', hang: 'performance', 'perf-manager': 'performance',
   applications: 'applications', apps: 'applications', 'plugins-tool': 'applications', 'leftovers-tool': 'applications', 'updates-tool': 'applications',
   clutter: 'clutter', files: 'clutter', duplicates: 'clutter', 'similar-images': 'clutter', 'creator-tool': 'clutter', 'developer-tool': 'clutter', 'backups-tool': 'clutter', 'dmg-tool': 'clutter',
   filetherapy: 'filetherapy', 'filetherapy-tool': 'filetherapy',
@@ -180,6 +180,7 @@ const VIEWS = {
   battery: { title: 'Battery Therapy', render: renderBattery, paged: true },
   ssd: { title: 'SSD Health', render: renderSsd, paged: true },
   guard: { title: 'Startup Guard', render: renderGuard, paged: true },
+  hang: { title: 'App Hang Alert', render: renderHang, paged: true },
   heat: { title: 'Heat Check', render: renderHeat, paged: true },
   protected: { title: 'Safety Blocklist', render: renderProtected, head: { icon: 'protected', desc: 'Places LcinoCare will never touch.' }, tabs: PROTECT_TABS },
   history: { title: 'History', render: renderHistory, head: { icon: 'tm', desc: 'Everything LcinoCare has done on this Mac.' } }
@@ -4032,6 +4033,87 @@ async function renderGuard(quiet = false) {
   });
 }
 
+// ── App Hang Alert ────────────────────────────────────────────────────────
+
+const AH_HEAD = { icon: 'hang', title: 'App Hang Alert' };
+const AH_END = { recovered: 'Started working again by itself.', closed: 'It closed.', forced: 'You forced it to close.' };
+let ahRun = 0;
+let ahShown = '';
+
+const stuckFor = (ms) => {
+  const m = Math.round(ms / 60000);
+  return ms < 60000 ? 'Stuck for less than a minute.' : m < 2 ? 'Stuck for about a minute.' : m < 90 ? `Stuck for about ${m} minutes.` : 'Stuck for more than an hour.';
+};
+
+const wasStuck = (ms) => {
+  const m = Math.round(ms / 60000);
+  return ms < 60000 ? 'Was stuck for less than a minute.' : m < 2 ? 'Was stuck for about a minute.' : m < 90 ? `Was stuck for about ${m} minutes.` : 'Was stuck for more than an hour.';
+};
+
+async function renderHang(quiet = false) {
+  const view = $('#view-hang');
+  const run = ++ahRun;
+  if (quiet !== true) { ahShown = ''; view.innerHTML = toolWait('', { ...AH_HEAD, desc: 'Tells you when an app stops responding.' }, 'Asking macOS about your apps…'); }
+  const s = await window.lcino.hangStatus().catch(() => ({ ok: false }));
+  if (run !== ahRun || currentView !== 'hang') return;
+  setTimeout(() => { if (run === ahRun && currentView === 'hang') renderHang(true); }, 5000); // the page keeps itself current
+  const now = Date.now();
+  const rows = (s.stuck || []).map((a) => [a, stuckFor(now - a.since)]);
+  const shown = JSON.stringify([s.ok, s.on, rows.map(([a, t]) => [a.pid, a.muted, t]), s.muted, (s.log || []).map((e) => [e.at, agoText(e.at)])]);
+  if (shown === ahShown) return;
+  ahShown = shown;
+  if (!s.ok) {
+    view.innerHTML = toolPage({ head: { ...AH_HEAD, desc: 'Tells you when an app stops responding.' }, body: toolBlank('macOS did not answer', 'This version of macOS may not say which apps are stuck. LcinoCare keeps trying while this page is open.') });
+    return;
+  }
+  const muteButton = (a) => (s.muted.some((m) => m.id === a.id) ? '' : `<button class="btn small ghost" data-ah-mute="${esc(a.id)}" aria-label="No alerts for ${esc(a.name)}">No Alerts</button>`);
+  const stuck = rows.map(([a, t]) => `<div class="list-row">${mgrTile(a.name)}<div class="lr-text"><b>${esc(a.name)}</b><span>${t} It may only be busy, so waiting can be enough.</span></div>${muteButton(a)}<button class="btn small" data-ah-quit="${a.pid}" aria-label="Force ${esc(a.name)} to quit">Force Quit</button></div>`).join('');
+  const seen = new Set();
+  const log = s.log.map((e) => {
+    const first = !seen.has(e.id);
+    seen.add(e.id);
+    return `<div class="list-row">${mgrTile(e.name)}<div class="lr-text"><b>${esc(e.name)}</b><span>${wasStuck(e.ms)} ${AH_END[e.end] || ''}</span></div><span class="lr-size">${agoText(e.at)}</span>${first ? muteButton(e) : ''}</div>`;
+  }).join('');
+  const section = (title, text, html) => (html ? `<section class="kind"><div class="kind-head"><h2>${title}</h2></div>${text ? `<p>${text}</p>` : ''}${listCard(html)}</section>` : '');
+  const body = `
+    ${stuck ? section('Not responding now', 'Force Quit closes an app at once. What you did not save in it may be lost.', stuck)
+    : listCard(`<div class="list-row">${MODS.tile('hang')}<div class="lr-text"><b>No app is stuck</b><span>macOS calls an app stuck when your click or key has waited for it for about 15 seconds.</span></div><span class="state good">All fine</span></div>`)}
+    ${section('Last 30 days', '', log)}
+    ${section('No alerts for these', 'Useful for apps that are often busy for minutes, such as while they export a video.', s.muted.map((a) => `<div class="list-row">${mgrTile(a.name)}<div class="lr-text"><b>${esc(a.name)}</b></div><button class="btn small" data-ah-unmute="${esc(a.id)}" aria-label="Alert me again about ${esc(a.name)}">Alert Again</button></div>`).join(''))}
+    ${s.on ? `<section class="kind"><div class="kind-head"><h2>Notifications</h2></div>${listCard(`<div class="list-row">${MODS.tile('activity')}<div class="lr-text"><b>Can you see them?</b><span data-nt-text role="status">${NOTIFY_ASK}</span></div><button class="btn small hidden" data-nt-settings>Open Settings</button><button class="btn small" data-nt-test>Test Notification</button></div>`)}</section>` : ''}`;
+  keepScroll(view, () => {
+    view.innerHTML = toolPage({
+      head: { ...AH_HEAD, desc: s.on ? 'You are told when an app stops responding, and can close it from here.' : 'Paused: you are not told when an app stops responding.', big: String(rows.length), sub: rows.length === 1 ? 'app is stuck now' : 'apps are stuck now' },
+      body, info: s.on ? 'App Hang Alert is on' : 'App Hang Alert is off', note: 'It works while LcinoCare is open or in the menu bar.',
+      button: `<button class="${s.on ? 'btn' : 'mgr-done'}" id="ah-on">${s.on ? 'Turn Alert Off' : 'Turn Alert On'}</button>`
+    });
+  });
+  if (s.on) wireNotifyTest(view, 'hang');
+  $('#ah-on').onclick = async () => { await window.lcino.hangSetOn(!s.on); renderHang(true); };
+  const mute = (id, off) => async () => { await window.lcino.hangMute({ id, off }); renderHang(true); };
+  view.querySelectorAll('[data-ah-mute]').forEach((b) => b.onclick = mute(b.dataset.ahMute, true));
+  view.querySelectorAll('[data-ah-unmute]').forEach((b) => b.onclick = mute(b.dataset.ahUnmute, false));
+  view.querySelectorAll('[data-ah-quit]').forEach((b) => b.onclick = () => {
+    const a = s.stuck.find((x) => x.pid === +b.dataset.ahQuit);
+    showModal({
+      title: `Force ${a.name} to quit?`,
+      bodyHtml: '<b>What you did not save in it may be lost.</b> If it is exporting or opening something big, waiting is better.',
+      confirmText: 'Force Quit',
+      danger: true,
+      onConfirm: async () => {
+        b.disabled = true;
+        const r = await window.lcino.hangForceQuit(a.pid).catch(() => null);
+        if (r?.ok) toast(`${a.name} was closed`);
+        else if (r?.recovered) toast(`${a.name} is working again, so it was left open`);
+        else toast(r?.reason || 'That did not work', 'err');
+        ahShown = '';
+        renderHang(true);
+      }
+    });
+  });
+}
+
+window.lcino.onHangChanged(() => { if (currentView === 'hang') renderHang(true); });
 window.lcino.onGuardChanged(() => { if (currentView === 'guard') renderGuard(true); });
 function confirmScreenClean() {
   showModal({

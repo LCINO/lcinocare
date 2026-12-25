@@ -23,13 +23,14 @@ privately, honestly, and safe by design.
 - **Email Cleanup**: copies of attachments you opened in Mail; your emails are never touched
 - **Menu bar**: battery, temperature, Wi-Fi safety and connected devices at a glance
 - **Screen Cleaning**: a black screen and quiet keys while you wipe your Mac
-- **My Tools**: 28 focused tools, in light or dark
+- **App Hang Alert**: a notification when an app stops responding, and a button to force it to quit
+- **My Tools**: 29 focused tools, in light or dark
 
 ## Safety by design
 
 - **Trash-only deletion** — nothing is erased permanently until you say so, twice
 - **Hard blocklist** — Keychains, Mail data, system databases locked inside the delete call
-- **App-quit checks** — graceful ⌘Q requests, never `kill -9`
+- **App-quit checks** — graceful ⌘Q requests before cleaning. Force Quit exists only in App Hang Alert, for an app that is stuck, after you confirm
 - **Zero telemetry** — no account, no analytics, no servers
 
 ## Requirements

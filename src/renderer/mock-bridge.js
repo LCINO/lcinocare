@@ -375,6 +375,13 @@ window.lcino = {
   dmgMove: () => Promise.resolve({ ok: true, moved: [], failed: [], bytes: 0 }),
   dmgChoose: () => Promise.resolve({ ok: false, canceled: true }),
   onDmgChanged: () => {},
+  hangStatus: () => Promise.resolve({ ok: true, on: !window.MOCK_HANG_OFF, stuck: window.MOCK_HANG_OFF ? [] : [{ pid: 501, id: 'com.adobe.AfterEffects', name: 'Adobe After Effects 2026', since: Date.now() - 80000, muted: false }],
+    muted: [{ id: 'org.blender', name: 'Blender' }], log: [
+      { id: 'com.google.Chrome', name: 'Google Chrome', at: Date.now() - 3 * 3600000, ms: 40000, end: 'recovered' }, { id: 'com.figma', name: 'Figma', at: Date.now() - 86400000 * 1.2, ms: 190000, end: 'forced' }] }),
+  hangSetOn: (on) => { window.MOCK_HANG_OFF = !on; return Promise.resolve({ ok: true, on }); },
+  hangMute: () => Promise.resolve({ ok: true }),
+  hangForceQuit: () => Promise.resolve({ ok: true }),
+  onHangChanged: () => {},
   guardStatus: () => {
     const H = '/Users/anamdev/Library/LaunchAgents/';
     const it = (name, o) => ({ key: H + name, kind: 'helper', scope: 'user', label: name, name, app: '', runs: '/opt/homebrew/bin/tool', by: '', missing: false, when: 'Always running', off: false, canToggle: true, newAt: null, ...o });

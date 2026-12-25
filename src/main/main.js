@@ -2,7 +2,7 @@
 
 // LcinoCare — main process: window lifecycle, IPC wiring, single-flight scan.
 
-const { app, BrowserWindow, Menu, ipcMain, shell, nativeTheme, dialog, nativeImage, Notification } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, shell, nativeTheme, dialog, nativeImage, Notification, powerMonitor } = require('electron');
 const path = require('path');
 
 const scanner = require('./scanner');
@@ -18,6 +18,7 @@ const uninstaller = require('./uninstaller');
 const leftovers = require('./leftovers');
 const startup = require('./startup');
 const guard = require('./guard');
+const hang = require('./hang');
 const dmgmover = require('./dmgmover');
 const search = require('./search');
 const snapshots = require('./snapshots');
@@ -518,7 +519,7 @@ function wireIpc() {
   ipcMain.handle('notify:test', (_e, page) => notify({
     title: 'Notifications work',
     body: 'LcinoCare will tell you here when something needs your eye.'
-  }, () => { showMain(); openPage(page === 'guard' ? 'guard' : 'activity'); }));
+  }, () => { showMain(); openPage(['guard', 'hang'].includes(page) ? page : 'activity'); }));
 
   ipcMain.handle('startup:list', () => startup.listStartup());
   // DMG Mover: built disk images go to a folder on another drive.
@@ -539,6 +540,18 @@ function wireIpc() {
     if (win && !win.isDestroyed()) win.webContents.send('lcino:dmg-changed');
     notify(dmgmover.message(r), () => { showMain(); openPage('dmg-tool'); });
   });
+
+  // App Hang Alert: an app that stopped responding.
+  const hangs = hang.create({
+    dataDir: app.getPath('userData'),
+    onAlert: (a) => notify(hang.message(a), () => { showMain(); openPage('hang'); }),
+    onChange: () => { if (win && !win.isDestroyed()) win.webContents.send('lcino:hang-changed'); }
+  });
+  hangs.start(() => powerMonitor.getSystemIdleTime());
+  ipcMain.handle('hang:status', () => hangs.status());
+  ipcMain.handle('hang:set-on', (_e, on) => hangs.setOn(on));
+  ipcMain.handle('hang:mute', (_e, { id, off }) => hangs.mute(String(id), !!off));
+  ipcMain.handle('hang:force-quit', (_e, pid) => hangs.forceQuit(Number(pid)));
 
   ipcMain.handle('guard:status', () => guard.status(app.getPath('userData')));
   ipcMain.handle('guard:keep', (_e, key) => guard.keep(app.getPath('userData'), String(key)));

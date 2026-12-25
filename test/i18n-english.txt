@@ -603,3 +603,5 @@ zoomOut
 {}deg
 {}px
 · proc
+App Hang Alert
+All fine
