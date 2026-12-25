@@ -15,6 +15,7 @@ const features = [
   { view: 'email-tool', title: 'Email Cleanup', keywords: 'email mail attachment outlook thunderbird download copy junk' },
   { view: 'plugins-tool', title: 'Plug-ins & Extensions', keywords: 'plugin extension add-on vst audio driver screen saver keyboard vscode' },
   { view: 'tools', title: 'Screen Cleaning', keywords: 'clean screen display keyboard wipe black dust smear' },
+  { view: 'dmg-tool', title: 'DMG Mover', keywords: 'dmg mover disk image installer build move external drive hdd hard disk backup project' },
   { view: 'ignore-list', title: 'Ignore List', keywords: 'ignore exclude skip hide whitelist' },
   { view: 'files', title: 'Large & Old Files', keywords: 'old unused large big huge file video movie size mb gb finder' },
   { view: 'apps', title: 'Applications', keywords: 'app application uninstall remove leftover residual program software' },

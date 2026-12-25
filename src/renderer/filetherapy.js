@@ -13,6 +13,7 @@ const FT_KINDS = {
   shrink: { name: 'Images shrunk', text: (n) => `Shrunk ${ftPlural(n, 'image')}` },
   originals: { name: 'Originals removed', text: (n) => `Removed ${ftPlural(n, 'original image')}` },
   mp3: { name: 'MP3s made', text: (n) => `Made ${ftPlural(n, 'MP3')}` },
+  dmg: { name: 'DMGs moved', text: (n) => `Moved ${ftPlural(n, 'DMG')} to another drive` },
   undo: { name: 'Files put back', text: (n) => `Put back ${ftPlural(n, 'file')}` }
 };
 

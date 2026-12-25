@@ -365,6 +365,13 @@ window.lcino = {
       { name: 'com.adobe.ARM.dc522e1e', file: 'com.adobe.ARM.dc522e1e.plist', path: '/Library/LaunchAgents/com.adobe.ARM.dc522e1e.plist', scope: 'system', disabled: false }
     ]
   }),
+  dmgStatus: () => Promise.resolve({ ok: true, on: true, dest: '/Volumes/HDD/Backup/DMG', drive: 'HDD', connected: true, wait: 1440, log: [
+    { at: Date.now() - 86400000, name: 'Notes-1.2.0-arm64.dmg', project: 'Notes', to: '/Volumes/HDD/Backup/DMG/Notes/Notes-1.2.0-arm64.dmg', bytes: 124 * MB }], found: [
+    { path: '/Users/anamdev/Code/Notes/dist/Notes-1.3.0-arm64.dmg', name: 'Notes-1.3.0-arm64.dmg', project: 'Notes', sizeBytes: 126 * MB, madeAt: Date.now() - 3600000, moveAt: Date.now() + 82800000, why: '' }] }),
+  dmgSet: () => Promise.resolve({ ok: true }),
+  dmgMove: () => Promise.resolve({ ok: true, moved: [], failed: [], bytes: 0 }),
+  dmgChoose: () => Promise.resolve({ ok: false, canceled: true }),
+  onDmgChanged: () => {},
   guardStatus: () => {
     const H = '/Users/anamdev/Library/LaunchAgents/';
     const it = (name, o) => ({ key: H + name, kind: 'helper', scope: 'user', label: name, name, app: '', runs: '/opt/homebrew/bin/tool', by: '', missing: false, when: 'Always running', off: false, canToggle: true, newAt: null, ...o });

@@ -27,6 +27,7 @@
     shrink: '<path d="M19 5l-5.4 5.4M13.6 6v4.4H18M5 19l5.4-5.4M10.4 18v-4.4H6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
     mp3: '<path d="M9.5 17V6.8l8.5-1.6v10.2" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="7.3" cy="17" r="2.4" fill="#fff"/><circle cx="15.8" cy="15.4" r="2.4" fill="#fff"/>',
     undo: '<path d="M8.6 5L4.8 8.8l3.8 3.8M5.2 8.8h8.6a5.1 5.1 0 0 1 0 10.2H9.4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+    move: '<rect x="3.5" y="13.5" width="17" height="6.5" rx="2" fill="none" stroke="#fff" stroke-width="1.9"/><path d="M12 3.5v6.500M9 7.300l3 3 3-3M16.800 16.800h.1" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>',
     trash: '<path d="M5.5 7h13M10 7V5.2A1.2 1.2 0 0 1 11.2 4h1.6A1.2 1.2 0 0 1 14 5.2V7m3.5 0l-.8 11.2a2 2 0 0 1-2 1.8H9.3a2 2 0 0 1-2-1.8L6.5 7" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>',
     files: '<path d="M13.6 3.5H8a2.4 2.4 0 0 0-2.4 2.4v12.2A2.4 2.4 0 0 0 8 20.5h8a2.4 2.4 0 0 0 2.4-2.4V8.3z" fill="none" stroke="#fff" stroke-width="1.9" stroke-linejoin="round"/><path d="M13.6 3.5v4.8h4.8" fill="none" stroke="#fff" stroke-width="1.9" stroke-linejoin="round"/>',
     duplicates: '<rect x="8.5" y="8.5" width="11" height="11" rx="2.6" fill="none" stroke="#fff" stroke-width="1.9"/><path d="M15.5 4.5h-8a3 3 0 0 0-3 3v8" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/>',
@@ -124,7 +125,8 @@
         { icon: 'duplicates', label: 'Duplicates', sub: 'Identical copies you can safely drop', view: 'duplicates' },
         { icon: 'film', label: 'Creator Cleanup', sub: 'Previews, caches and old auto-saves of video apps', view: 'creator-tool' },
         { icon: 'code', label: 'Developer Cleanup', sub: 'Tool caches, AI models and old node_modules', view: 'developer-tool' },
-        { icon: 'drive', label: 'Device Backups', sub: 'iPhone and iPad backups kept on this Mac', view: 'backups-tool' }
+        { icon: 'drive', label: 'Device Backups', sub: 'iPhone and iPad backups kept on this Mac', view: 'backups-tool' },
+        { icon: 'move', label: 'DMG Mover', sub: 'Sends the DMGs you build to another drive', view: 'dmg-tool' }
       ]
     },
     {
@@ -191,6 +193,7 @@
     { icon: 'duplicates', label: 'Duplicate Finder', desc: 'Remove duplicate files stored in different locations.', view: 'duplicates' },
     { icon: 'files', label: 'Large & Old Files', desc: 'Find big files, and files you have not used for 6 months or more.', view: 'files' },
     { icon: 'drive', label: 'Device Backups', desc: 'See the iPhone and iPad backups on this Mac and remove old ones.', view: 'backups-tool' },
+    { icon: 'move', label: 'DMG Mover', desc: 'Moves the DMGs you build to another drive, one folder per project.', view: 'dmg-tool' },
     { icon: 'protected', label: 'Ignore List', desc: 'Files and folders you never want to see in a scan.', view: 'ignore-list' },
     { icon: 'guard', label: 'Startup Guard', desc: 'See and turn off what starts with your Mac, and get told when an app adds itself.', view: 'guard' },
     { icon: 'mail', label: 'Email Cleanup', desc: 'Remove the copies Mail keeps of attachments you opened.', view: 'email-tool' },

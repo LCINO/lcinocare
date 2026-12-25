@@ -11,6 +11,7 @@ privately, honestly, and safe by design.
 - **Cleanup**: caches, logs, old installers and AI tool leftovers, each explained in plain English
 - **Large & Old Files**: big files, and the ones you have not used for 6 months or more
 - **Device Backups**: iPhone and iPad backups by name and date, older ones apart
+- **DMG Mover**: DMGs you build move to another drive by themselves, one folder per project
 - **Ignore List**: things you never want to see in a scan
 - **Space Lens**: your folders as a bubble map
 - **File Therapy**: sort files, smart names, duplicates, smaller images, video to MP3, all with undo
@@ -21,7 +22,7 @@ privately, honestly, and safe by design.
 - **Email Cleanup**: copies of attachments you opened in Mail; your emails are never touched
 - **Menu bar**: battery, temperature, Wi-Fi safety and connected devices at a glance
 - **Screen Cleaning**: a black screen and quiet keys while you wipe your Mac
-- **My Tools**: 27 focused tools, in light or dark
+- **My Tools**: 28 focused tools, in light or dark
 
 ## Safety by design
 

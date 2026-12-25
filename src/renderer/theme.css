@@ -186,6 +186,7 @@ input[type="checkbox"]:disabled { opacity: .4; cursor: default; }
 .list-row + .list-row, .group-tools + .list-row, .item-detail + .list-row { border-top: 1px solid var(--line); }
 .list-row.item { padding: 8px 15px 8px 5px; gap: 8px; }
 button.list-row { cursor: pointer; }
+.list-row select { appearance: none; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--text); border: none; border-radius: 8px; padding: 5px 26px 5px 11px; cursor: pointer; background: var(--btn2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 7' fill='none' stroke='%23a0249a' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M1 1.5l4 4 4-4'/%3E%3C/svg%3E") no-repeat right 9px center / 10px 7px; }
 button.list-row:hover, label.list-row:hover { background: var(--row-hover); }
 .list-card > .list-row:first-child { border-radius: 17px 17px 0 0; }
 .list-card > .list-row:last-child { border-radius: 0 0 17px 17px; }

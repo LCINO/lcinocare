@@ -127,7 +127,7 @@ const MODULE_PARENT = {
   tools: 'tools', 'shredder-tool': 'tools',
   performance: 'performance', speed: 'performance', battery: 'performance', ssd: 'performance', heat: 'performance', guard: 'performance', 'perf-manager': 'performance',
   applications: 'applications', apps: 'applications', 'plugins-tool': 'applications', 'leftovers-tool': 'applications', 'updates-tool': 'applications',
-  clutter: 'clutter', files: 'clutter', duplicates: 'clutter', 'similar-images': 'clutter', 'creator-tool': 'clutter', 'developer-tool': 'clutter', 'backups-tool': 'clutter',
+  clutter: 'clutter', files: 'clutter', duplicates: 'clutter', 'similar-images': 'clutter', 'creator-tool': 'clutter', 'developer-tool': 'clutter', 'backups-tool': 'clutter', 'dmg-tool': 'clutter',
   filetherapy: 'filetherapy', 'filetherapy-tool': 'filetherapy',
   spacelens: 'spacelens', bubble: 'spacelens',
   cloud: 'cloud',
@@ -171,6 +171,7 @@ const VIEWS = {
   'browsers-tool': { title: 'Browser Care', render: () => renderFinder(FINDERS.browsers), paged: true },
   'email-tool': { title: 'Email Cleanup', render: () => renderFinder(FINDERS.email), paged: true },
   'ignore-list': { title: 'Ignore List', render: renderIgnoreList, paged: true },
+  'dmg-tool': { title: 'DMG Mover', render: renderDmg, paged: true },
   bubble: { title: 'Space Lens Map', render: renderClutter, section: 'view-clutter', head: { icon: 'spacelens', desc: 'Each bubble is a folder. The bigger it is, the more space it takes.' } },
   duplicates: { title: 'Duplicates', render: renderDuplicates, paged: true },
   files: { title: 'Large & Old Files', render: renderFiles, paged: true },
@@ -3763,6 +3764,85 @@ async function renderHeat() {
   state.heatTimer = setInterval(tick, 3000);
   apps();
 }
+
+// ── DMG Mover ─────────────────────────────────────────────────────────────
+
+const DM_HEAD = { icon: 'move', title: 'DMG Mover', desc: 'DMGs you build on this Mac move to another drive by themselves, one folder per project.' };
+const DM_WAITS = { 60: '1 hour', 1440: '1 day', 10080: '1 week' };
+let dmRun = 0;
+
+function dmWhen(i, s) {
+  if (i.why === 'open') return 'Open right now, so it stays';
+  if (i.why === 'new') return 'Just made, so it stays for now';
+  if (!s.on) return `Made ${agoText(i.madeAt)}`;
+  const left = i.moveAt - Date.now();
+  if (left <= 0) return s.connected ? 'Moves at the next look, within half an hour' : `Waits for ${s.drive}`;
+  const h = Math.ceil(left / 3600000);
+  return `Moves in ${h < 48 ? `${h} hour${h === 1 ? '' : 's'}` : `${Math.round(h / 24)} days`}`;
+}
+
+async function renderDmg(quiet = false) {
+  const view = $('#view-dmg-tool');
+  const run = ++dmRun;
+  if (quiet !== true) view.innerHTML = toolWait('', DM_HEAD, 'Looking for DMGs…');
+  const s = await window.lcino.dmgStatus().catch(() => ({ ok: false }));
+  if (run !== dmRun || currentView !== 'dmg-tool') return;
+  if (!s.ok) { view.innerHTML = toolPage({ head: DM_HEAD, body: toolBlank('DMGs could not be read', 'Open this page again to retry.') }); return; }
+  const total = s.found.reduce((n, i) => n + i.sizeBytes, 0);
+  const free = s.found.filter((i) => !i.why);
+  const section = (title, text, rows) => `<section class="kind"><div class="kind-head"><h2>${title}</h2></div>${text ? `<p>${text}</p>` : ''}${rows}</section>`;
+  const place = !s.dest ? 'Pick a folder on another drive to start.' : s.connected ? esc(s.dest.replace('/Volumes/', '').split('/').join(' › ')) : `${esc(s.drive)} is not connected. Nothing moves until you plug it in.`;
+  const body = `
+    ${listCard(`
+      <div class="list-row">${MODS.tile('drive')}<div class="lr-text"><b>Where they go</b><span>${place}</span></div>
+        ${s.dest && s.connected ? `<button class="mi-sparkle" data-reveal="${esc(s.dest)}" title="Show in Finder" aria-label="Show the folder in Finder">${Icons.glyph('folder', 16, 'currentColor')}</button>` : ''}
+        <button class="btn small" id="dm-choose">${s.dest ? 'Change…' : 'Choose…'}</button></div>
+      <div class="list-row">${MODS.tile('timeline')}<div class="lr-text"><b>How long they stay first</b><span>So you can still upload or test a new build.</span></div>
+        <select id="dm-wait" aria-label="How long they stay first">${Object.entries(DM_WAITS).map(([k, t]) => `<option value="${k}" ${+k === s.wait ? 'selected' : ''}>${t}</option>`).join('')}</select></div>`)}
+    ${s.found.length ? section('On this Mac', '', listCard(s.found.map((i) => `
+      <div class="list-row">${mgrTile(i.project)}
+        <div class="lr-text"><b>${esc(i.name)}</b><span>${esc(dmWhen(i, s))} · goes to ${esc(i.project)}</span><span class="one" title="${esc(i.path)}">${esc(shortPath(i.path, 74))}</span></div>
+        <span class="size">${fmtBytes(i.sizeBytes)}</span>
+        <button class="mi-sparkle" data-reveal="${esc(i.path)}" title="Show in Finder" aria-label="Show ${esc(i.name)} in Finder">${Icons.glyph('folder', 16, 'currentColor')}</button>
+        <button class="btn small" data-dm-move="${esc(i.path)}" aria-label="Move ${esc(i.name)} now" ${i.why || !s.connected ? 'disabled' : ''}>Move Now</button>
+      </div>`).join(''))) : listCard(`<div class="list-row">${MODS.tile('shield')}<div class="lr-text"><b>No DMGs on this Mac</b><span>New ones show up here after you build them.</span></div></div>`)}
+    ${s.log.length ? section('Moved', '', listCard(s.log.map((m) => `
+      <div class="list-row">${mgrTile(m.project)}
+        <div class="lr-text"><b>${esc(m.name)}</b><span>Moved ${agoText(m.at)} to ${esc(m.project)}</span></div>
+        <span class="size">${fmtBytes(m.bytes)}</span>
+        <button class="mi-sparkle" data-reveal="${esc(m.to)}" title="Show in Finder" aria-label="Show ${esc(m.name)} in Finder" ${s.connected ? '' : 'disabled'}>${Icons.glyph('folder', 16, 'currentColor')}</button>
+      </div>`).join(''))) : ''}
+    <p class="footnote">Every copy is compared with the original before the original is removed. DMGs you downloaded, files that are open, and files a Git project keeps are left alone.</p>`;
+  keepScroll(view, () => {
+    view.innerHTML = toolPage({
+      head: { ...DM_HEAD, big: fmtBytes(total), sub: `in ${s.found.length} DMG${s.found.length === 1 ? '' : 's'} on this Mac` }, body,
+      info: s.on ? 'DMG Mover is on' : 'DMG Mover is off', note: s.on ? 'It works while LcinoCare is open or in the menu bar.' : s.dest ? 'Nothing moves by itself.' : 'Choose a folder first.',
+      button: `${free.length && s.connected ? '<button class="btn2 big" id="dm-all">Move All Now</button>' : ''}<button class="${s.on ? 'btn2 big' : 'mgr-done'}" id="dm-on" ${s.dest ? '' : 'disabled'}>${s.on ? 'Turn Off' : 'Turn On'}</button>`
+    });
+  });
+  const move = async (paths) => {
+    view.querySelectorAll('button, select').forEach((b) => { b.disabled = true; });
+    showWorkingPill(paths.length > 1 ? `Moving ${paths.length} DMGs…` : 'Moving…');
+    const r = await window.lcino.dmgMove(paths).catch(() => null);
+    hideWorkingPill();
+    if (!r || !r.ok) toast(r?.reason || 'That did not work', 'err');
+    else if (r.failed.length) toast(`${r.failed[0].name} stayed here. ${r.failed[0].reason}`, 'err');
+    else toast(r.moved.length ? `${r.moved.length === 1 ? r.moved[0].name : `${r.moved.length} DMGs`} moved. ${fmtBytes(r.bytes)} is free again.` : 'Nothing was moved.');
+    renderDmg(true);
+  };
+  view.querySelectorAll('[data-reveal]').forEach((b) => b.onclick = () => window.lcino.reveal(b.dataset.reveal));
+  view.querySelectorAll('[data-dm-move]').forEach((b) => b.onclick = () => move([b.dataset.dmMove]));
+  if ($('#dm-all')) $('#dm-all').onclick = () => move(free.map((i) => i.path));
+  $('#dm-wait').onchange = async (e) => { await window.lcino.dmgSet({ wait: +e.target.value }); renderDmg(true); };
+  $('#dm-on').onclick = async () => { await window.lcino.dmgSet({ on: !s.on }); renderDmg(true); };
+  $('#dm-choose').onclick = async () => {
+    const r = await window.lcino.dmgChoose();
+    if (r.canceled) return;
+    if (!r.ok) toast(r.reason, 'err');
+    renderDmg(true);
+  };
+}
+window.lcino.onDmgChanged(() => { if (currentView === 'dmg-tool') renderDmg(true); });
 
 // ── Health Timeline ───────────────────────────────────────────────────────
 

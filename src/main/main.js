@@ -18,6 +18,7 @@ const uninstaller = require('./uninstaller');
 const leftovers = require('./leftovers');
 const startup = require('./startup');
 const guard = require('./guard');
+const dmgmover = require('./dmgmover');
 const search = require('./search');
 const snapshots = require('./snapshots');
 const maintenance = require('./maintenance');
@@ -503,6 +504,25 @@ function wireIpc() {
   }, () => { showMain(); openPage(page === 'guard' ? 'guard' : 'activity'); }));
 
   ipcMain.handle('startup:list', () => startup.listStartup());
+  // DMG Mover: built disk images go to a folder on another drive.
+  const dmgLog = (r) => {
+    if (r.moved.length) cleaner.appendHistory(app.getPath('userData'), { at: new Date().toISOString(), kind: 'dmg', count: r.moved.length, freedBytes: r.bytes });
+    return r;
+  };
+  const dmg = dmgmover.create({ dataDir: app.getPath('userData') });
+  ipcMain.handle('dmg:status', () => dmg.status());
+  ipcMain.handle('dmg:set', (_e, change) => dmg.set(change));
+  ipcMain.handle('dmg:move', async (_e, paths) => dmgLog(await dmg.move(Array.isArray(paths) ? paths.map(String) : [])));
+  ipcMain.handle('dmg:choose', async () => {
+    const r = await dialog.showOpenDialog(win, { message: 'Pick a folder on another drive', defaultPath: '/Volumes', properties: ['openDirectory', 'createDirectory'], buttonLabel: 'Choose' });
+    return r.canceled ? { ok: false, canceled: true } : dmg.setDest(r.filePaths[0]);
+  });
+  dmg.start((r) => {
+    dmgLog(r);
+    if (win && !win.isDestroyed()) win.webContents.send('lcino:dmg-changed');
+    notify(dmgmover.message(r), () => { showMain(); openPage('dmg-tool'); });
+  });
+
   ipcMain.handle('guard:status', () => guard.status(app.getPath('userData')));
   ipcMain.handle('guard:keep', (_e, key) => guard.keep(app.getPath('userData'), String(key)));
   ipcMain.handle('guard:set-on', (_e, on) => guard.setOn(app.getPath('userData'), on));
