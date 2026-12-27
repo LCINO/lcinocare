@@ -265,7 +265,8 @@ window.lcino = {
       { path: `/Users/anamdev/Library/Application Support/${p.split('/').pop()}`, sizeBytes: 640 * MB, caution: false },
       { path: `/Users/anamdev/Library/Caches/${p.split('/').pop()}`, sizeBytes: 128 * MB, caution: false },
       { path: `/Users/anamdev/Library/Containers/com.example.test`, sizeBytes: 42 * MB, caution: true }
-    ]
+    ],
+    kept: [{ path: '/Users/anamdev/Library/Group Containers/group.com.example.shared', sizeBytes: 3.7 * GB }]
   }),
   uninstallApp: () => Promise.resolve({ appRemoved: true, results: [{ ok: true }] }),
   search: (q) => {

@@ -139,7 +139,11 @@ const bn = {
   'No problem found': 'কোনো সমস্যা পাওয়া যায়নি',
   'Every step answers in time. If it is slow only now and then, check again at that moment.': 'সব ধাপ সময়মতো সাড়া দিচ্ছে। ইন্টারনেট মাঝে মাঝে স্লো হলে, ঠিক সেই সময় আবার চেক করুন।',
 
-  // The menu bar at the top of the screen
+    'App data': 'অ্যাপের ডেটা',
+  'Data that stays on this Mac': 'যে ডেটা এই Mac-এ থেকে যায়',
+  'It can hold your chats and files, so LcinoCare does not remove it. Some folders are shared with other apps from the same maker. To free space, delete from inside the app.': 'এতে আপনার চ্যাট আর ফাইল থাকতে পারে, তাই LcinoCare এটা মোছে না। কিছু ফোল্ডার একই কোম্পানির অন্য অ্যাপও ব্যবহার করে। জায়গা খালি করতে অ্যাপের ভেতর থেকে মুছুন।',
+
+// The menu bar at the top of the screen
   'Hide LcinoCare': 'LcinoCare লুকান',
   'Redo': 'আবার করুন',
   'Cut': 'কাট',

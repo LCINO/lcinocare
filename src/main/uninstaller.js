@@ -117,6 +117,42 @@ async function findLeftovers(bundleId, appName) {
   return found;
 }
 
+// The shared folders an app is signed to use ("app groups"), read from the app.
+function appGroups(appPath) {
+  return new Promise((resolve) => {
+    execFile('/usr/bin/codesign', ['-d', '--entitlements', '-', '--xml', appPath], (_e, xml) => {
+      if (!xml) return resolve([]);
+      const child = execFile('/usr/bin/plutil', ['-extract', 'com\\.apple\\.security\\.application-groups', 'json', '-o', '-', '-'], (err, out) => {
+        try { resolve(err ? [] : JSON.parse(out)); } catch { resolve([]); }
+      });
+      child.stdin.on('error', () => {});
+      child.stdin.end(xml);
+    });
+  });
+}
+
+// What the app keeps in its containers. Often the biggest part of an app (chats,
+// media), and never offered for removal: it can be the only copy, and a group
+// folder can be shared with other apps. Shown so the size is not a surprise.
+async function findKept(appPath, bundleId, { home = HOME, groups = appGroups } = {}) {
+  const lib = path.join(home, 'Library');
+  const own = bundleId
+    ? (await readdirSafe(path.join(lib, 'Containers')))
+      .filter((e) => e.name === bundleId || e.name.startsWith(`${bundleId}.`))
+      .map((e) => path.join(lib, 'Containers', e.name))
+    : [];
+  const shared = (await groups(appPath))
+    .filter((g) => typeof g === 'string' && g && g !== '.' && g !== '..' && !g.includes('/'))
+    .map((g) => path.join(lib, 'Group Containers', g));
+  const kept = [];
+  for (const p of new Set([...own, ...shared])) {
+    if (!fs.existsSync(p)) continue;
+    const sizeBytes = await duSize(p);
+    if (sizeBytes >= 1e6) kept.push({ path: p, sizeBytes });
+  }
+  return kept.sort((a, b) => b.sizeBytes - a.sizeBytes);
+}
+
 // The delete guard refuses everything outside the home folder, /Applications
 // included. Uninstalling is the one exception, and only for a real app bundle
 // sitting directly in an Applications folder: no symlinks, no nested paths, no
@@ -198,7 +234,8 @@ async function inspect(appPath) {
   const [sizeBytes, icon] = await Promise.all([duSize(appPath), appIconDataUrl(appPath)]);
   const pids = await runningPids(name);
   const leftovers = await findLeftovers(bundleId, name);
-  return { name, path: appPath, bundleId, version, sizeBytes, icon, running: pids.length > 0, pids, leftovers };
+  const kept = await findKept(appPath, bundleId);
+  return { name, path: appPath, bundleId, version, sizeBytes, icon, running: pids.length > 0, pids, leftovers, kept };
 }
 
 // Extract the app's real icon as a PNG data URL (sips converts .icns → png).
@@ -284,4 +321,4 @@ async function usage(apps, { home = HOME, now = Date.now(), read = lastUsed.read
   }));
 }
 
-module.exports = { usage, listApps, inspect, uninstall, isUninstallable, findLeftovers, runningPids, duSize, appMeta };
+module.exports = { usage, listApps, inspect, uninstall, isUninstallable, findLeftovers, findKept, appGroups, runningPids, duSize, appMeta };

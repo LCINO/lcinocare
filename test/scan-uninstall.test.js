@@ -163,3 +163,15 @@ test('every call the UI can make has a handler in the main process', () => {
 });
 
 test.after(() => fs.rmSync(FAKE_HOME, { recursive: true, force: true }));
+
+test('inspect shows what the app keeps in its containers, without offering it', async () => {
+  const { app } = mkApp('Zzchat');
+  const mine = path.dirname(mk('Library/Containers/com.zz.chat/a', Buffer.alloc(2e6, 1)));
+  const helper = path.dirname(mk('Library/Containers/com.zz.chat.share/a', Buffer.alloc(2e6, 1)));
+  const group = path.dirname(mk('Library/Group Containers/group.com.zz.chat/a', Buffer.alloc(3e6, 1)));
+  mk('Library/Containers/com.zz.chatter/a', Buffer.alloc(2e6, 1));
+  const kept = await uninstaller.findKept(app, 'com.zz.chat', { home: H('.'), groups: async () => ['group.com.zz.chat', '..', 'group.absent'] });
+  assert.deepEqual(kept.map((k) => k.path).sort(), [mine, helper, group].sort());
+  assert.equal(kept[0].path, group);
+  assert.deepEqual(await uninstaller.appGroups(app), []);
+});

@@ -3346,12 +3346,15 @@ function inspectHtml(insp) {
   const headIcon = insp.icon
     ? `<span class="app-ico has-img"><img src="${insp.icon}" alt=""></span>`
     : appInitialTile(insp.name || 'App');
+  const kept = insp.kept || [];
+  const keptBytes = kept.reduce((s, k) => s + k.sizeBytes, 0);
   return `
     <div class="card">
       <h3 style="gap:10px">${headIcon} ${esc(insp.name)} ${insp.version ? `<span style="color:var(--text-3);font-weight:400">v${esc(insp.version)}</span>` : ''}</h3>
       <div class="inspect">
         <div class="kv"><b>Bundle ID</b><span>${esc(insp.bundleId || 'unknown')}</span></div>
         <div class="kv"><b>Size</b><span>${fmtBytes(insp.sizeBytes)}</span></div>
+        ${keptBytes ? `<div class="kv"><b>App data</b><span>${fmtBytes(keptBytes)}</span></div>` : ''}
         <div class="kv"><b>Running</b><span>${insp.running ? '⚠ Yes — quit before uninstalling' : 'No'}</span></div>
         <div class="kv"><b>Path</b><span>${esc(tilt(insp.path))}</span></div>
       </div>
@@ -3366,6 +3369,17 @@ function inspectHtml(insp) {
           <div class="size">${fmtBytes(l.sizeBytes)}</div>
           <button class="icon-btn" data-reveal="${esc(l.path)}" title="Show in Finder">${Icons.glyph('folder', 15, 'currentColor')}</button>
         </div>`).join('') : '<div class="m-note">No leftovers found — a clean app.</div>'}
+      ${kept.length ? `
+      <h3 style="margin:14px 0 4px">Data that stays on this Mac</h3>
+      <div class="m-note">It can hold your chats and files, so LcinoCare does not remove it. Some folders are shared with other apps from the same maker. To free space, delete from inside the app.</div>
+      ${kept.map((k) => `
+        <div class="row">
+          <div class="info">
+            <div class="name">${esc(baseName(k.path))}</div>
+            <div class="path path-link" data-reveal="${esc(k.path)}" title="Click to open in Finder">${esc(shortPath(k.path))}</div>
+          </div>
+          <div class="size">${fmtBytes(k.sizeBytes)}</div>
+        </div>`).join('')}` : ''}
       <div style="display:flex;gap:8px;margin-top:12px">
         <button class="btn danger" id="uninstall-btn">Uninstall (to Trash)</button>
         <button class="btn" id="close-inspect">Close</button>
