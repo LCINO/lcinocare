@@ -81,6 +81,8 @@ const MOCK_SCAN = {
     { path: '/Users/anamdev/LCINO/GitHub Projects/LcinoTube/node_modules', sizeBytes: 411 * MB }
   ],
   largeFiles: [
+    { path: '/Users/anamdev/Downloads/Notes-1.3.0-arm64.dmg', sizeBytes: 1.1 * GB, mtimeMs: Date.now() - 2 * 86400000, usedMs: Date.now() - 2 * 86400000, kind: 'other' },
+    { path: '/Users/anamdev/Downloads/printer-driver.pkg', sizeBytes: 312 * MB, mtimeMs: Date.now() - 9 * 86400000, usedMs: Date.now() - 9 * 86400000, kind: 'other' },
     { path: '/Users/anamdev/Desktop/Screen Recording 2026-09-10 at 4.12.15 PM.mov', sizeBytes: 2.2 * GB, mtimeMs: Date.now() - 20 * 86400000, usedMs: Date.now() - 20 * 86400000, kind: 'video' },
     { path: '/Users/anamdev/Desktop/Screen Recording 2026-08-24 at 5.36.27 PM.mov', sizeBytes: 1.7 * GB, mtimeMs: Date.now() - 41 * 86400000, usedMs: Date.now() - 41 * 86400000, kind: 'video' },
     { path: '/Users/anamdev/createstudio4-app.asar.bak', sizeBytes: 314 * MB, mtimeMs: Date.now() - 60 * 86400000, usedMs: Date.now() - 60 * 86400000, kind: 'other' },
@@ -478,6 +480,11 @@ window.lcino = {
     ]
   }),
   developerScan: () => Promise.resolve({ ok: true, items: [{ id: 'n', app: 'npm', kind: 'rebuild', label: 'npm Cache', where: 'Packages npm downloaded.', note: 'Downloaded again when needed.', sizeBytes: 5 * GB, reveal: '/Users/x/.npm/_cacache', files: [{ path: '/Users/x/.npm/_cacache', sizeBytes: 5 * GB, processNames: [] }] }] }),
+  morningReport: () => Promise.resolve({ ok: true, change: { day: '2026-12-28', bytes: 1.1 * GB },
+    summary: { junkBytes: MOCK_SCAN.safeBytes, installers: MOCK_SCAN.largeFiles.filter((f) => /\.(dmg|pkg|iso)$/i.test(f.path)).map((f) => f.path),
+      installerBytes: 1.4 * GB, trashBytes: 3.2 * GB, freeBytes: MOCK_SCAN.disk.freeBytes,
+      attention: [{ id: 'backup', title: 'Backup', status: 'look', value: 'Not set up', detail: 'Time Machine has no backup disk. If the drive fails, files that exist only on this Mac are gone.', fix: { label: 'Open Settings', url: 'x-apple.systempreferences:' } }] },
+    fine: [{ title: 'Battery health', value: '92% of new' }, { title: 'Drive health', value: 'Healthy' }, { title: 'FileVault', value: 'On' }] }),
   checkupRun: () => Promise.resolve({
     at: Date.now(), mac: { model: 'MacBook Air', chip: 'Apple M4', os: '27.3' }, status: 'look',
     headline: '1 thing to look at', summary: '2 checks came out fine.', counts: { good: 2, look: 1, act: 0, unknown: 0 },

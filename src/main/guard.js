@@ -160,6 +160,9 @@ const status = (dir, now = Date.now()) => inTurn(async () => {
   return { ok: true, on: s.on, since: s.since, logins: found.logins, items };
 });
 
+// New items of the last day, from what the watcher already noted. Looks nothing up.
+const recent = (dir, now = Date.now()) => { const s = load(dir); return s.on ? s.log.filter((e) => now - e.at < DAY) : []; };
+
 // The user is fine with a new item: stop calling it new.
 const keep = (dir, key) => inTurn(async () => { const s = load(dir); s.log = s.log.filter((e) => e.key !== key); save(dir, s); return { ok: true }; });
 
@@ -204,4 +207,4 @@ function message(added) {
   };
 }
 
-module.exports = { start, check, status, keep, setOn, setOff, message, target, signer, whenText, compare, list };
+module.exports = { start, check, recent, status, keep, setOn, setOff, message, target, signer, whenText, compare, list };

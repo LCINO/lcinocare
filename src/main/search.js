@@ -32,6 +32,7 @@ const features = [
   { view: 'network', title: 'Network Check', keywords: 'network check internet slow wifi wi-fi router speed test speedtest download upload mbps ping latency dns connection offline নেটওয়ার্ক ইন্টারনেট স্লো ওয়াইফাই রাউটার স্পিড টেস্ট ডাউনলোড আপলোড নেট লাইন' },
   { view: 'perf-manager', title: 'Maintenance', keywords: 'maintenance tasks dns flush ram spotlight reindex mail speed up মেইনটেন্যান্স যত্ন মেমোরি খালি র‍্যাম' },
   { view: 'heat', title: 'Heat Check', keywords: 'heat check hot temperature thermal throttle slow fan noise rpm chip cpu cool warm গরম তাপমাত্রা ঠান্ডা ফ্যান হিট' },
+  { view: 'morning', title: 'Morning Report', keywords: 'morning report daily today summary reminder notification junk dmg installer সকাল সকালের রিপোর্ট আজকের প্রতিদিন নোটিফিকেশন' },
   { view: 'timeline', title: 'Health Timeline', keywords: 'health timeline history trend change over time weeks months free space graph chart টাইমলাইন হিস্ট্রি সপ্তাহ মাস গ্রাফ খালি জায়গা' },
   { view: 'protected', title: 'Protected Items', keywords: 'protected never delete safe system keychain macos locked সুরক্ষিত নিরাপদ পাসওয়ার্ড' },
   { view: 'history', title: 'History', keywords: 'history log cleaned deleted record হিস্ট্রি আগের কাজ মোছা রেকর্ড' }

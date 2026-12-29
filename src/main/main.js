@@ -34,6 +34,7 @@ const email = require('./email');
 const updates = require('./updates');
 const cloud = require('./cloud');
 const checkup = require('./checkup');
+const morning = require('./morning');
 const creator = require('./creator');
 const developer = require('./developer');
 const appUpdate = require('./appupdate');
@@ -294,29 +295,52 @@ function notify({ title, body }, onClick) {
   });
 }
 
+// The checkup's rows, plus anything new that starts with the Mac.
+async function morningFacts(junkBytes) {
+  const { attention, fine } = morning.fromCheckup(checkup.evaluate(await checkup.collect(junkBytes)));
+  const added = guard.recent(app.getPath('userData'));
+  if (added.length) {
+    attention.push({ id: 'startup', title: 'New startup items', status: 'look', value: added.map((a) => a.name).slice(0, 3).join(', '),
+      detail: 'These added themselves to what starts with your Mac.', fix: { label: 'See Startup Guard', view: 'guard' } });
+  }
+  return { attention, fine };
+}
+
+async function morningReport() {
+  if (!lastScan) return { ok: false };
+  const dir = app.getPath('userData');
+  const scan = lastScan;
+  const { attention, fine } = await morningFacts(scan.safeBytes);
+  const summary = morning.summarize(scan, attention);
+  morning.setWaiting(dir, false);
+  return { ok: true, summary, fine, change: morning.since(dir, summary.junkBytes + summary.installerBytes) };
+}
+
+// The scheduled run: scan quietly, and speak up only when there is something to say.
 function runBackgroundScan() {
   if (scanning) return;
   scanning = true;
-  const finish = (summary) => {
-    scanning = false;
-    notify(summary, () => { clearTimeout(bgQuitTimer); showMain(); });
-    // a background scan process has nothing left to do — leave shortly so a
-    // notification click can still surface the app
-    bgQuitTimer = setTimeout(() => { if (!uiStarted) app.quit(); }, 15000); // not when it lives in the menu bar
+  const dir = app.getPath('userData');
+  const leave = () => { bgQuitTimer = setTimeout(() => { if (!uiStarted) app.quit(); }, 15000); }; // not when it lives in the menu bar
+  const tell = (note) => {
+    notify(note, () => { clearTimeout(bgQuitTimer); showMain(); openPage('morning'); });
+    leave();
   };
-  try {
-    scanner.scan(() => {}).then((result) => {
-      const gb = result.safeBytes / 1e9;
-      finish({
-        title: 'LcinoCare — scheduled scan done',
-        body: gb >= 0.5
-          ? `${gb.toFixed(1)} GB of junk found. Click to review and clean it up.`
-          : `All tidy — only ${(result.safeBytes / 1e6).toFixed(0)} MB of safely cleanable junk.`
-      });
-    }).catch((e) => finish({ title: 'LcinoCare — scan failed', body: String(e).slice(0, 120) }));
-  } catch (e) {
-    finish({ title: 'LcinoCare — scan failed', body: String(e).slice(0, 120) });
-  }
+  scanner.scan(() => {}).then(async (result) => {
+    const { attention } = await morningFacts(result.safeBytes);
+    const summary = morning.summarize(result, attention);
+    morning.since(dir, summary.junkBytes + summary.installerBytes);
+    scanning = false;
+    if (!morning.worthTelling(summary)) { leave(); return; }
+    // the click may come after this process has quit, so the next start remembers
+    morning.setWaiting(dir, true);
+    tell(morning.message(summary));
+  }).catch((e) => { scanning = false; tell({ title: 'LcinoCare — scan failed', body: String(e).slice(0, 120) }); });
+}
+
+// A morning note that was not opened yet: show its page now.
+function openWaitingReport() {
+  if (morning.isWaiting(app.getPath('userData'))) openPage('morning');
 }
 
 // Save the report on screen as a PDF. It is laid out in a hidden window that
@@ -477,6 +501,7 @@ function wireIpc() {
     const r = await openDialog({ properties: ['openDirectory'] });
     return r.canceled ? null : r.filePaths[0];
   });
+  ipcMain.handle('morning:report', () => morningReport());
   ipcMain.handle('checkup:run', async () => {
     lastCheckup = checkup.evaluate(await checkup.collect(lastScan ? lastScan.safeBytes : null));
     return lastCheckup;
@@ -885,7 +910,7 @@ app.whenReady().then(() => {
   if (app.getLoginItemSettings().wasOpenedAtLogin || process.argv.includes('--menu-bar-only')) {
     app.dock?.hide();
     startUi();
-  } else showMain();
+  } else { showMain(); openWaitingReport(); }
   // Note the battery's health, the SSD's wear and the free space once a day, so
   // their pages can show how they change. LcinoCare stays in the menu bar, hence the repeat.
   const dailyNotes = async () => {
@@ -904,7 +929,7 @@ app.whenReady().then(() => {
     notify(guard.message(added), () => { showMain(); openPage('guard'); });
   });
   app.on('activate', () => {
-    if (!win || win.isDestroyed()) showMain(); // the menu bar window does not count
+    if (!win || win.isDestroyed()) { showMain(); openWaitingReport(); } // the menu bar window does not count
   });
 });
 

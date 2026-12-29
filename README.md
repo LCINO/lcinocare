@@ -23,6 +23,7 @@ privately, honestly, and safe by design.
 - **Email Cleanup**: copies of attachments you opened in Mail; your emails are never touched
 - **Menu bar**: battery, temperature, Wi-Fi safety and connected devices at a glance
 - **Screen Cleaning**: a black screen and quiet keys while you wipe your Mac
+- **Morning Report**: a daily check at the time you pick, with one notification when junk or installer files have piled up or something needs a look. Nothing is cleaned without you
 - **App Hang Alert**: a notification when an app stops responding, and a button to force it to quit
 - **Network Check**: finds where a slow connection gets stuck (Wi-Fi, router, internet line or DNS), and tests the speed when you ask
 - **My Tools**: 30 focused tools, in light or dark

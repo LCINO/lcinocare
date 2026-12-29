@@ -132,7 +132,7 @@ const MODULE_PARENT = {
   spacelens: 'spacelens', bubble: 'spacelens',
   cloud: 'cloud',
   tools: 'tools', 'downloads-tool': 'tools',
-  activity: 'activity', timeline: 'activity', checkup: 'activity', dashboard: 'activity', history: 'activity'
+  activity: 'activity', morning: 'activity', timeline: 'activity', checkup: 'activity', dashboard: 'activity', history: 'activity'
 };
 
 // Pages that belong together share one row of tabs.
@@ -152,6 +152,7 @@ const VIEWS = {
   cloud: { title: 'Cloud Cleanup', render: () => renderCloudLanding(), section: 'view-land-cloud', landing: true },
   tools: { title: 'My Tools', render: renderTools, section: 'view-land-tools', landing: true },
   activity: { title: 'My Activity', render: renderActivity, section: 'view-land-activity', landing: true },
+  morning: { title: 'Morning Report', render: renderMorning, head: { icon: 'activity', desc: 'What piled up on your Mac, and what needs a look.' } },
   checkup: { title: 'Checkup Report', render: renderCheckup, head: { icon: 'activity', desc: 'Storage, battery, memory, security and backup on one page.' } },
   timeline: { title: 'Health Timeline', render: renderTimeline, paged: true },
   dashboard: { title: 'Dashboard', render: renderDashboard, head: { icon: 'speed', desc: 'How your Mac is doing right now.' } },
@@ -307,7 +308,7 @@ async function runScan2() {
   state.dupes = null;
   lo.items = null; // cleaning may have moved some
   for (const f of Object.values(FINDERS)) f.data = null;
-  if (Object.values(FINDERS).some((f) => f.view === currentView) || ['leftovers-tool', 'dashboard', 'duplicates', 'files', 'smart', 'cleanup-manager', 'perf-manager', 'downloads-tool'].includes(currentView)) showView(currentView);
+  if (Object.values(FINDERS).some((f) => f.view === currentView) || ['leftovers-tool', 'dashboard', 'duplicates', 'files', 'smart', 'cleanup-manager', 'perf-manager', 'downloads-tool', 'morning'].includes(currentView)) showView(currentView);
   toast(`Scan complete in ${(state.scan.durationMs / 1000).toFixed(0)}s — ${fmtBytes(state.scan.safeBytes)} safely cleanable`);
   return { ok: true, cancelled };
 }
@@ -1414,6 +1415,128 @@ async function renderCheckup() {
   };
 }
 
+// ── morning report ────────────────────────────────────────────────────────
+
+const mr = { scan: null, ticked: new Set(), run: 0 };
+const MR_FRESH = 10 * 60000; // a scan this new is not repeated
+const MR_HOUR = 9;
+
+async function renderMorning() {
+  const view = $('#view-morning');
+  const run = ++mr.run;
+  const stale = () => run !== mr.run || currentView !== 'morning';
+  view.innerHTML = '<div class="card empty"><div class="spinner"></div><div style="margin-top:12px">Looking at your Mac…</div></div>';
+  if (!state.scan || Date.now() - Date.parse(state.scan.at) > MR_FRESH) await runScan2();
+  while (state.scanning && !stale()) await sleep(500);
+  if (stale()) return;
+  let rep = await window.lcino.morningReport().catch(() => ({ ok: false }));
+  if (!rep.ok && !stale()) { await runScan2(); rep = await window.lcino.morningReport().catch(() => ({ ok: false })); }
+  const sched = await window.lcino.scheduleGet().catch(() => ({ schedule: 'off' }));
+  if (stale()) return;
+  if (!rep.ok || !state.scan) {
+    view.innerHTML = '<div class="card empty">The report did not finish.<br><button class="btn" id="mr-again" style="margin-top:12px">Try Again</button></div>';
+    $('#mr-again').onclick = renderMorning;
+    return;
+  }
+
+  const s = rep.summary;
+  const groups = state.scan.groups
+    .map((g) => ({ label: g.label, items: g.items.filter((i) => i.safety === 'safe') }))
+    .filter((g) => g.items.length)
+    .map((g) => ({ ...g, key: 'group:' + g.label, bytes: g.items.reduce((n, i) => n + i.sizeBytes, 0), note: `${g.items.length} item${g.items.length === 1 ? '' : 's'}` }));
+  const installers = state.scan.largeFiles.filter((f) => s.installers.includes(f.path))
+    .map((f) => ({ label: f.path.split('/').pop(), key: f.path, bytes: f.sizeBytes, note: f.path.slice(0, f.path.lastIndexOf('/')), items: [{ path: f.path, sizeBytes: f.sizeBytes }] }));
+  // safe junk starts ticked, once for each scan; installers are the user's choice
+  if (mr.scan !== state.scan) { mr.scan = state.scan; mr.ticked = new Set(groups.map((g) => g.key)); }
+  const rows = [...groups, ...installers];
+  const row = (r) => `
+    <label class="row">
+      <input type="checkbox" data-mr="${esc(r.key)}" ${mr.ticked.has(r.key) ? 'checked' : ''}>
+      <span class="info"><div class="name">${esc(r.label)}</div><div class="path">${esc(r.note)}</div></span>
+      <span class="size">${fmtBytes(r.bytes)}</span>
+    </label>`;
+  const change = !rep.change || Math.abs(rep.change.bytes) < 100e6 ? ''
+    : rep.change.bytes > 0 ? `${fmtBytes(rep.change.bytes)} more than last time.` : `${fmtBytes(-rep.change.bytes)} less than last time.`;
+  const fixes = s.attention.map((i) => i.fix);
+  view.innerHTML = `
+    ${fdaBanner()}
+    <div class="card ck-top">
+      ${ckMark(s.attention.length ? 'look' : 'good', 52)}
+      <div class="ck-top-text">
+        <h2>${fmtBytes(s.junkBytes + s.installerBytes)} can be cleared</h2>
+        <p>${s.freeBytes === null ? '' : `${fmtBytes(s.freeBytes)} is free on your Mac.`} ${change}</p>
+      </div>
+      <div class="ck-top-btns"><button class="btn" id="mr-again">Check Again</button></div>
+    </div>
+    <div class="card">
+      <h3>Safe to clean</h3>
+      <div class="sub">Caches, logs and leftovers that are safe to remove. They are ticked for you.</div>
+      ${groups.length ? groups.map(row).join('') : '<div class="row"><span class="info">No junk worth cleaning today.</span></div>'}
+      ${installers.length ? `<h3 style="margin-top:16px">Installer files</h3>
+      <div class="sub">DMG and PKG files over 10 MB. Tick the ones you no longer need.</div>${installers.map(row).join('')}` : ''}
+      <div class="row"><span class="info">Ticked items go to the Trash, and only after you confirm.</span>
+        <button class="btn primary" id="mr-clean"></button></div>
+    </div>
+    <div class="card">
+      <h3>Also on your Mac</h3>
+      <div class="row"><span class="info"><div class="name">Trash</div><div class="path">Still takes up space until it is emptied.</div></span>
+        <span class="size">${trashText(state.scan.trash)[0]}</span>${s.trashBytes ? '<button class="btn small" id="mr-trash">Empty Trash…</button>' : ''}</div>
+      ${state.scan.reviewBytes ? `<div class="row"><span class="info"><div class="name">Worth a look before cleaning</div><div class="path">Files you may still want.</div></span>
+        <span class="size">${fmtBytes(state.scan.reviewBytes)}</span><button class="btn small" id="mr-review">Review</button></div>` : ''}
+    </div>
+    ${s.attention.length ? `<div class="card">
+      <h3>Needs your attention</h3>
+      ${s.attention.map((i, n) => `
+        <div class="ck-row">
+          ${ckMark(i.status)}
+          <div class="ck-text">
+            <div class="ck-line"><b>${esc(i.title)}</b><span class="ck-val ${i.status}">${esc(i.value)}</span></div>
+            <p>${esc(i.detail)}</p>
+            ${i.fix ? `<button class="btn small" data-mr-fix="${n}">${esc(i.fix.label)}</button>` : ''}
+          </div>
+        </div>`).join('')}
+    </div>` : ''}
+    ${rep.fine.length ? `<div class="card">
+      <h3>All good</h3>
+      ${rep.fine.map((i) => `<div class="row">${ckMark('good', 18)}<span class="info">${esc(i.title)}</span><span class="size">${esc(i.value)}</span></div>`).join('')}
+    </div>` : ''}
+    <div class="card">
+      <div class="row">${sched.schedule === 'off'
+        ? `<span class="info"><div class="name">Get this every morning</div><div class="path">A notification at 09:00, only on days with something to tell.</div></span><button class="btn small" id="mr-on">Turn On</button>`
+        : `<span class="info"><div class="name">This report is on</div><div class="path">It checks ${sched.schedule} at ${String(sched.hour).padStart(2, '0')}:00.</div></span><button class="btn small" id="mr-time">Change Time</button>`}</div>
+    </div>`;
+
+  const chosen = () => rows.filter((r) => mr.ticked.has(r.key)).flatMap((r) => r.items);
+  const paint = () => {
+    const list = chosen();
+    const btn = $('#mr-clean');
+    btn.disabled = !list.length;
+    btn.textContent = list.length ? `Clean ${fmtBytes(list.reduce((n, i) => n + i.sizeBytes, 0))}` : 'Nothing ticked';
+  };
+  view.querySelectorAll('[data-mr]').forEach((box) => box.onchange = () => {
+    if (box.checked) mr.ticked.add(box.dataset.mr); else mr.ticked.delete(box.dataset.mr);
+    paint();
+  });
+  paint();
+  $('#mr-clean').onclick = () => confirmClean(chosen());
+  $('#mr-again').onclick = async () => { await runScan2(); };
+  const on = (id, fn) => { const el = $(id); if (el) el.onclick = fn; };
+  on('#mr-trash', () => showEmptyTrash(s.trashBytes, true));
+  on('#mr-review', () => openView('cleanup-manager', 'system'));
+  on('#mr-time', () => showView('activity'));
+  on('#mr-on', async () => {
+    const r = await window.lcino.scheduleSet({ schedule: 'daily', hour: MR_HOUR }).catch(() => null);
+    if (!r || !r.ok) { toast('Could not turn it on.', 'err'); return; }
+    toast('The morning report is on.');
+    renderMorning();
+  });
+  view.querySelectorAll('[data-mr-fix]').forEach((b) => b.onclick = () => {
+    const f = fixes[+b.dataset.mrFix];
+    if (f.url) window.lcino.openExternal(f.url);
+    else openView(f.view, f.pane);
+  });
+}
+
 // ── my activity ───────────────────────────────────────────────────────────
 
 // ── test notification ─────────────────────────────────────────────────────
@@ -1504,9 +1627,10 @@ async function renderActivity() {
         <div class="as-head">
           <span class="act-cta-ico">${MODS.glyph('tm', 20, '#fff')}</span>
           <div>
-            <div class="as-title">Care Schedule</div>
-            <div class="as-sub">A quiet background scan on a schedule — you get a notification when junk is found. Nothing is cleaned without you.</div>
+            <div class="as-title">Morning Report</div>
+            <div class="as-sub">A quiet check at the time you pick. You get a notification only when there is something to tell, and nothing is cleaned without you.</div>
           </div>
+          <button class="act-go act-checkup" data-act-go="morning">Open Report</button>
         </div>
         <div class="as-controls">
           <label>Frequency
@@ -1518,7 +1642,7 @@ async function renderActivity() {
           </label>
           <label>At
             <select id="as-hour">
-              ${[8, 10, 13, 18, 21].map((h) => `<option value="${h}">${String(h).padStart(2, '0')}:00</option>`).join('')}
+              ${[7, 8, 9, 10, 13, 18, 21].map((h) => `<option value="${h}">${String(h).padStart(2, '0')}:00</option>`).join('')}
             </select>
           </label>
           <span class="as-state" id="as-state"></span>
@@ -1554,7 +1678,7 @@ async function renderActivity() {
   const hour = view.querySelector('#as-hour');
   const stateEl = view.querySelector('#as-state');
   freq.value = sched.schedule === 'weekly' ? 'weekly' : sched.schedule === 'daily' ? 'daily' : 'off';
-  hour.value = String(sched.hour || 10);
+  hour.value = String(sched.enabled ? sched.hour : MR_HOUR);
   hour.parentElement.style.display = sched.schedule === 'off' ? 'none' : '';
   const syncState = () => {
     stateEl.textContent = freq.value === 'off' ? 'Schedule is off' : `Scans ${freq.value} at ${String(hour.value).padStart(2, '0')}:00`;
